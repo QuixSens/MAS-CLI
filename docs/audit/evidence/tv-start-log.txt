@@ -1,0 +1,13 @@
+--------- beginning of main
+11-10 01:24:20.153 11527 11527 I WT-App  : Application.onCreate; 571 ms after process start
+11-10 01:24:21.253 11527 11548 I WT-App  : files 103 ms, Python.start 996 ms
+11-10 01:24:22.590 11527 11548 I WT-App  : Application.onCreate -> server ready: 2438 ms (files 103, Python.start 996, android_host.start 1338); process start -> ready: 3009 ms
+11-10 01:24:22.996 11527 11548 I WT-App  : selftest {"pydantic": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/app/pydantic/__init__.py", "certifi_where": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/requirements/certifi/cacert.pem", "https": 200}
+11-10 01:24:31.613 11695 11695 I WT-App  : Application.onCreate; 507 ms after process start
+11-10 01:24:32.552 11695 11712 I WT-App  : files 95 ms, Python.start 842 ms
+11-10 01:24:33.730 11695 11712 I WT-App  : Application.onCreate -> server ready: 2116 ms (files 95, Python.start 842, android_host.start 1178); process start -> ready: 2623 ms
+11-10 01:24:34.146 11695 11712 I WT-App  : selftest {"pydantic": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/app/pydantic/__init__.py", "certifi_where": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/requirements/certifi/cacert.pem", "https": 200}
+11-10 01:24:43.002 11865 11865 I WT-App  : Application.onCreate; 507 ms after process start
+11-10 01:24:43.857 11865 11882 I WT-App  : files 98 ms, Python.start 757 ms
+11-10 01:24:45.105 11865 11882 I WT-App  : Application.onCreate -> server ready: 2102 ms (files 98, Python.start 757, android_host.start 1247); process start -> ready: 2609 ms
+11-10 01:24:45.531 11865 11882 I WT-App  : selftest {"pydantic": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/app/pydantic/__init__.py", "certifi_where": "/data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/requirements/certifi/cacert.pem", "https": 200}

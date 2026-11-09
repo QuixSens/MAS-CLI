@@ -137,7 +137,7 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
       </Art>
       <div className="card-body">
         <a className="card-title ellipsis" href={itemHref(item)} title={tip(item)}>{displayTitle(item)}</a>
-        <div className="card-meta">
+        <div className="card-meta continue-meta">
           <EpisodeChip item={item} />
           <span className="nowrap">{clock(item.resume_target)} / {clock(item.duration)}</span>
           {left && <span className="faint ellipsis">· {left}</span>}

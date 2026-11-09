@@ -57,7 +57,9 @@ class Server(unittest.TestCase):
         self.assertTrue(link.startswith(f"http://127.0.0.1:{port}/launch?t="))
 
         # Every listening socket of the server process is on 127.0.0.1.
-        listening = [c.laddr for c in psutil.Process(pid).net_connections(kind="inet") if c.status == psutil.CONN_LISTEN]
+        # Windows 11 build 26300 + psutil report a listening socket as status "NONE" (no remote address); accept both.
+        listening = [c.laddr for c in psutil.Process(pid).net_connections(kind="inet")
+                     if c.status == psutil.CONN_LISTEN or (c.status == psutil.CONN_NONE and not c.raddr)]
         self.assertTrue(listening)
         self.assertEqual({a.ip for a in listening}, {"127.0.0.1"})
         # Not reachable on any other interface of this machine.

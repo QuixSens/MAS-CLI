@@ -1,0 +1,13 @@
+[
+ {
+  "name": "player.network_drop_and_recover",
+  "ok": true,
+  "auto_recovered": false,
+  "events_during_outage": [
+   "opened"
+  ],
+  "alive_during_outage": true,
+  "audio_after": "started",
+  "log": []
+ }
+]

@@ -1,0 +1,8 @@
+﻿build\moviebox-target\debug  2919 MB  removed=True
+build\moviebox-test\debug  2898 MB  removed=True
+build\moviebox-test\release  734 MB  removed=True
+spikes\phase0\.venv  14 MB  removed=True
+spikes\phase0\moviebox-bridge\target  756 MB  removed=True
+spikes\phase0\bin  8 MB  removed=True
+spikes\phase0\state  281 MB  removed=True
+tmp\tests\* 882 MB

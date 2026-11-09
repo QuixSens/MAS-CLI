@@ -515,6 +515,17 @@ class PlayerActivity : AppCompatActivity() {
         if (item?.id == itemId) closeItem("quit", finishScreen = true)
     }
 
+    /**
+     * Home / screen off / another app on top: the screen is gone, so playback must stop. Without this ExoPlayer kept
+     * decoding and the audio kept playing invisibly (verified on the BRAVIA with dumpsys audio: AudioTrack
+     * state:started 20 s after Home), and the tracker kept counting that as watched time. Pause (emits "pause");
+     * coming back shows the paused frame with the controls up.
+     */
+    override fun onStop() {
+        player?.let { if (it.playWhenReady) it.playWhenReady = false }
+        super.onStop()
+    }
+
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)
         unregisterNetwork()

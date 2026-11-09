@@ -217,3 +217,24 @@ html.tv .spin { animation-duration: 1.2s; }
 html.tv .film-backdrop-blur, html.tv .art .art-fill { filter: brightness(0.5); }
 html.tv .tv-top, html.tv .np-item, html.tv .topbar { backdrop-filter: none; }
 html.tv .art, html.tv .card .art, html.tv .anime-card .art { transition: transform 0.12s; }
+
+/* Continue cards are ~204 CSS px wide on the TV: episode chip + "04:16 / 2:27:57" + "· 2h 23m left" + "Mark watched" does
+   not fit one line (the button ended up outside its card, over the next one). Let the row wrap; the spacer is not needed. */
+html.tv .continue-meta { flex-wrap: wrap; row-gap: 6px; }
+html.tv .continue-meta > span[style] { display: none; }
+
+/* Detail heroes (anime, film, series): poster at the top beside the text (it used to sit at the bottom edge, cut off),
+   one short title block, a 2-line synopsis. Secondary names / studio / source stay on the desktop (and under "More"). */
+html.tv .anime-hero-body, html.tv .film-hero-body { align-items: start; }
+html.tv .anime-hero-body { grid-template-columns: 170px minmax(0, 1fr); }
+html.tv .anime-meta { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+html.tv .anime-hero .hero-title { font-size: 32px; line-height: 1.15; margin: 0; }
+html.tv .anime-hero .hero-extra { display: none; }
+html.tv .anime-hero .chip { font-size: 13px; padding: 2px 10px; }
+html.tv .anime-hero .hero-facts { font-size: 15px; gap: 6px 10px; }
+html.tv .anime-hero .synopsis { -webkit-line-clamp: 2; font-size: 16px; line-height: 1.45; max-width: none; }
+html.tv .anime-hero .synopsis.open { -webkit-line-clamp: unset; }
+html.tv .anime-hero .hero-actions { margin-top: 2px; }
+html.tv .anime-hero .film-source { display: none; }
+html.tv .anime-hero .hero-actions { flex-wrap: nowrap; gap: 10px; }
+html.tv .anime-hero .hero-actions .btn { font-size: 15px; padding: 8px 14px; white-space: nowrap; }

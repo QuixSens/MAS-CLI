@@ -68,12 +68,16 @@ class _Server(uvicorn.Server):
 
 def loopback_socket(port: int) -> socket.socket:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-    s.bind((HOST, port))
-    assert s.getsockname()[0] == HOST
-    s.listen(64)
-    s.setblocking(False)
+    try:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        s.bind((HOST, port))
+        assert s.getsockname()[0] == HOST
+        s.listen(64)
+        s.setblocking(False)
+    except BaseException:
+        s.close()          # a failed bind (preferred port busy) used to leak the socket -> ResourceWarning on Android
+        raise
     return s
 
 

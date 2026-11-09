@@ -1,0 +1,659 @@
+--------- beginning of system
+11-10 01:52:49.044  3057  5232 W ActivityTaskManager: Force removing ActivityRecord{2f9cdb1 u0 com.watchtracker.tv/.MainActivity t29176 f}}: app died, no saved state
+--------- beginning of main
+11-10 01:52:49.045  3057  3221 E libprocessgroup: set_timerslack_ns write failed: No such process
+11-10 01:52:49.050  3057  5232 W InputManager-JNI: Input channel object '41d9204 com.watchtracker.tv/com.watchtracker.tv.MainActivity (client)' was disposed without first being removed with the input manager!
+11-10 01:52:49.055  3057  5232 W ActivityTaskManager: Force removing ActivityRecord{af72d49 u0 com.watchtracker.tv/.PlayerActivity t29176 f}}: app died, no saved state
+11-10 01:52:49.056  3057  5232 W InputManager-JNI: Input channel object '931409d com.watchtracker.tv/com.watchtracker.tv.PlayerActivity (client)' was disposed without first being removed with the input manager!
+11-10 01:52:49.061  2610 15047 E hwcomposer: setReleaseFences layer size:0 layerdata size:1
+11-10 01:52:49.072  3057  5232 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29176 attached=false
+11-10 01:52:49.075  3057  3209 W UsageStatsService: Unexpected activity event reported! (com.watchtracker.tv/com.watchtracker.tv.PlayerActivity event : 23 instanceId : 199129363)
+11-10 01:52:49.077  2610 15047 E hwcomposer: setReleaseFences layer size:0 layerdata size:1
+11-10 01:52:49.098  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.098  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.098  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.099  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.099  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.099  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.099  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.099  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.100  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.100  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:49.111  5030  5030 W AdultGuideFragmentPeer: onStart, enableFixTabRefresh: false
+11-10 01:52:49.112  5030  5030 W AccountSelectorDataServ: Single user condition 1 [false]
+11-10 01:52:49.113  5030  5030 W AccountSelectorDataServ: Single user condition 2 [true]
+11-10 01:52:49.115  5030  5030 W AccountSelectorDataServ: Single user condition 3 [true]
+11-10 01:52:49.116  5030  5030 W AccountSelectorDataServ: Single user condition 4 [true]
+11-10 01:52:49.116  5030  5030 W AccountSelectorDataServ: Kid condition 1 [true]
+11-10 01:52:49.117  5030  5030 W AccountSelectorDataServ: Kid condition 2 [false]
+11-10 01:52:49.118  5030  5030 W AccountSelectorDataServ: Single active account condition 1 [true]
+11-10 01:52:49.118  5030  5030 W AccountSelectorDataServ: Single active account condition 2 [true]
+11-10 01:52:49.126  5030  5030 W KatnissIntegrationServi: Attempting to connect
+11-10 01:52:49.156  3057  3249 E system_server: Cannot obtain CPU frequency count
+11-10 01:52:49.157  3057  3249 E system_server: Cannot obtain CPU frequency count
+11-10 01:52:49.157  3057  3249 E system_server: Cannot obtain CPU frequency count
+11-10 01:52:49.157  3057  3249 E system_server: Cannot read thread CPU times for PID 3057
+11-10 01:52:49.160  5030  5030 W KatnissIntegrationServi: Connect count 1
+11-10 01:52:49.166  5030  5030 W KatnissIntegrationServi: Connect count 2
+11-10 01:52:49.172  5030  5030 W KatnissIntegrationServi: Connect count 3
+11-10 01:52:49.193  5030  5030 W KatnissIntegrationServi: Connect count 4
+11-10 01:52:49.197  5030  5030 W KatnissIntegrationServi: Connect count 5
+11-10 01:52:49.219  5030  5030 W Settings: Setting development_settings_enabled has moved from android.provider.Settings.Secure to android.provider.Settings.Global.
+11-10 01:52:49.221  5030  5030 W BootModeAppToForeground: LauncherX to foreground.
+11-10 01:52:49.236  5030 25052 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:52:49.245  5030  5174 W BootModeAppToForeground: Checking if this is the first launch after boot
+11-10 01:52:49.246  5030  5174 W BootModeAppToForeground: LauncherX to foreground. The context is com.google.android.apps.tv.launcherx.home.HomeActivity.
+11-10 01:52:49.249  5030  5174 W BootModeAppToForeground: Update active account last used time.
+11-10 01:52:49.257  2836  7297 E mediaserver: unlinkToDeath: removed reference to death recipient but unlink failed.
+11-10 01:52:49.257  2836  7297 E IPCThreadState: attemptIncStrongHandle(1): Not supported
+11-10 01:52:49.257  2836  7297 E mediaserver: unlinkToDeath: removed reference to death recipient but unlink failed.
+11-10 01:52:49.257  2836  7297 E IPCThreadState: attemptIncStrongHandle(5): Not supported
+11-10 01:52:49.257  2610 15047 E hwcomposer: setReleaseFences layer size:0 layerdata size:1
+11-10 01:52:49.257  2858  8367 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+11-10 01:52:49.258  2858 25671 E OMXNodeInstance: !!! Observer died. Quickly, do something, ... anything...
+11-10 01:52:49.269  3057  3176 W ActivityManager: setHasOverlayUi called on unknown pid: 25138
+11-10 01:52:49.278  2673  2673 E BpTransactionCompletedListener: Failed to transact (-32)
+11-10 01:52:49.281  2610 15047 E hwcomposer: setReleaseFences layer size:0 layerdata size:1
+11-10 01:52:49.285  5030  5211 W DeviceCustomizationsRea: Cached DeviceCustomizations found.
+11-10 01:52:49.288  5030  5174 W CustomizationsConversio: Setting power on mode to HOME.
+11-10 01:52:49.290  5030  5174 W LastUsedInputProtoDataS: Mark Home as last input
+11-10 01:52:49.301  2610 15047 E hwcomposer: setReleaseFences layer size:0 layerdata size:1
+11-10 01:52:49.303  5030  5211 W BootModeAppToForeground: Background timeout condition 1 [false]
+11-10 01:52:49.308  5030  5211 W BootModeAppToForeground: Background timeout condition 2 [true]
+11-10 01:52:49.315  5030  5211 W BootModeAppToForeground: Background timeout condition 3 [true]
+11-10 01:52:49.317  5030  5211 W BootModeAppToForeground: Background timeout condition 4 [true]
+11-10 01:52:49.322  5030 25052 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:52:49.355  3057  5232 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29177 attached=false
+11-10 01:52:49.426  2673  2722 E GPUAUX  : anb=0xf09ccda8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 01:52:49.437  5030  5030 W KatnissIntegrationServi: Katniss service connected
+11-10 01:52:49.439  3057  3211 W ActivityManager: Slow operation: 54ms so far, now at startProcess: returned from zygote!
+11-10 01:52:49.440  3057  3211 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating battery stats
+11-10 01:52:49.440  3057  3211 W ActivityManager: Slow operation: 54ms so far, now at startProcess: building log message
+11-10 01:52:49.440  3057  3211 W ActivityManager: Slow operation: 54ms so far, now at startProcess: starting to update pids map
+11-10 01:52:49.442  3057  3211 W ActivityManager: Slow operation: 57ms so far, now at startProcess: done updating pids map
+11-10 01:52:49.470  2858 25208 E VCodecDrv: eVDecDrvSetParam(L:1605) Set Airplay_mode
+11-10 01:52:49.507 25399 25399 W watchtracker.t: Using default instruction set features for ARM CPU variant (cortex-a9) using conservative defaults
+11-10 01:52:49.527  2673  2722 E GPUAUX  : anb=0xf09cdd78 Src_handle=0xf0f46550, hnd->fbmId=0x0
+11-10 01:52:49.544  2673  2722 E GPUAUX  : anb=0xf09caf68 Src_handle=0xf0f4b530, hnd->fbmId=0x0
+11-10 01:52:49.579 17867 25381 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:49.788  5030  5651 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-10 01:52:49.789  5030  5553 E GPUAUX  : anb=0xee8f8618 Src_handle=0xb0e3ce50, hnd->fbmId=0x0
+11-10 01:52:50.130  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+11-10 01:52:50.371  5030  5553 E GPUAUX  : anb=0xee8e4928 Src_handle=0xafe261d0, hnd->fbmId=0x0
+11-10 01:52:50.631 17867 25416 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:50.812  5030  5553 E GPUAUX  : anb=0xb4c47b28 Src_handle=0xbcfda710, hnd->fbmId=0x0
+11-10 01:52:50.864 25399 25399 W watchtracker.t: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+11-10 01:52:51.183  3057  4825 W WindowManager: Failed looking up window session=Session{6dc440 25399:u0a10088} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:5605 com.android.server.wm.Session.insetsModified:629 android.view.IWindowSession$Stub.onTransact:1151 
+11-10 01:52:51.185  5030  5553 E GPUAUX  : anb=0xb4c46318 Src_handle=0xbcfe06b0, hnd->fbmId=0x0
+11-10 01:52:51.299 25399 25423 W libc    : Access denied finding property "vendor.mali.config"
+11-10 01:52:51.313 25399 25423 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-10 01:52:51.493  2673  2722 E GPUAUX  : anb=0xf09ca308 Src_handle=0xf0f4a450, hnd->fbmId=0x0
+11-10 01:52:51.673  5030  5553 E GPUAUX  : anb=0xbc838568 Src_handle=0xeddee9f0, hnd->fbmId=0x0
+11-10 01:52:51.680 17867 25432 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:51.695  2673  2722 E GPUAUX  : anb=0xf09cb648 Src_handle=0xf0f471b0, hnd->fbmId=0x0
+11-10 01:52:51.785  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:52:51.860  2673  2722 E GPUAUX  : anb=0xf09cb908 Src_handle=0xf0f49490, hnd->fbmId=0x0
+11-10 01:52:51.912 25399 25435 W AudioCapabilities: Unsupported mime audio/x-adpcm-ima
+11-10 01:52:51.913 25399 25435 W AudioCapabilities: Unsupported mime audio/x-adpcm-ms
+11-10 01:52:51.914 25399 25435 W AudioCapabilities: Unsupported mime audio/ape
+11-10 01:52:51.915 25399 25435 W AudioCapabilities: Unsupported mime audio/vnd.dts
+11-10 01:52:51.916 25399 25435 W AudioCapabilities: Unsupported mime audio/vnd.dts.hd;profile=lbr
+11-10 01:52:51.917 25399 25435 W AudioCapabilities: Unsupported mime audio/vnd.dts.hd
+11-10 01:52:51.920 25399 25435 W AudioCapabilities: Unsupported mime audio/mpeg-L1
+11-10 01:52:51.922 25399 25435 W AudioCapabilities: Unsupported mime audio/mpeg-L2
+11-10 01:52:51.923 25399 25435 W AudioCapabilities: Unsupported mime audio/x-ms-wma
+11-10 01:52:51.923 25399 25435 W AudioCapabilities: Unsupported mime audio/x-ms-wmapro
+11-10 01:52:51.926 25399 25435 W VideoCapabilities: Unsupported mime image/vnd.android.heic
+11-10 01:52:51.939 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.941 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.943 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.945 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.947 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.949 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.952 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.953 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.956 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.958 25399 25435 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 01:52:51.967 25399 25435 W VideoCapabilities: Unsupported mime video/x-motion-jpeg
+11-10 01:52:51.969 25399 25435 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 01:52:51.971 25399 25435 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 01:52:51.976 25399 25435 W VideoCapabilities: Unsupported mime video/vnd.shvc
+11-10 01:52:51.978 25399 25435 W VideoCapabilities: Unsupported mime video/vnd.shvc
+11-10 01:52:51.979 25399 25435 W VideoCapabilities: Unsupported mime video/x-vp6
+11-10 01:52:51.987 25399 25435 W VideoCapabilities: Unsupported mime video/x-ms-wmv
+11-10 01:52:52.015 25399 25435 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 01:52:52.017 25399 25435 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 01:52:52.031  5030  5030 W BackgroundControllerHea: Memory trim level 20, clearing 1 preloads
+11-10 01:52:52.054  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.055  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.055  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.055  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.056  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:52:52.063  5030  5030 W BootModeAppToBackground: LauncherX to background
+11-10 01:52:52.071  5030  5219 W TifLauncherHelper: Allow remove LastInput? com.watchtracker.tv in foreground
+11-10 01:52:52.091  5030  5030 W KatnissIntegrationServi: disconnect Katniss service
+11-10 01:52:52.204  2858 25671 E MtkOmxCore: comp_index(25), path(libMtkOmxVdec.so)
+11-10 01:52:52.241  2858 25671 W android.hardware.media.omx@1.0-service: Failed to obtain quirks for omx component 'OMX.MTK.VIDEO.DECODER.AVC.kick' from XML files
+11-10 01:52:52.281  2858  2902 E MtkOmxVdec: 0xe9685ad0: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 01:52:52.281  2858  2902 E OMXNodeInstance: setParameter(0xe9685ad4:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 01:52:52.281  2858  2902 W OMXNodeInstance: [0xe9685ad4:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 01:52:52.282 25399 25461 E ACodec  : [OMX.MTK.VIDEO.DECODER.AVC] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+11-10 01:52:52.287  2858  2904 W MtkOmxVdec: 0xe9685ad0 GetParameter: unsupported index 0x6f600011
+11-10 01:52:52.287  2858  2904 E OMXNodeInstance: getParameter(0xe9685ad4:MTK.DECODER.AVC.kick, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 01:52:52.288  2858  2902 E MtkOmxVdec: 0xe9685ad0: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 01:52:52.288  2858  2902 E OMXNodeInstance: setParameter(0xe9685ad4:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 01:52:52.288  2858  2902 W OMXNodeInstance: [0xe9685ad4:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 01:52:52.293  2858  4404 W MtkOmxVdec: 0xe9685ad0 SetConfig: unsupported index: 0x6F800002
+11-10 01:52:52.293  2858  4404 E OMXNodeInstance: setConfig(0xe9685ad4:MTK.DECODER.AVC.kick, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 01:52:52.300  2858  4404 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 01:52:52.300  2858  4404 E OMXNodeInstance: getConfig(0xe9685ad4:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 01:52:52.382  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.383  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.384  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.384  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.385  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.385  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.386  2608  5877 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.387  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.387  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.388  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.396  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.396  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.398  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.403  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.403  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.404  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.406  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.407  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.407  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.408  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.408  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.411  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.413  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.413  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.414  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.417  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.417  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.418  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.419  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.419  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.419  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.420  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.420  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.421  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.422  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.423  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.426  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.427  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.427  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.429  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.430  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.430  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.432  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.434  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.435  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.437  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.439  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.439  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.440  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.441  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.441  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.442  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.443  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.443  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.444  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.444  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.444  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.445  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.446  2858 21381 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.446  2858 21381 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.448  2836  7300 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
+11-10 01:52:52.449  5030  5219 W LastUsedInputProtoDataS: Sending last used input update broadcast
+11-10 01:52:52.465  2858  2904 E MtkOmxCore: comp_index(34), path(libMtkOmxDspAc3Dec.so)
+11-10 01:52:52.470  5030  5030 W LastUsedInputUpdateRece: Notify last used input data change
+11-10 01:52:52.471  2858  2904 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800002
+11-10 01:52:52.471  2858  2904 E OMXNodeInstance: setConfig(0xe9680014:MTK.DECODER.DSPAC3, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 01:52:52.471  2858 25671 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800003
+11-10 01:52:52.472  2858 25671 E OMXNodeInstance: setConfig(0xe9680014:MTK.DECODER.DSPAC3, ConfigOperatingRate(0x6f800003)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 01:52:52.528  2858  4404 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 01:52:52.528  2858  4404 E OMXNodeInstance: getConfig(0xe9685ad4:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 01:52:52.545  2858  3759 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 01:52:52.545  2858  3759 E OMXNodeInstance: getConfig(0xe9685ad4:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 01:52:52.556  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.556  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.560  2673  2722 E GPUAUX  : anb=0xf09ccda8 Src_handle=0xf0f4b530, hnd->fbmId=0xf51
+11-10 01:52:52.567 25399 25470 W ACodec  : [OMX.MTK.AUDIO.DECODER.DSPAC3] BAD CODEC: Output format changed unexpectedly from (diff) AMessage(what = 0x00000000) = {
+11-10 01:52:52.567 25399 25470 W ACodec  :       int32_t channel-count = 6
+11-10 01:52:52.567 25399 25470 W ACodec  :     } to (diff) AMessage(what = 0x00000000) = {
+11-10 01:52:52.567 25399 25470 W ACodec  :       int32_t channel-count = 2
+11-10 01:52:52.567 25399 25470 W ACodec  :     }
+11-10 01:52:52.586  2666  6266 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+11-10 01:52:52.613 25399 25435 W watchtracker.t: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-10 01:52:52.736 17867 25453 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:52.764  5030  5553 E GPUAUX  : anb=0xbc8300b8 Src_handle=0xbf7777b0, hnd->fbmId=0x0
+11-10 01:52:52.985  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.986  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.987  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:52.987  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:52.994  2673  2722 E GPUAUX  : anb=0xf09caf68 Src_handle=0xf0f46550, hnd->fbmId=0xf52
+11-10 01:52:53.010  2673  2722 E GPUAUX  : anb=0xf09cdd78 Src_handle=0xf0f45a10, hnd->fbmId=0xf53
+11-10 01:52:53.016  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.016  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.055  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.055  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.060  2673  2722 E GPUAUX  : anb=0xf09cf798 Src_handle=0xf0f47870, hnd->fbmId=0xf54
+11-10 01:52:53.093  2673  2722 E GPUAUX  : anb=0xf09c9078 Src_handle=0xf0f43f10, hnd->fbmId=0xf55
+11-10 01:52:53.101  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.101  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.133  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.133  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.143  2673  2722 E GPUAUX  : anb=0xf09ccae8 Src_handle=0xf0f434f0, hnd->fbmId=0xf56
+11-10 01:52:53.176  2673  2722 E GPUAUX  : anb=0xf09cc2a8 Src_handle=0xf0f446f0, hnd->fbmId=0xf57
+11-10 01:52:53.182  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.182  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.205  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.205  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.227  2673  2722 E GPUAUX  : anb=0xf09cd068 Src_handle=0xf0f495b0, hnd->fbmId=0xf58
+11-10 01:52:53.243  2673  2722 E GPUAUX  : anb=0xf09c28a8 Src_handle=0xf0f473f0, hnd->fbmId=0xf59
+11-10 01:52:53.254  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.254  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.261  3057  4776 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-10 01:52:53.283  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.283  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.294  2673  2722 E GPUAUX  : anb=0xf09c7bd8 Src_handle=0xf0f45110, hnd->fbmId=0xf5a
+11-10 01:52:53.327  2673  2722 E GPUAUX  : anb=0xf09cd118 Src_handle=0xf0f41e70, hnd->fbmId=0xf5b
+11-10 01:52:53.336  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.336  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.365  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.365  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.377  2673  2722 E GPUAUX  : anb=0xf09cb7a8 Src_handle=0xf0f44ff0, hnd->fbmId=0xf5c
+11-10 01:52:53.410  2673  2722 E GPUAUX  : anb=0xf09d1ec8 Src_handle=0xf0f44ed0, hnd->fbmId=0xf5d
+11-10 01:52:53.419  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.419  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.452  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.452  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.460  2673  2722 E GPUAUX  : anb=0xf09c7448 Src_handle=0xf0f4b890, hnd->fbmId=0xf5e
+11-10 01:52:53.493  2673  2722 E GPUAUX  : anb=0xf09cabf8 Src_handle=0xf0f44a50, hnd->fbmId=0xf5f
+11-10 01:52:53.498  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.499  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.535  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.535  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.543  2673  2722 E GPUAUX  : anb=0xf09cf4d8 Src_handle=0xf0f4a7b0, hnd->fbmId=0xf60
+11-10 01:52:53.577  2673  2722 E GPUAUX  : anb=0xf09cb2d8 Src_handle=0xf0f46af0, hnd->fbmId=0xf61
+11-10 01:52:53.584  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.585  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.599 25399 25487 W python.stderr: /data/data/com.watchtracker.tv/files/chaquopy/AssetFinder/app/watchweb/server.py:85: ResourceWarning: unclosed <socket.socket fd=105, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+11-10 01:52:53.599 25399 25487 W python.stderr: ResourceWarning: Enable tracemalloc to get the object allocation traceback
+11-10 01:52:53.620  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.620  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.627  2673  2722 E GPUAUX  : anb=0xf09ce878 Src_handle=0xf0f46790, hnd->fbmId=0xf62
+11-10 01:52:53.661  2673  2722 E GPUAUX  : anb=0xf09c3878 Src_handle=0xf0f41c30, hnd->fbmId=0xf63
+11-10 01:52:53.667  2673  4325 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 01:52:53.667  2673  4325 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:52:53.710  2673  2722 E GPUAUX  : anb=0xf09cc568 Src_handle=0xf0f48a70, hnd->fbmId=0xf64
+11-10 01:52:53.789 17867 25482 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:54.804  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:52:54.842 17867 25491 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:55.882 17867 25495 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:56.923 17867 25496 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:57.813  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:52:57.963 17867 25497 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:59.002 17867 25499 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:52:59.302  3057  3057 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #99412} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (706 skipped)
+11-10 01:53:00.002  4857  4857 E AgentTimeActionReceiver: {DT} CAUTION: time sync feature is not enabled
+11-10 01:53:00.002  4857  4857 E TimeMsgProcess: {DT} msgTpye:14
+11-10 01:53:00.053 17867 25500 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:00.819  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:01.102 17867 25501 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:02.148 17867 25502 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:03.200 17867 25503 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:03.827  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:04.249 17867 25504 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:05.292 17867 25505 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:06.337 17867 25506 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:06.836  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:07.386 17867 25507 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:08.064  4504  8737 W SystemLPSourceImpl: #getAvailablePackages: Note there is not reason to call this method, as getInstalledPackages() returns the same LanguagePacks for this impl.
+11-10 01:53:08.072  4504  8737 W SystemLPSourceImpl: #getRequestedPackages: There is not reason to call this method, as the result is always empty.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.074  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.075  4504  8737 W SystemLPSourceImpl: #getAvailablePackages: Note there is not reason to call this method, as getInstalledPackages() returns the same LanguagePacks for this impl.
+11-10 01:53:08.078  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.079  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.080  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.081  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.082  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.082  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.083  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.087  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.087  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.087  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.088  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.088  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.088  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.088  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.088  4504  8737 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 23. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.090  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3053]: 22. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 23. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.097  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3054]: 22. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 23. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.104  4504  8833 E VoiceSearchConfigUtils: Unrecognized recognizer for [ja-JP, 3056]: 22. Ignoring it and its associated features.
+11-10 01:53:08.432 17867 25508 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:09.487 17867 25509 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:09.845  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:10.538 17867 25510 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:11.587 17867 25511 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:12.627 17867 25512 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:12.854  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:13.668 17867 25513 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:14.707 17867 25514 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:15.187  3057  5276 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #99427} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (143 skipped)
+11-10 01:53:15.751 17867 25515 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:15.862  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:16.813 17867 25516 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:17.867 17867 25517 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:18.871  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:18.907 17867 25518 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:19.952 17867 25519 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:21.009 17867 25520 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:21.882  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:22.056 17867 25521 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:23.098 17867 25522 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:24.152 17867 25523 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:24.891  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:25.204 17867 25525 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:26.253 17867 25526 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:27.298 17867 25527 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:27.901  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:28.339 17867 25528 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:29.382 17867 25529 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:30.424 17867 25530 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:30.911  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:31.486 17867 25531 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:32.541 17867 25532 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:33.594 17867 25533 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:33.924  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:34.337 17867 17867 W adbd    : timeout expired while flushing socket, closing
+11-10 01:53:34.639 17867 25534 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:35.687 17867 25535 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:36.739 17867 25536 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:36.935  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:37.588  2673  2722 E GPUAUX  : anb=0xf09cdcc8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 01:53:37.589  2673  2673 E GPUAUX  : anb=0xf09cdcc8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 01:53:37.591  2673  2673 E GPUAUX  : anb=0xf09d1ec8 Src_handle=0xf0f44ed0, hnd->fbmId=0xf5d
+11-10 01:53:37.592  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:53:37.594  2673  2673 E GPUAUX  : anb=0xf0cd2a38 Src_handle=0xf0f45470, hnd->fbmId=0x0
+11-10 01:53:37.595  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x78600000, addr=0xe9fee000, src_handle=0xf5d, dst_handle=0xf0f45470 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 01:53:37.600  2673  2673 E GPUAUX  : testdebug00 FBIO_FBHWC_GET_VDP_DATA ret=0
+11-10 01:53:37.625 25540 25541 W gralloc4: Unable to dlopen /vendor/lib/hw/dpu_aeu_fake_caps.so shared object, error = dlopen failed: library "/vendor/lib/hw/dpu_aeu_fake_caps.so" not found
+11-10 01:53:37.667 25540 25541 W gralloc4: Unable to dlopen /system/lib/libstagefrighthw.so shared object, error = dlopen failed: library "/system/lib/libstagefrighthw.so" not found
+11-10 01:53:37.668 25540 25540 E ion     : ioctl c0044901 failed with code -1: Inappropriate ioctl for device
+11-10 01:53:37.787 17867 25537 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:38.842 17867 25542 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:39.887 17867 25555 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:39.943  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:40.927 17867 25556 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:41.973 17867 25557 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:42.954  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:43.027 17867 25558 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:44.075 17867 25559 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:45.123 17867 25560 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:45.965  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:46.162 17867 25561 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:47.207 17867 25562 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:48.248 17867 25563 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:48.973  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:49.287 17867 25564 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:49.668  3057  3057 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #99430} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (35 skipped)
+11-10 01:53:49.684  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.685  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.686  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.686  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.687  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.687  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.687  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.687  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.688  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.688  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.688  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.688  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.688  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.689  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.689  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.689  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.689  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.689  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.690  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.google.android.apps.tv.dreamx
+11-10 01:53:49.691  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.691  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.691  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.692  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.692  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.693  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.693  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.693  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.694  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.694  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.694  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.695  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.695  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:49.695  4888  5547 W EventStatusHelper: pm.getPackageInfo. NameNotFoundException occur. packageName=com.watchtracker.tv
+11-10 01:53:50.331 17867 25565 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:51.372 17867 25566 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:51.984  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:52.418 17867 25567 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:53.457 17867 25568 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:54.505 17867 25569 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:54.991  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:55.552 17867 25570 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:56.612 17867 25571 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:57.656 17867 25572 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:58.001  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:53:58.697 17867 25576 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:53:59.742 17867 25577 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:00.001  4857  4857 E AgentTimeActionReceiver: {DT} CAUTION: time sync feature is not enabled
+11-10 01:54:00.002  4857  4857 E TimeMsgProcess: {DT} msgTpye:14
+11-10 01:54:00.782 17867 25578 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:01.012  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:01.838 17867 25579 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:02.892 17867 25580 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:03.931 17867 25581 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:04.021  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:04.935  2673  2722 E GPUAUX  : anb=0xf09cdcc8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 01:54:04.936  2673  2673 E GPUAUX  : anb=0xf09cdcc8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 01:54:04.938  2673  2673 E GPUAUX  : anb=0xf09c28a8 Src_handle=0xf0f473f0, hnd->fbmId=0xf59
+11-10 01:54:04.938  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:54:04.939  2673  2673 E GPUAUX  : anb=0xf0cd0e18 Src_handle=0xf0f46f70, hnd->fbmId=0x0
+11-10 01:54:04.940  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x78400000, addr=0xe9e9c000, src_handle=0xf59, dst_handle=0xf0f46f70 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 01:54:04.945  2673  2673 E GPUAUX  : testdebug00 FBIO_FBHWC_GET_VDP_DATA ret=0
+11-10 01:54:04.965 25585 25586 W gralloc4: Unable to dlopen /vendor/lib/hw/dpu_aeu_fake_caps.so shared object, error = dlopen failed: library "/vendor/lib/hw/dpu_aeu_fake_caps.so" not found
+11-10 01:54:04.976 17867 25582 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:04.990 25585 25586 W gralloc4: Unable to dlopen /system/lib/libstagefrighthw.so shared object, error = dlopen failed: library "/system/lib/libstagefrighthw.so" not found
+11-10 01:54:04.991 25585 25585 E ion     : ioctl c0044901 failed with code -1: Inappropriate ioctl for device
+11-10 01:54:06.045 17867 25587 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:06.198 25399 25460 E Surface : freeAllBuffers: 16 buffers were freed while being dequeued!
+11-10 01:54:06.576  2858 25465 E VCodecDrv: eVDecDrvSetParam(L:1605) Set Airplay_mode
+11-10 01:54:06.668  2673  2722 E GPUAUX  : anb=0xf09ccda8 Src_handle=0xf0f4b530, hnd->fbmId=0x0
+11-10 01:54:06.670  2673  2673 E GPUAUX  : anb=0xf09ccda8 Src_handle=0xf0f4b530, hnd->fbmId=0x0
+11-10 01:54:06.673  2673  2673 E GPUAUX  : anb=0xf09cc568 Src_handle=0xf0f48a70, hnd->fbmId=0xf64
+11-10 01:54:06.673  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 01:54:06.675  2673  2673 E GPUAUX  : anb=0xf0ccc108 Src_handle=0xf0f46550, hnd->fbmId=0x0
+11-10 01:54:06.676  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x78200000, addr=0xe9c3c000, src_handle=0xf64, dst_handle=0xf0f46550 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 01:54:06.676  2673  2673 E GPUAUX  : FBIO_FBHWC_GET_VDP_DATA ret=-1 Operation not permitted
+11-10 01:54:06.676  2673  2673 E GPUAUX  : testdebug00 FBIO_FBHWC_GET_VDP_DATA ret=-1
+11-10 01:54:06.695  3057 17432 E GPUAUX  : anb=0xbcc8c828 Src_handle=0xc27c2410, hnd->fbmId=0x0
+11-10 01:54:06.719  3057  3176 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #99434} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (35 skipped)
+11-10 01:54:06.728  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:06.729  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:06.730  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:06.730  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:06.731  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:06.739  5030  5030 W AdultGuideFragmentPeer: onStart, enableFixTabRefresh: false
+11-10 01:54:06.741  5030  5030 W AccountSelectorDataServ: Single user condition 1 [false]
+11-10 01:54:06.742  5030  5030 W AccountSelectorDataServ: Single user condition 2 [true]
+11-10 01:54:06.743  5030  5030 W AccountSelectorDataServ: Single user condition 3 [true]
+11-10 01:54:06.744  5030  5030 W AccountSelectorDataServ: Single user condition 4 [true]
+11-10 01:54:06.745  5030  5030 W AccountSelectorDataServ: Kid condition 1 [true]
+11-10 01:54:06.746  5030  5030 W AccountSelectorDataServ: Kid condition 2 [false]
+11-10 01:54:06.746  5030  5030 W AccountSelectorDataServ: Single active account condition 1 [true]
+11-10 01:54:06.747  5030  5030 W AccountSelectorDataServ: Single active account condition 2 [true]
+11-10 01:54:06.752  5030  5030 W KatnissIntegrationServi: Attempting to connect
+11-10 01:54:06.760  5030  5030 W KatnissIntegrationServi: Connect count 1
+11-10 01:54:06.763  5030  5030 W KatnissIntegrationServi: Connect count 2
+11-10 01:54:06.764  5030  5030 W KatnissIntegrationServi: Connect count 3
+11-10 01:54:06.778  5030  5030 W KatnissIntegrationServi: Connect count 4
+11-10 01:54:06.779  5030  5030 W KatnissIntegrationServi: Connect count 5
+11-10 01:54:06.796  5030  5030 W Settings: Setting development_settings_enabled has moved from android.provider.Settings.Secure to android.provider.Settings.Global.
+11-10 01:54:06.797  5030  5030 W BootModeAppToForeground: LauncherX to foreground.
+11-10 01:54:06.813  5030  5173 W BootModeAppToForeground: Checking if this is the first launch after boot
+11-10 01:54:06.837  5030  5173 W BootModeAppToForeground: LauncherX to foreground. The context is com.google.android.apps.tv.launcherx.home.HomeActivity.
+11-10 01:54:06.851  5030  5173 W BootModeAppToForeground: Update active account last used time.
+11-10 01:54:06.854  5030 25606 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:54:06.913  5030  5211 W DeviceCustomizationsRea: Cached DeviceCustomizations found.
+11-10 01:54:06.922  5030  5190 W CustomizationsConversio: Setting power on mode to HOME.
+11-10 01:54:06.927  5030  5173 W LastUsedInputProtoDataS: Mark Home as last input
+11-10 01:54:06.931  5030  5030 W KatnissIntegrationServi: Katniss service connected
+11-10 01:54:06.938  2673  2722 E GPUAUX  : anb=0xf09ccda8 Src_handle=0xf0f473f0, hnd->fbmId=0x0
+11-10 01:54:06.949  5030  5211 W BootModeAppToForeground: Background timeout condition 1 [false]
+11-10 01:54:06.951  5030  5211 W BootModeAppToForeground: Background timeout condition 2 [true]
+11-10 01:54:06.954  5030  5211 W BootModeAppToForeground: Background timeout condition 3 [true]
+11-10 01:54:06.964  5030  5211 W BootModeAppToForeground: Background timeout condition 4 [true]
+11-10 01:54:06.971  2673  2722 E GPUAUX  : anb=0xf09caf68 Src_handle=0xf0f45a10, hnd->fbmId=0x0
+11-10 01:54:07.027  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:07.075  5030 25607 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:54:07.082  5030  5125 W ps.tv.launcher: Couldn't lock the profile file /data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof: Failed to open file '/data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof': No such file or directory
+11-10 01:54:07.083  5030  5125 W ps.tv.launcher: Could not forcefully load profile /data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof
+11-10 01:54:07.092 17867 25598 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:07.274  2673  2673 W RefBase : CallStack::getCurrentInternal not linked, returning null
+11-10 01:54:07.274  2673  2673 W RefBase : CallStack::logStackInternal not linked
+11-10 01:54:07.299  5030  5651 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-10 01:54:07.300  5030  5553 E GPUAUX  : anb=0xee8f0bb8 Src_handle=0xafe057d0, hnd->fbmId=0x0
+11-10 01:54:07.327  3057  5276 W InputManager-JNI: Input channel object '3fee91f com.watchtracker.tv/com.watchtracker.tv.PlayerActivity (client)' was disposed without first being removed with the input manager!
+11-10 01:54:07.338  3057  3179 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29177 attached=false
+11-10 01:54:07.363  5030 25607 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:54:07.444  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+11-10 01:54:07.567  5030 25607 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 01:54:07.700  5030  5553 E GPUAUX  : anb=0xbc838568 Src_handle=0xbcff0df0, hnd->fbmId=0x0
+11-10 01:54:07.826 23124 23124 W ScreensaverControllerImpl: onCreate
+11-10 01:54:07.840 23124 23155 W ScreensaverRepositoryImpl: (REDACTED) items size: %s, online: %s
+11-10 01:54:07.851 23124 23154 W ScreensaverRepositoryImpl: (REDACTED) items size: %s, online: %s
+11-10 01:54:07.861  3057  5276 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29178 attached=false
+11-10 01:54:07.863  5042  5042 W BootModeDreamingReceive: Received the intent android.intent.action.DREAMING_STARTED
+11-10 01:54:07.864  5042  5042 W BootModeDreamingReceive: Schedule the ambient timeout task in 30 minutes.
+11-10 01:54:07.879  3057  4028 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (81356610)
+11-10 01:54:07.918  4690 25649 W katniss_interactor_ClientInputTransmitter: The input param does not contain any required event (foregroundAppEvent|installedAppEvent|mediaSessionEvent|screenEvent|tvOperatorEvent|netflixDetTokenEvent): # jos@64aa1fa9
+11-10 01:54:07.923  4690 25648 W katniss_interactor_ClientInputTransmitter: The input param does not contain any required event (foregroundAppEvent|installedAppEvent|mediaSessionEvent|screenEvent|tvOperatorEvent|netflixDetTokenEvent): # jos@89fb4de9
+11-10 01:54:07.924  3057  4825 W WindowManager: Failed looking up window session=Session{9e69a80 23124:u0a10149} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:5605 com.android.server.wm.Session.insetsModified:629 android.view.IWindowSession$Stub.onTransact:1151 
+11-10 01:54:07.933  4690  5876 W native  : W0000 00:00:1794255847.933266    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+11-10 01:54:07.935  4690  5876 W native  : W0000 00:00:1794255847.935330    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "ActivityManagerImpl"
+11-10 01:54:07.935  4690  5876 W native  : W0000 00:00:1794255847.935560    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+11-10 01:54:07.935  4690  5876 W native  : W0000 00:00:1794255847.935734    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "ActivityManagerImpl"
+11-10 01:54:07.936  4690  5876 W native  : W0000 00:00:1794255847.936403    5876 phenotype_impl.cc:1843] GetServerTriggerTokens: Some packages' data could not be read
+11-10 01:54:07.937  4690  5876 W native  : W0000 00:00:1794255847.937371    5876 phenotype_impl.cc:1843] GetServerTriggerTokens: Some packages' data could not be read
+11-10 01:54:08.041 23124 23124 W ScreensaverControllerImpl: onDreamingStarted
+11-10 01:54:08.071  2673  2722 E GPUAUX  : anb=0xf09cb648 Src_handle=0xf0f4a450, hnd->fbmId=0x0
+11-10 01:54:08.073 23124 23155 E Perf    : startup time: 244
+11-10 01:54:08.075 23124 23155 W Ambient : 4K feature enabled: false, 4K supported: false, rendering in 4K: false
+11-10 01:54:08.091  4690  5876 W native  : W0000 00:00:1794255848.091465    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "S3Session"
+11-10 01:54:08.121  2673  2722 E GPUAUX  : anb=0xf09cfc68 Src_handle=0xf0f43730, hnd->fbmId=0x0
+11-10 01:54:08.143 17867 25639 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:08.144 23124 23124 W ScreensaverControllerImpl: Unknown Dispatch Action
+11-10 01:54:08.171  2673  2722 E GPUAUX  : anb=0xf09ccb98 Src_handle=0xf0f47990, hnd->fbmId=0x0
+11-10 01:54:08.210  5030  5553 E GPUAUX  : anb=0xb4c44c68 Src_handle=0xbcfe06b0, hnd->fbmId=0x0
+11-10 01:54:08.502  5030  5553 E GPUAUX  : anb=0xbc835758 Src_handle=0xb0e3de10, hnd->fbmId=0x0
+11-10 01:54:08.560  5030  5030 W BackgroundControllerHea: Memory trim level 20, clearing 1 preloads
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.581  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.583  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 01:54:08.587  5030  5030 W BootModeAppToBackground: LauncherX to background
+11-10 01:54:08.598  5030  5219 W TifLauncherHelper: Allow remove LastInput? com.google.android.apps.tv.dreamx in foreground
+11-10 01:54:08.606  5030  5030 W KatnissIntegrationServi: disconnect Katniss service
+11-10 01:54:09.111  4690  5876 W native  : W0000 00:00:1794255849.111716    5876 s3session.cc:2421] VoicelessActivity: Received S3 response without AO
+11-10 01:54:09.111  4690  5876 W native  : W0000 00:00:1794255849.111925    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "S3Session"
+11-10 01:54:09.113  4690  5876 W native  : W0000 00:00:1794255849.113223    5876 phenotype_impl.cc:1843] GetServerTriggerTokens: Some packages' data could not be read
+11-10 01:54:09.113  4690  5876 W native  : W0000 00:00:1794255849.113375    5876 phenotype_impl.cc:1843] GetServerTriggerTokens: Some packages' data could not be read
+11-10 01:54:09.169  4690  5876 W native  : W0000 00:00:1794255849.169671    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "S3Session"
+11-10 01:54:09.187 17867 25654 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:09.518  5030  5553 E GPUAUX  : anb=0xb4c47de8 Src_handle=0xb0e2bab0, hnd->fbmId=0x0
+11-10 01:54:10.033  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:10.150  4690  5876 W native  : W0000 00:00:1794255850.150791    5876 s3session.cc:2421] VoicelessActivity: Received S3 response without AO
+11-10 01:54:10.151  4690  5876 W native  : W0000 00:00:1794255850.151152    5876 publisher.cc:36] [FTL] No subscribers for event "hvc.api.events.ConversationEvent" from publisher "S3Session"
+11-10 01:54:10.232 17867 25659 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:10.380  3057  4776 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-10 01:54:11.272 17867 25660 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:12.312 17867 25661 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:13.041  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:13.359 17867 25662 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:14.408 17867 25663 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:15.452 17867 25664 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:16.049  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 01:54:16.497 17867 25665 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:16.927  3057  3057 W ProcessStats: Tracking association SourceState{4913ac5 com.google.android.katniss:interactor/10155 BTopFgs #99548} whose proc state 2 is better than process ProcessState{ba39408 com.google.android.tv.remote.service/10156 pkg=com.google.android.tv.remote.service} proc state 3 (276 skipped)
+11-10 01:54:17.537 17867 25666 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 01:54:18.581 17867 25667 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again

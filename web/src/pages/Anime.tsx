@@ -198,6 +198,24 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   const target = (n: number) => ({ anime: { anilist: a.anilist, episode: n, audio, ...(source ? { source } : {}) } });
   const label = (n: number) => `${a.title} · Episode ${n}`;
 
+  // On the TV the main action sits right under the facts, so the first focus is Play/Resume, not "More".
+  const actionsEl = next && (
+    <div className="hero-actions">
+      <button className="btn primary" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n))}>
+        <Icon name="play" size={14} />
+        {next.state && !next.state.watched && next.state.resume_target > 0
+          ? `Resume episode ${next.n} · ${clock(next.state.resume_target)}`
+          : grid.some((g) => g.state) ? `Play episode ${next.n}` : "Start watching"}
+      </button>
+      {next.state && next.state.resume_target > 0 && !next.state.watched && (
+        <button className="btn" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n), { fromStart: true })}>
+          <Icon name="restart" size={15} />Start over
+        </button>
+      )}
+      <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Add to watchlist</button>
+    </div>
+  );
+
   return (
     <>
       <section className="anime-hero">
@@ -210,16 +228,16 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
               {fmt && <span className="chip outline">{fmt}</span>}
               {stat && <span className="chip">{stat}</span>}
               {seasonYear && <span className="faint">{seasonYear}</span>}
-              {i?.source && <span className="chip outline">{i.source === "Original" ? "Original story" : `${i.source} adaptation`}</span>}
+              {i?.source && <span className="chip outline hero-extra">{i.source === "Original" ? "Original story" : `${i.source} adaptation`}</span>}
               {i?.age_rating && <span className={`chip ${i.age_rating.adult ? "warn" : "outline"}`}
                 title={i.age_rating.guide ? `${i.age_rating.rating} · ${i.age_rating.guide} (${i.age_rating.source})` : `${i.age_rating.rating} (${i.age_rating.source})`}>{i.age_rating.rating}</span>}
-              {studios.length > 0 && <span className="faint">· {studios.join(", ")}</span>}
+              {studios.length > 0 && <span className="faint hero-extra">· {studios.join(", ")}</span>}
             </div>
             <h1 className="hero-title">{title}</h1>
-            {i && i.titles.native && i.titles.native !== title && <div className="faint">{i.titles.native}</div>}
+            {i && i.titles.native && i.titles.native !== title && <div className="faint hero-extra">{i.titles.native}</div>}
             {i && i.titles.romaji && i.titles.romaji !== title && i.titles.romaji !== i.titles.native && <div className="faint">{i.titles.romaji}</div>}
-            {!i && a.titles.native && a.titles.native !== a.title && <div className="faint">{a.titles.native}</div>}
-            {aka.length > 0 && <div className="faint">Also known as: {aka.join(" · ")}</div>}
+            {!i && a.titles.native && a.titles.native !== a.title && <div className="faint hero-extra">{a.titles.native}</div>}
+            {aka.length > 0 && <div className="faint hero-extra">Also known as: {aka.join(" · ")}</div>}
             <div className="hero-facts">
               {episodesN != null && !film && <span>{episodesN} episode{episodesN === 1 ? "" : "s"}</span>}
               {durMin != null && <span>{film ? "" : "· "}{durMin} min{i && !film ? " per episode" : ""}</span>}
@@ -228,27 +246,13 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
               {nextEp && <span>· Episode {nextEp.episode} airs {dateTime(nextEp.at)} ({until(nextEp.at)})</span>}
             </div>
             {infoPending && <div aria-hidden="true" className="film-skel"><div className="skeleton line" /><div className="skeleton line" style={{ width: "60%" }} /></div>}
+            {isTv() && actionsEl}
             {synopsis && <>
               <p className={`synopsis ${openSyn ? "open" : ""}`}>{synopsis}</p>
               <button className="link-button" onClick={() => setOpenSyn((o) => !o)}>{openSyn ? "Less" : "More"}</button>
               {i?.synopsis && <div className="faint film-source">Synopsis: {ext(i.synopsis.url, i.synopsis.source)}</div>}
             </>}
-            {next && (
-              <div className="hero-actions">
-                <button className="btn primary" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n))}>
-                  <Icon name="play" size={14} />
-                  {next.state && !next.state.watched && next.state.resume_target > 0
-                    ? `Resume episode ${next.n} · ${clock(next.state.resume_target)}`
-                    : grid.some((g) => g.state) ? `Play episode ${next.n}` : "Start watching"}
-                </button>
-                {next.state && next.state.resume_target > 0 && !next.state.watched && (
-                  <button className="btn" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n), { fromStart: true })}>
-                    <Icon name="restart" size={15} />Start over
-                  </button>
-                )}
-                <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Add to watchlist</button>
-              </div>
-            )}
+            {!isTv() && actionsEl}
           </div>
         </div>
       </section>

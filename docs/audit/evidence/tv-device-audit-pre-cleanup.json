@@ -1,0 +1,148 @@
+[
+ {
+  "name": "real.movie_moviebox",
+  "ok": true,
+  "secs_to_open": 2.7,
+  "tracks": [
+   [
+    "video",
+    null,
+    "video/hevc"
+   ],
+   [
+    "video",
+    null,
+    "video/hevc"
+   ],
+   [
+    "video",
+    null,
+    "video/hevc"
+   ],
+   [
+    "audio",
+    "en",
+    "audio/mp4a-latm"
+   ]
+  ],
+  "pause": true,
+  "resume": true,
+  "seek_events": [
+   [
+    497.898,
+    517.051
+   ]
+  ],
+  "pause_after_seek": true,
+  "audio_state_then": "paused",
+  "closed": [
+   {
+    "ev": "closed",
+    "item_id": "b9621489d54140debfca9bcbef8e6e91",
+    "reason": "quit",
+    "position_s": 522.902,
+    "duration_s": 8178.1
+   }
+  ],
+  "returned_to": "com.watchtracker.tv/.MainActivity",
+  "errors": []
+ },
+ {
+  "name": "real.anime_episode",
+  "ok": true,
+  "secs_to_open": 5.5,
+  "tracks": [
+   [
+    "video",
+    null,
+    "video/avc"
+   ],
+   [
+    "video",
+    null,
+    "video/avc"
+   ],
+   [
+    "video",
+    null,
+    "video/avc"
+   ],
+   [
+    "audio",
+    "hi",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "ta",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "en",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "ja",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "de",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "es-419",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "es",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "fr",
+    "audio/mp4a-latm"
+   ],
+   [
+    "audio",
+    "pt-br",
+    "audio/mp4a-latm"
+   ],
+   [
+    "text",
+    "en",
+    "application/x-media3-cues"
+   ],
+   [
+    "text",
+    "en",
+    "application/x-media3-cues"
+   ]
+  ],
+  "pause": true,
+  "resume": true,
+  "seek_events": [
+   [
+    364.08,
+    383.037
+   ]
+  ],
+  "pause_after_seek": true,
+  "audio_state_then": "paused",
+  "closed": [
+   {
+    "ev": "closed",
+    "item_id": "c9905b8bd54c4528bd4275eb8f3436df",
+    "reason": "quit",
+    "position_s": 387.524,
+    "duration_s": 1560.018
+   }
+  ],
+  "returned_to": "com.watchtracker.tv/.MainActivity",
+  "errors": []
+ }
+]

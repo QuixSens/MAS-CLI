@@ -1,0 +1,1084 @@
+--------- beginning of main
+11-10 02:48:26.533  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+--------- beginning of system
+11-10 02:48:26.667  3057  3176 W ActivityManager: setHasOverlayUi called on unknown pid: 10929
+11-10 02:48:26.850  3057  4834 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29197 attached=false
+11-10 02:48:26.886  3057  3176 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #103777} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (313 skipped)
+11-10 02:48:26.931 11257 11257 W watchtracker.t: Using default instruction set features for ARM CPU variant (cortex-a9) using conservative defaults
+11-10 02:48:27.498 17867 11249 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:28.158 11257 11257 W watchtracker.t: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+11-10 02:48:28.478  3057  4834 W WindowManager: Failed looking up window session=Session{174632a 11257:u0a10088} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:5605 com.android.server.wm.Session.insetsModified:629 android.view.IWindowSession$Stub.onTransact:1151 
+11-10 02:48:28.542 17867 11287 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:28.559 11257 11284 W libc    : Access denied finding property "vendor.mali.config"
+11-10 02:48:28.567 11257 11284 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-10 02:48:28.644  2673  2722 E GPUAUX  : anb=0xf09c28a8 Src_handle=0xf0f444b0, hnd->fbmId=0x0
+11-10 02:48:28.677  2673  2722 E GPUAUX  : anb=0xf09cc2a8 Src_handle=0xf0f44a50, hnd->fbmId=0x0
+11-10 02:48:28.693  2673  2722 E GPUAUX  : anb=0xf09d25a8 Src_handle=0xf0f45a10, hnd->fbmId=0x0
+11-10 02:48:29.033  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:29.082 11257 11296 W AudioCapabilities: Unsupported mime audio/x-adpcm-ima
+11-10 02:48:29.083 11257 11296 W AudioCapabilities: Unsupported mime audio/x-adpcm-ms
+11-10 02:48:29.084 11257 11296 W AudioCapabilities: Unsupported mime audio/ape
+11-10 02:48:29.085 11257 11296 W AudioCapabilities: Unsupported mime audio/vnd.dts
+11-10 02:48:29.086 11257 11296 W AudioCapabilities: Unsupported mime audio/vnd.dts.hd;profile=lbr
+11-10 02:48:29.087 11257 11296 W AudioCapabilities: Unsupported mime audio/vnd.dts.hd
+11-10 02:48:29.089 11257 11296 W AudioCapabilities: Unsupported mime audio/mpeg-L1
+11-10 02:48:29.090 11257 11296 W AudioCapabilities: Unsupported mime audio/mpeg-L2
+11-10 02:48:29.091 11257 11296 W AudioCapabilities: Unsupported mime audio/x-ms-wma
+11-10 02:48:29.092 11257 11296 W AudioCapabilities: Unsupported mime audio/x-ms-wmapro
+11-10 02:48:29.098 11257 11296 W VideoCapabilities: Unsupported mime image/vnd.android.heic
+11-10 02:48:29.108  5030  5030 W BackgroundControllerHea: Memory trim level 20, clearing 1 preloads
+11-10 02:48:29.110 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.117 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.119 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.121 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.123 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.125 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.129 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.131 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.133  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.133  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.133  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:48:29.134 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.136 11257 11296 W VideoCapabilities: Unsupported mime video/dolby-vision
+11-10 02:48:29.137  5030  5030 W BootModeAppToBackground: LauncherX to background
+11-10 02:48:29.146 11257 11296 W VideoCapabilities: Unsupported mime video/x-motion-jpeg
+11-10 02:48:29.148 11257 11296 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 02:48:29.151 11257 11296 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 02:48:29.158  5030  5030 W KatnissIntegrationServi: disconnect Katniss service
+11-10 02:48:29.158 11257 11296 W VideoCapabilities: Unsupported mime video/vnd.shvc
+11-10 02:48:29.162 11257 11296 W VideoCapabilities: Unsupported mime video/vnd.shvc
+11-10 02:48:29.164 11257 11296 W VideoCapabilities: Unsupported mime video/x-vp6
+11-10 02:48:29.173  5030  5211 W TifLauncherHelper: Allow remove LastInput? com.watchtracker.tv in foreground
+11-10 02:48:29.179 11257 11296 W VideoCapabilities: Unsupported mime video/x-ms-wmv
+11-10 02:48:29.212 11257 11296 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 02:48:29.213 11257 11296 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+11-10 02:48:29.383  5030  5211 W LastUsedInputProtoDataS: Sending last used input update broadcast
+11-10 02:48:29.393  5030  5030 W LastUsedInputUpdateRece: Notify last used input data change
+11-10 02:48:29.403  2858  2904 E MtkOmxCore: comp_index(25), path(libMtkOmxVdec.so)
+11-10 02:48:29.421  2858  2904 W android.hardware.media.omx@1.0-service: Failed to obtain quirks for omx component 'OMX.MTK.VIDEO.DECODER.AVC.kick' from XML files
+11-10 02:48:29.446  2858 25671 E MtkOmxVdec: 0xe9680850: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 02:48:29.446  2858 25671 E OMXNodeInstance: setParameter(0xe9680854:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 02:48:29.446  2858 25671 W OMXNodeInstance: [0xe9680854:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 02:48:29.446 11257 11320 E ACodec  : [OMX.MTK.VIDEO.DECODER.AVC] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+11-10 02:48:29.446  2858  2904 W MtkOmxVdec: 0xe9680850 GetParameter: unsupported index 0x6f600011
+11-10 02:48:29.447  2858  2904 E OMXNodeInstance: getParameter(0xe9680854:MTK.DECODER.AVC.kick, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:48:29.448  2858 21381 E MtkOmxVdec: 0xe9680850: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 02:48:29.448  2858 21381 E OMXNodeInstance: setParameter(0xe9680854:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 02:48:29.448  2858 21381 W OMXNodeInstance: [0xe9680854:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 02:48:29.449  2858 21381 W MtkOmxVdec: 0xe9680850 SetConfig: unsupported index: 0x6F800002
+11-10 02:48:29.449  2858 21381 E OMXNodeInstance: setConfig(0xe9680854:MTK.DECODER.AVC.kick, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:48:29.452  2858  3759 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:48:29.452  2858  3759 E OMXNodeInstance: getConfig(0xe9680854:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:48:29.513  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.514  2858 25671 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.514  2858 25671 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.515  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.515  2858 25671 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.515  2858 25671 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.516  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.516  2858 25671 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.517  2858 25671 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.517  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.518  2858 25671 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.518  2858 25671 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.519  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.520  2858 25671 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.520  2858 25671 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.520  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.521  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.521  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.523  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.523  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.523  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.524  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.524  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.525  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.525  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.526  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.526  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.527  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.529  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.529  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.529  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.530  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.531  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.531  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.532  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.532  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.533  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.533  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.534  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.534  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.535  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.536  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.536  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.536  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.537  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.537  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.538  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.538  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.539  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.539  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.539  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.540  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.540  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.540  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.541  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.541  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.542  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.542  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.544  2858  3759 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.544  2858  3759 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.545  2836  7296 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
+11-10 02:48:29.558  2858  8398 E MtkOmxCore: comp_index(34), path(libMtkOmxDspAc3Dec.so)
+11-10 02:48:29.565  2858  8398 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800002
+11-10 02:48:29.565  2858  8398 E OMXNodeInstance: setConfig(0xe9684214:MTK.DECODER.DSPAC3, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:48:29.565  2858  8398 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800003
+11-10 02:48:29.565  2858  8398 E OMXNodeInstance: setConfig(0xe9684214:MTK.DECODER.DSPAC3, ConfigOperatingRate(0x6f800003)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:48:29.599 17867 11309 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:29.613  2858  8367 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:48:29.613  2858  8367 E OMXNodeInstance: getConfig(0xe9680854:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:48:29.633  2858  8367 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:48:29.633  2858  8367 E OMXNodeInstance: getConfig(0xe9680854:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:48:29.638  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:29.638  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:29.644  2673  2722 E GPUAUX  : anb=0xf09c4848 Src_handle=0xf0f43970, hnd->fbmId=0x10e1
+11-10 02:48:29.651 11257 11332 W ACodec  : [OMX.MTK.AUDIO.DECODER.DSPAC3] BAD CODEC: Output format changed unexpectedly from (diff) AMessage(what = 0x00000000) = {
+11-10 02:48:29.651 11257 11332 W ACodec  :       int32_t channel-count = 6
+11-10 02:48:29.651 11257 11332 W ACodec  :     } to (diff) AMessage(what = 0x00000000) = {
+11-10 02:48:29.651 11257 11332 W ACodec  :       int32_t channel-count = 2
+11-10 02:48:29.651 11257 11332 W ACodec  :     }
+11-10 02:48:29.686  2666  8175 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+11-10 02:48:29.703 11257 11296 W watchtracker.t: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-10 02:48:30.043  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.044  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.045  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.045  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.061  2673  2722 E GPUAUX  : anb=0xf09d01e8 Src_handle=0xf0f41690, hnd->fbmId=0x10e2
+11-10 02:48:30.065  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.066  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.077  2673  2722 E GPUAUX  : anb=0xf09ce248 Src_handle=0xf0f472d0, hnd->fbmId=0x10e3
+11-10 02:48:30.110  2673  2722 E GPUAUX  : anb=0xf09caf68 Src_handle=0xf0f46f70, hnd->fbmId=0x10e4
+11-10 02:48:30.115  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.115  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.155  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.156  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.160  2673  2722 E GPUAUX  : anb=0xf09ce878 Src_handle=0xf0f44ed0, hnd->fbmId=0x10e5
+11-10 02:48:30.193  2673  2722 E GPUAUX  : anb=0xf09d04a8 Src_handle=0xf0f445d0, hnd->fbmId=0x10e6
+11-10 02:48:30.197  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.198  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.238  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.239  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.244  2673  2722 E GPUAUX  : anb=0xf09ced48 Src_handle=0xf0f4a7b0, hnd->fbmId=0x10e7
+11-10 02:48:30.248  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.248  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.278  2673  2722 E GPUAUX  : anb=0xf09cf4d8 Src_handle=0xf0f45470, hnd->fbmId=0x10e8
+11-10 02:48:30.294  2673  2722 E GPUAUX  : anb=0xf09c98b8 Src_handle=0xf0f43070, hnd->fbmId=0x10e9
+11-10 02:48:30.302  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.302  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.335  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.335  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.343  2673  2722 E GPUAUX  : anb=0xf09ce0e8 Src_handle=0xf0f421d0, hnd->fbmId=0x10ea
+11-10 02:48:30.377  2673  2722 E GPUAUX  : anb=0xf09cfb08 Src_handle=0xf0f49490, hnd->fbmId=0x10eb
+11-10 02:48:30.390  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.390  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.415  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.415  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.427  2673  2722 E GPUAUX  : anb=0xf09cdcc8 Src_handle=0xf0f41d50, hnd->fbmId=0x10ec
+11-10 02:48:30.449  3057  4776 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-10 02:48:30.460  2673  2722 E GPUAUX  : anb=0xf09cb7a8 Src_handle=0xf0f46790, hnd->fbmId=0x10ed
+11-10 02:48:30.469  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.469  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.501  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.501  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.511  2673  2722 E GPUAUX  : anb=0xf09ce198 Src_handle=0xf0f4b530, hnd->fbmId=0x10ee
+11-10 02:48:30.544  2673  2722 E GPUAUX  : anb=0xf09c7448 Src_handle=0xf0f45230, hnd->fbmId=0x10ef
+11-10 02:48:30.548  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.548  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.585  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.586  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.594  2673  2722 E GPUAUX  : anb=0xf09ceb38 Src_handle=0xf0f495b0, hnd->fbmId=0x10f0
+11-10 02:48:30.627  2673  2722 E GPUAUX  : anb=0xf09c9c28 Src_handle=0xf0f46550, hnd->fbmId=0x10f1
+11-10 02:48:30.635  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.635  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.649 17867 11340 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:30.667  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.668  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.677  2673  2722 E GPUAUX  : anb=0xf09cb648 Src_handle=0xf0f41e70, hnd->fbmId=0x10f2
+11-10 02:48:30.711  2673  2722 E GPUAUX  : anb=0xf09c7bd8 Src_handle=0xf0f48a70, hnd->fbmId=0x10f3
+11-10 02:48:30.715  2673  2703 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:48:30.715  2673  2703 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:48:30.760  2673  2722 E GPUAUX  : anb=0xf09cfc68 Src_handle=0xf0f446f0, hnd->fbmId=0x10f4
+11-10 02:48:31.686 17867 11357 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:32.051  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:32.732 17867 11358 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:33.797 17867 11360 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:34.844 17867 11362 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:35.063  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:35.887 17867 11363 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:36.941 17867 11364 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:37.999 17867 11365 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:38.070  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:39.055 17867 11366 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:40.099 17867 11367 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:41.081  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:41.147 17867 11368 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:41.213  3057  3210 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #103831} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (387 skipped)
+11-10 02:48:42.200 17867 11371 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:43.256 17867 11378 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:44.089  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:44.297 17867 11379 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal: Playback error
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:   Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:44.315 11257 11296 E ExoPlayerImplInternal:       ... 7 more
+11-10 02:48:44.570  2858 11326 E VCodecDrv: eVDecDrvSetParam(L:1605) Set Airplay_mode
+11-10 02:48:44.673 11257 11257 E WT-Player: player error ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (NETWORK): Source error
+11-10 02:48:44.673 11257 11257 E WT-Player: androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:44.673 11257 11257 E WT-Player: Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:44.673 11257 11257 E WT-Player: Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:44.673 11257 11257 E WT-Player: 	... 7 more
+11-10 02:48:45.342 17867 11381 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:46.181 11257 11257 W ExoPlayerImplInternal: Ignoring messages sent after release.
+11-10 02:48:46.375  5030  5219 W StreamStoreFetchEnablem: Waiting for fetches to be enabled in Broadcast to com.google.android.apps.tv.launcherx.notifications.impl.ChimeNotificationBroadcastReceiver_Receiver com.google.android.apps.tv.launcherx.CHIME_NOTIFICATION -> handleBroadcast -> Refresh trigger: LEGACY_PLAY_NEXT
+11-10 02:48:46.382 17867 11382 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:47.099  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:47.427 17867 11385 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:48.472 17867 11386 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal: Playback error
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:   Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:49.253 11257 11383 E ExoPlayerImplInternal:       ... 7 more
+11-10 02:48:49.264 11257 11257 E WT-Player: player error ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (NETWORK): Source error
+11-10 02:48:49.264 11257 11257 E WT-Player: androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:49.264 11257 11257 E WT-Player: Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:49.264 11257 11257 E WT-Player: Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:49.264 11257 11257 E WT-Player: 	... 7 more
+11-10 02:48:49.518 17867 11387 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:50.106  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:50.567 17867 11388 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:51.617 17867 11389 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:52.269 11257 11257 W ExoPlayerImplInternal: Ignoring messages sent after release.
+11-10 02:48:52.672 17867 11390 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:53.115  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:53.723 17867 11393 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:54.761 17867 11394 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal: Playback error
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:   Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:55.344 11257 11391 E ExoPlayerImplInternal:       ... 7 more
+11-10 02:48:55.352 11257 11257 E WT-Player: player error ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (NETWORK): Source error
+11-10 02:48:55.352 11257 11257 E WT-Player: androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at android.os.Looper.loop(Looper.java:288)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:48:55.352 11257 11257 E WT-Player: Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at java.lang.Thread.run(Thread.java:920)
+11-10 02:48:55.352 11257 11257 E WT-Player: Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:48:55.352 11257 11257 E WT-Player: 	... 7 more
+11-10 02:48:55.813 17867 11395 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:56.123  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:56.366  3057  5678 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #103844} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (143 skipped)
+11-10 02:48:56.863 17867 11396 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:57.902 17867 11397 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:58.942 17867 11398 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:48:59.131  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:48:59.857 11257 11257 W ExoPlayerImplInternal: Ignoring messages sent after release.
+11-10 02:48:59.872  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:48:59.873  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:48:59.873  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:48:59.874  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:48:59.988 17867 11399 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:00.002  4857  4857 E AgentTimeActionReceiver: {DT} CAUTION: time sync feature is not enabled
+11-10 02:49:00.002  4857  4857 E TimeMsgProcess: {DT} msgTpye:14
+11-10 02:49:00.352  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:00.353  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:00.353  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:00.354  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:00.812  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:00.813  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -15
+11-10 02:49:00.813  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:00.814  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:01.027 17867 11402 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:01.340  5030  5190 W StreamStoreFetchEnablem: Waiting for fetches to be enabled in GuideTabsAdapter:finishUpdate -> stale stream read -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh
+11-10 02:49:01.432  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:01.433  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:01.433  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:01.434  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:02.073 17867 11403 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:02.140  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:02.152  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:02.153  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:02.153  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:02.154  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:02.373  5030  5190 W StreamStoreFetchEnablem: Waiting for fetches to be enabled in ExpirationTimeRefresher -> fetch stream -> stream refresh -> fetch stream -> stream refresh -> fetch stream -> stream refresh
+11-10 02:49:02.672  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:02.673  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:02.673  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:02.673  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:02.763  5030  5173 W StreamStoreFetchEnablem: Waiting for fetches to be enabled in GuideTabsAdapter:finishUpdate -> stale stream read -> fetch stream -> stream refresh -> fetch stream -> stream refresh
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal: Playback error
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at android.os.Looper.loop(Looper.java:288)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at java.lang.Thread.run(Thread.java:920)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:   Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:49:02.933 11257 11400 E ExoPlayerImplInternal:       ... 7 more
+11-10 02:49:02.940 11257 11257 E WT-Player: player error ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (NETWORK): Source error
+11-10 02:49:02.940 11257 11257 E WT-Player: androidx.media3.exoplayer.ExoPlaybackException: Source error
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at android.os.Looper.loop(Looper.java:288)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-10 02:49:02.940 11257 11257 E WT-Player: Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:372)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at java.lang.Thread.run(Thread.java:920)
+11-10 02:49:02.940 11257 11257 E WT-Player: Caused by: java.net.ConnectException: Failed to connect to /127.0.0.1:8099
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.connect(HttpURLConnectionImpl.java:131)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:647)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.makeConnection(DefaultHttpDataSource.java:544)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	at androidx.media3.datasource.DefaultHttpDataSource.open(DefaultHttpDataSource.java:366)
+11-10 02:49:02.940 11257 11257 E WT-Player: 	... 7 more
+11-10 02:49:03.112 17867 11404 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:03.261  5030  5173 W StreamStoreFetchEnablem: Waiting for fetches to be enabled in GuideTabsAdapter:finishUpdate -> stale stream read -> fetch stream -> stream refresh -> fetch stream -> stream refresh
+11-10 02:49:04.152 17867 11405 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:05.150  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:05.192 17867 11406 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:06.232 17867 11407 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:07.287 17867 11408 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:08.159  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:08.342 17867 11409 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:09.392 17867 11410 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:09.692  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:09.693  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -14
+11-10 02:49:09.693  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:09.694  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:10.032  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:10.033  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -15
+11-10 02:49:10.033  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:10.034  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:10.431 17867 11411 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:11.165  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:11.481 17867 11412 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:12.533 17867 11413 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:13.579 17867 11414 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:13.772  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:13.773  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -12
+11-10 02:49:13.773  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:13.774  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:14.171  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:14.622 17867 11415 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:15.677 17867 11416 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:15.711  2673  2722 E GPUAUX  : anb=0xf09cffd8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 02:49:15.712  2673  2673 E GPUAUX  : anb=0xf09cffd8 Src_handle=0xf0f41210, hnd->fbmId=0x0
+11-10 02:49:15.714  2673  2673 E GPUAUX  : anb=0xf09d04a8 Src_handle=0xf0f445d0, hnd->fbmId=0x10e6
+11-10 02:49:15.714  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:15.715  2673  2673 E GPUAUX  : anb=0xf0cc69d8 Src_handle=0xf0f446f0, hnd->fbmId=0x0
+11-10 02:49:15.715  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x76e00000, addr=0xe9fee000, src_handle=0x10e6, dst_handle=0xf0f446f0 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 02:49:15.716  2673  2673 E GPUAUX  : FBIO_FBHWC_GET_VDP_DATA ret=-1 Operation not permitted
+11-10 02:49:15.716  2673  2673 E GPUAUX  : testdebug00 FBIO_FBHWC_GET_VDP_DATA ret=-1
+11-10 02:49:15.736 11419 11420 W gralloc4: Unable to dlopen /vendor/lib/hw/dpu_aeu_fake_caps.so shared object, error = dlopen failed: library "/vendor/lib/hw/dpu_aeu_fake_caps.so" not found
+11-10 02:49:15.755 11419 11420 W gralloc4: Unable to dlopen /system/lib/libstagefrighthw.so shared object, error = dlopen failed: library "/system/lib/libstagefrighthw.so" not found
+11-10 02:49:15.755 11419 11419 E ion     : ioctl c0044901 failed with code -1: Inappropriate ioctl for device
+11-10 02:49:16.722 17867 11421 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:17.180  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:17.766 17867 11433 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:18.808 17867 11434 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:19.867 17867 11435 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:20.188  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:20.912 17867 11436 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:21.951 17867 11437 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:23.007 17867 11438 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:23.196  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:24.057 17867 11439 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:25.107 17867 11440 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:26.152 17867 11441 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:26.204  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:27.207 17867 11442 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:28.257 17867 11443 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:29.214  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:29.296 17867 11444 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:30.346 17867 11446 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:31.387 17867 11447 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:32.221  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:32.437 17867 11448 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:33.478 17867 11449 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:34.527 17867 11450 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:35.230  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:35.577 17867 11451 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:36.621 17867 11452 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:37.662 17867 11453 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:38.236  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:38.707 17867 11454 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:39.752 17867 11455 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:40.803 17867 11456 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:41.245  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:41.259  3057  4832 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #103845} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (17 skipped)
+11-10 02:49:41.847 17867 11457 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:42.894 17867 11459 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:42.928  2673  2722 E GPUAUX  : anb=0xf09cd118 Src_handle=0xf0f4a8d0, hnd->fbmId=0x0
+11-10 02:49:42.928  2673  2673 E GPUAUX  : anb=0xf09cd118 Src_handle=0xf0f4a8d0, hnd->fbmId=0x0
+11-10 02:49:42.932  2673  2673 E GPUAUX  : anb=0xf09d04a8 Src_handle=0xf0f445d0, hnd->fbmId=0x10e6
+11-10 02:49:42.932  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x76e00000, addr=0xe9fee000, src_handle=0x10e6, dst_handle=0xf0f446f0 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 02:49:42.948 11469 11470 W gralloc4: Unable to dlopen /vendor/lib/hw/dpu_aeu_fake_caps.so shared object, error = dlopen failed: library "/vendor/lib/hw/dpu_aeu_fake_caps.so" not found
+11-10 02:49:42.967 11469 11470 W gralloc4: Unable to dlopen /system/lib/libstagefrighthw.so shared object, error = dlopen failed: library "/system/lib/libstagefrighthw.so" not found
+11-10 02:49:42.968 11469 11469 E ion     : ioctl c0044901 failed with code -1: Inappropriate ioctl for device
+11-10 02:49:43.596 11257 11257 W ExoPlayerImplInternal: Ignoring messages sent after release.
+11-10 02:49:43.925  2858  3759 E MtkOmxCore: comp_index(25), path(libMtkOmxVdec.so)
+11-10 02:49:43.934  2858  3759 W android.hardware.media.omx@1.0-service: Failed to obtain quirks for omx component 'OMX.MTK.VIDEO.DECODER.AVC.kick' from XML files
+11-10 02:49:43.938 17867 11471 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:43.945  2858  3759 E MtkOmxVdec: 0xe9684210: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 02:49:43.945  2858  3759 E OMXNodeInstance: setParameter(0xe9684214:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 02:49:43.945  2858  3759 W OMXNodeInstance: [0xe9684214:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 02:49:43.945 11257 11480 E ACodec  : [OMX.MTK.VIDEO.DECODER.AVC] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+11-10 02:49:43.946  2858  8367 W MtkOmxVdec: 0xe9684210 GetParameter: unsupported index 0x6f600011
+11-10 02:49:43.946  2858  8367 E OMXNodeInstance: getParameter(0xe9684214:MTK.DECODER.AVC.kick, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:49:43.946  2858  3759 E MtkOmxVdec: 0xe9684210: OMX_GoogleAndroidIndexAllocateNativeHandle: invalid port index(1)
+11-10 02:49:43.946  2858  3759 E OMXNodeInstance: setParameter(0xe9684214:MTK.DECODER.AVC.kick, OMX.google.android.index.allocateNativeHandle(0x7f00010b): Output:1 en=0) ERROR: BadParameter(0x80001005)
+11-10 02:49:43.946  2858  3759 W OMXNodeInstance: [0xe9684214:MTK.DECODER.AVC.kick] component does not support metadata mode; using fallback
+11-10 02:49:43.947  2858  3759 W MtkOmxVdec: 0xe9684210 SetConfig: unsupported index: 0x6F800002
+11-10 02:49:43.947  2858  3759 E OMXNodeInstance: setConfig(0xe9684214:MTK.DECODER.AVC.kick, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:49:43.950  2858  3759 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:49:43.950  2858  3759 E OMXNodeInstance: getConfig(0xe9684214:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:49:43.982  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.983  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.983  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.983  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.984  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.984  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.984  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.985  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.985  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.986  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.987  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.987  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.987  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.988  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.988  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.988  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.988  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.989  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.989  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.990  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.990  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.990  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.991  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.991  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.991  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.992  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.992  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.993  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.994  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.995  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.995  2608  2661 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.997  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.997  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.998  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.998  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:43.998  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:43.999  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.000  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.000  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.001  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.001  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.001  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.002  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.003  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.003  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.003  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.004  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.004  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.005  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.005  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.006  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.006  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.006  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.006  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.007  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.008  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.008  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.008  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.009  2858  8398 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:44.009  2858  8398 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:44.010  2836  7300 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
+11-10 02:49:44.021  2858  8367 E MtkOmxCore: comp_index(34), path(libMtkOmxDspAc3Dec.so)
+11-10 02:49:44.026  2858  3759 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800002
+11-10 02:49:44.026  2858  3759 E OMXNodeInstance: setConfig(0xe9680854:MTK.DECODER.DSPAC3, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:49:44.026  2858  8398 E MtkOmxAudioDspDecBase: MtkOmxAudioDspDecBase::SetConfig Unknown config index: 0x6F800003
+11-10 02:49:44.026  2858  8398 E OMXNodeInstance: setConfig(0xe9680854:MTK.DECODER.DSPAC3, ConfigOperatingRate(0x6f800003)) ERROR: UnsupportedIndex(0x8000101a)
+11-10 02:49:44.062  2858  3759 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:49:44.062  2858  3759 E OMXNodeInstance: getConfig(0xe9684214:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:49:44.083  2858  8398 E MtkOmxVdec: bRequestingDataSpace is not supported
+11-10 02:49:44.083  2858  8398 E OMXNodeInstance: getConfig(0xe9684214:MTK.DECODER.AVC.kick, ??(0x7f00010d)) ERROR: UnsupportedSetting(0x80001019)
+11-10 02:49:44.253  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:44.979 17867 11488 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:45.187 11257 11489 W ACodec  : [OMX.MTK.AUDIO.DECODER.DSPAC3] BAD CODEC: Output format changed unexpectedly from (diff) AMessage(what = 0x00000000) = {
+11-10 02:49:45.187 11257 11489 W ACodec  :       int32_t channel-count = 6
+11-10 02:49:45.187 11257 11489 W ACodec  :     } to (diff) AMessage(what = 0x00000000) = {
+11-10 02:49:45.187 11257 11489 W ACodec  :       int32_t channel-count = 2
+11-10 02:49:45.187 11257 11489 W ACodec  :     }
+11-10 02:49:45.195  2666  8175 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+11-10 02:49:45.251  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.251  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.262  2673  2722 E GPUAUX  : anb=0xf09d1738 Src_handle=0xf0f44ff0, hnd->fbmId=0x1103
+11-10 02:49:45.757  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.757  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.758  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.759  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.763  2673  2722 E GPUAUX  : anb=0xf09ca3b8 Src_handle=0xf0f4b890, hnd->fbmId=0x1104
+11-10 02:49:45.779  2673  2722 E GPUAUX  : anb=0xf09cc988 Src_handle=0xf0f43f10, hnd->fbmId=0x10f5
+11-10 02:49:45.786  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.787  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.816  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.816  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.828  2673  2722 E GPUAUX  : anb=0xf09d2ff8 Src_handle=0xf0f45350, hnd->fbmId=0x10f6
+11-10 02:49:45.862  2673  2722 E GPUAUX  : anb=0xf09cf798 Src_handle=0xf0f43730, hnd->fbmId=0x10f7
+11-10 02:49:45.866  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.867  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.902  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.902  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.912  2673  2722 E GPUAUX  : anb=0xf09c4848 Src_handle=0xf0f4b0b0, hnd->fbmId=0x10f8
+11-10 02:49:45.945  2673  2722 E GPUAUX  : anb=0xf09cd068 Src_handle=0xf0f473f0, hnd->fbmId=0x10f9
+11-10 02:49:45.957  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.957  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.977  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:45.977  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:45.995  2673  2722 E GPUAUX  : anb=0xf09d1ec8 Src_handle=0xf0f458f0, hnd->fbmId=0x10fa
+11-10 02:49:46.002  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.003  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.012  2673  2722 E GPUAUX  : anb=0xf09ccae8 Src_handle=0xf0f46af0, hnd->fbmId=0x10fb
+11-10 02:49:46.028 17867 11499 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:46.045  2673  2722 E GPUAUX  : anb=0xf09cc568 Src_handle=0xf0f4a210, hnd->fbmId=0x10fc
+11-10 02:49:46.057  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.057  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.088  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.089  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.095  2673  2722 E GPUAUX  : anb=0xf09d1058 Src_handle=0xf0f47ab0, hnd->fbmId=0x10fd
+11-10 02:49:46.129  2673  2722 E GPUAUX  : anb=0xf09ccb98 Src_handle=0xf0f4a0f0, hnd->fbmId=0x10fe
+11-10 02:49:46.136  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.136  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.167  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.167  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.179  2673  2722 E GPUAUX  : anb=0xf09d32b8 Src_handle=0xf0f471b0, hnd->fbmId=0x10ff
+11-10 02:49:46.212  2673  2722 E GPUAUX  : anb=0xf09cb228 Src_handle=0xf0f47510, hnd->fbmId=0x1100
+11-10 02:49:46.216  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.217  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.252  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.252  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.262  2673  2722 E GPUAUX  : anb=0xf09d1e18 Src_handle=0xf0f47990, hnd->fbmId=0x1101
+11-10 02:49:46.296  2673  2722 E GPUAUX  : anb=0xf09d0a28 Src_handle=0xf0f497f0, hnd->fbmId=0x1102
+11-10 02:49:46.300  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.301  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.337  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.337  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.345  2673  2722 E GPUAUX  : anb=0xf09c7de8 Src_handle=0xf0f43850, hnd->fbmId=0x1105
+11-10 02:49:46.379  2673  2722 E GPUAUX  : anb=0xf09ca308 Src_handle=0xf0f45fb0, hnd->fbmId=0x1106
+11-10 02:49:46.393  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.393  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.419  2673  3406 W gralloc4: Buffer descriptor with invalid usage bits 0x2000
+11-10 02:49:46.419  2673  3406 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:46.429  2673  2722 E GPUAUX  : anb=0xf09d2398 Src_handle=0xf0f42f50, hnd->fbmId=0x1107
+11-10 02:49:46.462  2673  2722 E GPUAUX  : anb=0xf09cef58 Src_handle=0xf0f4b2f0, hnd->fbmId=0x1108
+11-10 02:49:47.087 17867 11501 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:47.260  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:48.139 17867 11502 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:49.183 17867 11503 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:50.236 17867 11504 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:50.267  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:51.303 17867 11505 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:52.352 17867 11506 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:53.274  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:53.399 17867 11507 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:54.451 17867 11512 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:55.503 17867 11513 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:56.083 11257 11479 E Surface : freeAllBuffers: 16 buffers were freed while being dequeued!
+11-10 02:49:56.282  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:56.357  3057  4832 W ProcessStats: Tracking association SourceState{c45e68c com.sony.dtv.tvinput.external:remoteInputService/10133 BTopFgs #103846} whose proc state 2 is better than process ProcessState{24a01d5 com.sony.dtv.tvapi/10132 pkg=com.sony.dtv.tvapi} proc state 3 (17 skipped)
+11-10 02:49:56.452  2858 11483 E VCodecDrv: eVDecDrvSetParam(L:1605) Set Airplay_mode
+11-10 02:49:56.540  2673  2722 E GPUAUX  : anb=0xf09c9078 Src_handle=0xf0f4b650, hnd->fbmId=0x0
+11-10 02:49:56.540  2673  2673 E GPUAUX  : anb=0xf09c9078 Src_handle=0xf0f4b650, hnd->fbmId=0x0
+11-10 02:49:56.543  2673  2673 E GPUAUX  : anb=0xf09d1058 Src_handle=0xf0f47ab0, hnd->fbmId=0x10fd
+11-10 02:49:56.543  2608  2608 W gralloc4: Legacy allocation size calculation failed. Relying upon new calculation instead.
+11-10 02:49:56.544  2673  2673 E GPUAUX  : anb=0xf0ccfe58 Src_handle=0xf0f43f10, hnd->fbmId=0x0
+11-10 02:49:56.546  2673  2673 E GPUAUX  : testdebug00 width=1280, height=720, pitch=1280, iova=0x76c00000, addr=0xe9e9c000, src_handle=0x10fd, dst_handle=0xf0f43f10 dst_handle->format=2130706691 handle->req_format=2130706689 dst_width=1280, dst_height=720
+11-10 02:49:56.546  2673  2673 E GPUAUX  : FBIO_FBHWC_GET_VDP_DATA ret=-1 Operation not permitted
+11-10 02:49:56.547  2673  2673 E GPUAUX  : testdebug00 FBIO_FBHWC_GET_VDP_DATA ret=-1
+11-10 02:49:56.559 17867 11514 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:56.573  3057 17432 E GPUAUX  : anb=0xbcc8a468 Src_handle=0xeddf93d0, hnd->fbmId=0x0
+11-10 02:49:56.606  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:49:56.607  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:49:56.608  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:49:56.608  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:49:56.608  5030  5030 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+11-10 02:49:56.616  5030  5030 W AdultGuideFragmentPeer: onStart, enableFixTabRefresh: false
+11-10 02:49:56.618  5030  5030 W AccountSelectorDataServ: Single user condition 1 [false]
+11-10 02:49:56.618  5030  5030 W AccountSelectorDataServ: Single user condition 2 [true]
+11-10 02:49:56.619  5030  5030 W AccountSelectorDataServ: Single user condition 3 [true]
+11-10 02:49:56.620  5030  5030 W AccountSelectorDataServ: Single user condition 4 [true]
+11-10 02:49:56.621  5030  5030 W AccountSelectorDataServ: Kid condition 1 [true]
+11-10 02:49:56.621  5030  5030 W AccountSelectorDataServ: Kid condition 2 [false]
+11-10 02:49:56.622  5030  5030 W AccountSelectorDataServ: Single active account condition 1 [true]
+11-10 02:49:56.622  5030  5030 W AccountSelectorDataServ: Single active account condition 2 [true]
+11-10 02:49:56.624  5030  5030 W KatnissIntegrationServi: Attempting to connect
+11-10 02:49:56.635  5030  5030 W KatnissIntegrationServi: Connect count 1
+11-10 02:49:56.641  5030  5030 W KatnissIntegrationServi: Connect count 2
+11-10 02:49:56.643  5030  5030 W KatnissIntegrationServi: Connect count 3
+11-10 02:49:56.651  5030  5030 W KatnissIntegrationServi: Connect count 4
+11-10 02:49:56.655  5030  5030 W KatnissIntegrationServi: Connect count 5
+11-10 02:49:56.673  5030  5030 W Settings: Setting development_settings_enabled has moved from android.provider.Settings.Secure to android.provider.Settings.Global.
+11-10 02:49:56.674  5030  5030 W BootModeAppToForeground: LauncherX to foreground.
+11-10 02:49:56.679  5030  5173 W StreamStore: Waited 59.343103069s to trigger a refresh with a stream request for 4133021718537710448.
+11-10 02:49:56.681  5030  5174 W StreamStore: Waited 1m 0.373670902s to trigger a refresh with a stream request for -5629589233551840753.
+11-10 02:49:56.687  5030  5211 W StreamStore: Waited 1m 15.342590816s for a refresh of stream 1908174647136281936
+11-10 02:49:56.695  5030  5174 W StreamStore: Waited 58.461463403s to trigger a refresh with a stream request for 4298329539178618458.
+11-10 02:49:56.708  5030  5173 W StreamStore: Waited 58.955270736s to trigger a refresh with a stream request for -4405140628398105935.
+11-10 02:49:56.712  5030  5174 W BootModeAppToForeground: Checking if this is the first launch after boot
+11-10 02:49:56.726  5030  5174 W BootModeAppToForeground: LauncherX to foreground. The context is com.google.android.apps.tv.launcherx.home.HomeActivity.
+11-10 02:49:56.730  5030  5174 W BootModeAppToForeground: Update active account last used time.
+11-10 02:49:56.743  5030 11537 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:56.794  5030  5219 W DeviceCustomizationsRea: Cached DeviceCustomizations found.
+11-10 02:49:56.798  5030  5174 W CustomizationsConversio: Setting power on mode to HOME.
+11-10 02:49:56.800  5030  5174 W LastUsedInputProtoDataS: Mark Home as last input
+11-10 02:49:56.805  5030  5030 W KatnissIntegrationServi: Katniss service connected
+11-10 02:49:56.814  5030  5211 W BootModeAppToForeground: Background timeout condition 1 [false]
+11-10 02:49:56.817  2673  2722 E GPUAUX  : anb=0xf09ca048 Src_handle=0xf0f40910, hnd->fbmId=0x0
+11-10 02:49:56.825  5030  5211 W BootModeAppToForeground: Background timeout condition 2 [true]
+11-10 02:49:56.826  5030 11535 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:56.842  5030  5211 W BootModeAppToForeground: Background timeout condition 3 [true]
+11-10 02:49:56.850  5030  5211 W BootModeAppToForeground: Background timeout condition 4 [true]
+11-10 02:49:56.867  2673  2722 E GPUAUX  : anb=0xf09cc988 Src_handle=0xf0f445d0, hnd->fbmId=0x0
+11-10 02:49:56.873  5030 11546 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:56.890  5030 11546 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:56.963  5030 11537 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:56.966  5030  5125 W ps.tv.launcher: Couldn't lock the profile file /data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof: Failed to open file '/data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof': No such file or directory
+11-10 02:49:56.966  5030  5125 W ps.tv.launcher: Could not forcefully load profile /data/user/0/com.google.android.apps.tv.launcherx/cache/oat/1791511926167.jar.cur.prof
+11-10 02:49:57.203  2673  2673 W RefBase : CallStack::getCurrentInternal not linked, returning null
+11-10 02:49:57.203  2673  2673 W RefBase : CallStack::logStackInternal not linked
+11-10 02:49:57.254  3057  4834 W InputManager-JNI: Input channel object '2a31c91 com.watchtracker.tv/com.watchtracker.tv.PlayerActivity (client)' was disposed without first being removed with the input manager!
+11-10 02:49:57.255  5030  5651 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-10 02:49:57.256  5030  5553 E GPUAUX  : anb=0xb4c47de8 Src_handle=0xafe06c10, hnd->fbmId=0x0
+11-10 02:49:57.256  5030 11538 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:57.265  3057  3179 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=29197 attached=false
+11-10 02:49:57.424  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+11-10 02:49:57.461  5030 11546 E ActivityThread: Failed to find provider info for com.google.android.apps.youtube.tvunplugged.client.provider
+11-10 02:49:57.619 17867 11532 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:57.680  5030  5553 E GPUAUX  : anb=0xb4c4e7c8 Src_handle=0xafe18790, hnd->fbmId=0x0
+11-10 02:49:57.800  2673  2722 E GPUAUX  : anb=0xf09d2ff8 Src_handle=0xf0f45350, hnd->fbmId=0x0
+11-10 02:49:58.146  5030  5553 E GPUAUX  : anb=0xbc81e788 Src_handle=0xafe25b10, hnd->fbmId=0x0
+11-10 02:49:58.192  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:58.193  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:58.193  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:58.194  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:58.421  5030  5553 E GPUAUX  : anb=0xbc8308f8 Src_handle=0xafe29a10, hnd->fbmId=0x0
+11-10 02:49:58.513  5030  5030 W ImagePropBinder: both height and width are set/not set for the image, overriding dimension is ignored.
+11-10 02:49:58.526  5030  5030 W ImagePropBinder: both height and width are set/not set for the image, overriding dimension is ignored.
+11-10 02:49:58.572  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:58.573  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -14
+11-10 02:49:58.573  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:58.574  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:58.681 17867 11576 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:49:58.827  5030  5553 E GPUAUX  : anb=0xb4c4a308 Src_handle=0xafe0c070, hnd->fbmId=0x0
+11-10 02:49:58.947  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+11-10 02:49:58.988  5030  5177 E GPUAUX  : anb=0xbc82c228 Src_handle=0xbcfed130, hnd->fbmId=0x0
+11-10 02:49:58.992  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:58.993  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -12
+11-10 02:49:58.994  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:58.994  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:59.031 32174 11570 W CCTFlatFileLogStore: Excessive logging: 64 events, 351698 bytes from log source ATV_LAUNCHER last 723s
+11-10 02:49:59.168  5030  5553 E GPUAUX  : anb=0xbc82ecc8 Src_handle=0xb0e2e690, hnd->fbmId=0x0
+11-10 02:49:59.276  5030  5553 E GPUAUX  : anb=0xbc836938 Src_handle=0xafe01d50, hnd->fbmId=0x0
+11-10 02:49:59.288  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:49:59.372  5030  5553 E GPUAUX  : anb=0xb4c5d028 Src_handle=0xafe01c30, hnd->fbmId=0x0
+11-10 02:49:59.526  5030  5177 E FrameEvents: updateAcquireFence: Did not find frame.
+11-10 02:49:59.572  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:49:59.573  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:49:59.573  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:49:59.573  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:49:59.627  5030  5553 E GPUAUX  : anb=0xee8e5c68 Src_handle=0xbcfc3df0, hnd->fbmId=0x0
+11-10 02:49:59.667  5030  5553 E GPUAUX  : anb=0xb4c55518 Src_handle=0xeddf8bf0, hnd->fbmId=0x0
+11-10 02:49:59.670  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.670  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.670  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.670  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.670  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.670  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.684  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.684  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.685  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.685  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [48x48]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.686  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.686  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [152x152]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.687  5030  5030 W Glide   : Load failed for [] with dimensions [36x36]
+11-10 02:49:59.687  5030  5030 W Glide   : class egc: Failed to load resource
+11-10 02:49:59.734 17867 11584 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:50:00.001  4857  4857 E AgentTimeActionReceiver: {DT} CAUTION: time sync feature is not enabled
+11-10 02:50:00.002  4857  4857 E TimeMsgProcess: {DT} msgTpye:14
+11-10 02:50:00.296  3057  4776 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-10 02:50:00.532  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:50:00.533  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -13
+11-10 02:50:00.534  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:50:00.536  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:50:00.787 17867 11587 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:50:01.012  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:50:01.013  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -16
+11-10 02:50:01.013  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:50:01.014  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:50:01.512  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:50:01.513  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -14
+11-10 02:50:01.513  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:50:01.514  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:50:01.841 17867 11588 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:50:02.297  3057  3415 E WifiVendorHal: getWifiLinkLayerStats_1_5_Internal(l.1191) failed {.code = ERROR_NOT_SUPPORTED, .description = }
+11-10 02:50:02.892 17867 11589 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:50:03.932 17867 11590 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again
+11-10 02:50:04.112  3570  4502 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:965 btif_a2dp_source_enqueue_callback: btif_a2dp_source_enqueue_callback: TX queue buffer size now=24 adding=5 max=28
+11-10 02:50:04.113  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1349 btm_read_rssi_cb: btm_read_rssi_cb: device: 1c:2c:e0:03:58:83, rssi: -12
+11-10 02:50:04.113  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1370 btm_read_failed_contact_counter_cb: btm_read_failed_contact_counter_cb: device: 1c:2c:e0:03:58:83, Failed Contact Counter: 0
+11-10 02:50:04.114  3570  4299 W bt_btif_a2dp_source: system/bt/btif/src/btif_a2dp_source.cc:1390 btm_read_tx_power_cb: btm_read_tx_power_cb: device: 1c:2c:e0:03:58:83, Tx Power: 7
+11-10 02:50:04.973 17867 11591 W adbd    : timed out while waiting for FUNCTIONFS_BIND, trying again

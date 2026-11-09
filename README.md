@@ -45,6 +45,8 @@ If PowerShell refuses to run scripts, use the `.cmd` twins (`watch.cmd status`, 
 
 | | |
 |---|---|
+| [PROJECT-MAP.md](PROJECT-MAP.md) | **Start here for development:** every directory, entry point, build flow, data location, platform dependency |
+| [docs/audit/AUDIT-REPORT.md](docs/audit/AUDIT-REPORT.md) | 2026-11 audit: storage, architecture, Android TV real-device tests, fixes, cleanup, mobile plan |
 | [docs/INSTALL.md](docs/INSTALL.md) | Installation and setup, moving and removing the folder |
 | [docs/CLI.md](docs/CLI.md) | Every command and option |
 | [docs/WEB.md](docs/WEB.md) | The local website: use, what it reads and writes, security model, tests |
