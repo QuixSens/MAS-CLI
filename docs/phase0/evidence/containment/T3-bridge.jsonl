@@ -1,0 +1,54 @@
+{"t": 1792582022.478, "kind": "start", "markers": ["spike1b_fourkhdhub", "spikes\\phase0\\state\\spike1b", "moviebox-bridge"]}
+{"t": 1792582023.609, "kind": "proc", "pid": 17312, "ppid": 12208, "name": "python.exe", "via": "marker", "exe": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe D:\\Scripts\\MAS-CLI\\spikes\\phase0\\containment\\proctrace.py D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\containment\\T3-bridge.jsonl D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\containment\\stop.flag spike1b_fourkhdhub spikes\\phase0\\state\\spike1b moviebox-bridge", "cwd": "D:\\Scripts\\MAS-CLI\\spikes\\phase0"}
+{"t": 1792582023.98, "kind": "proc", "pid": 13124, "ppid": 17312, "name": "conhost.exe", "via": "parent", "exe": "C:\\Windows\\System32\\conhost.exe", "cmdline": "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4", "cwd": "C:\\WINDOWS"}
+{"t": 1792582024.091, "kind": "file", "pid": 13124, "name": "conhost.exe", "path": "C:\\Windows\\System32\\conhost.exe"}
+{"t": 1792582024.091, "kind": "file", "pid": 13124, "name": "conhost.exe", "path": "C:\\Windows\\Fonts\\StaticCache.dat"}
+{"t": 1792582024.091, "kind": "file", "pid": 13124, "name": "conhost.exe", "path": "C:\\Windows\\System32\\en-US\\user32.dll.mui"}
+{"t": 1792582024.092, "kind": "file", "pid": 13124, "name": "conhost.exe", "path": "C:\\Windows\\System32\\en-US\\Conhost.exe.mui"}
+{"t": 1792582024.855, "kind": "proc", "pid": 15856, "ppid": 12208, "name": "python.exe", "via": "marker", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe -s -E spike1b_fourkhdhub.py", "cwd": "D:\\Scripts\\MAS-CLI\\spikes\\phase0"}
+{"t": 1792582024.859, "kind": "proc", "pid": 29864, "ppid": 15856, "name": "moviebox-bridge.exe", "via": "parent", "exe": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\bin\\moviebox-bridge.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\bin\\moviebox-bridge.exe", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.python\\Python Language Server.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\GitHub.copilot-chat\\GitHub Copilot Chat.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\exthost.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.python\\Python.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\output_logging_20261021T150805\\1-GitHub Copilot Log (Code References).log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\extHostTelemetry.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bjw046bgh.output"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.github-authentication\\GitHub Authentication.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.github\\GitHub.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\data\\watch.db-wal"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\spike1b.jsonl"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.microsoft-authentication\\Microsoft Authentication.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\data\\watch.db"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\output_logging_20261021T150805\\2-Markdown Language Server.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.git\\Git.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.vscode-python-envs\\Python Environments.log"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\data\\watch.db-shm"}
+{"t": 1792582025.001, "kind": "file", "pid": 15856, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\Anthropic.claude-code\\Claude VSCode.log"}
+{"t": 1792582025.053, "kind": "file", "pid": 29864, "name": "moviebox-bridge.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\bridge.stderr.log"}
+{"t": 1792582025.053, "kind": "file", "pid": 29864, "name": "moviebox-bridge.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\data\\logs\\moviebox\\moviebox-tui_rCURRENT.log"}
+{"t": 1792582025.376, "kind": "proc", "pid": 15988, "ppid": 29864, "name": "conhost.exe", "via": "parent", "exe": "C:\\Windows\\System32\\conhost.exe", "cmdline": "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4", "cwd": "C:\\WINDOWS"}
+{"t": 1792582025.744, "kind": "file", "pid": 15988, "name": "conhost.exe", "path": "C:\\Windows\\System32\\en-US\\Conhost.exe.mui"}
+{"t": 1792582032.439, "kind": "proc", "pid": 19036, "ppid": 29864, "name": "mpv.exe", "via": "parent", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe --geometry=50%:50% --hwdec=auto-safe --cache=yes --cache-secs=120 --cache-pause=yes --cache-pause-wait=3 --cache-pause-initial=no --demuxer-max-bytes=256M --demuxer-max-back-bytes=100M --demuxer-readahead-secs=120 --demuxer-lavf-buffersize=1048576 --stream-buffer-size=4M --ytdl=no --stream-lavf-o=reconnect=1,reconnect_streamed=1,reconnect_delay_max=5 --idle=no --keep-open=no --ytdl-format=bestvideo+bestaudio/best --hls-bitrate=max --script=D:/Scripts/MAS-CLI/spikes/phase0/state/spike1b-20261021-165704/data/apps/moviebox/data/scripts/moviebox_tracker.lua --script-opts=moviebox-provider=fourkhdhub,moviebox-subject_id=/the-odyssey-the-making-of-an-epic-movie-7480/,moviebox-season=0,moviebox-episode=0,moviebox-state_file=D:/Scripts/MAS-CLI/spikes/phase0/state/spike1b-20261021-165704/data/apps/moviebox/data/playback/fourkhdhub_the-odyssey-the-making-of-an-epic-movie-7480_0_0.json --referrer=https://4khdhub.one --user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 --input-ipc-server=\\\\.\\pipe\\spike1b-4329636ec9 https://4dad9ad3e94138b7447532d7884e3068.r2.cloudflarestorage.com/hub/2a327b302cb2b1a837a817fdc2d53de1?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=a55b70f3401bb80da58b947f6aa4bbac%2F20261021%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261021T094633Z&X-Amz-Expires=28800&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22The.Odyssey.The", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792582033.13, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\bridge.stderr.log"}
+{"t": 1792582033.13, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\msvfw32.dll.mui"}
+{"t": 1792582033.13, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1b-20261021-165704\\data\\spool\\20261021T112712Z-19036-106ccc52.jsonl"}
+{"t": 1792582033.13, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\avicap32.dll.mui"}
+{"t": 1792582034.136, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792582034.136, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\apppatch\\DirectXApps.sdb"}
+{"t": 1792582034.136, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7c8867d0e64f99b5698945da2589b634756d3c2d7ae378f79ea1aa8de2e11d60"}
+{"t": 1792582034.136, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\MMDevAPI.dll.mui"}
+{"t": 1792582034.136, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1"}
+{"t": 1792582034.137, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\user32.dll.mui"}
+{"t": 1792582037.081, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\Fonts\\arial.ttf"}
+{"t": 1792582037.081, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\Fonts\\arialbi.ttf"}
+{"t": 1792582037.081, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\Fonts\\ariali.ttf"}
+{"t": 1792582037.081, "kind": "file", "pid": 19036, "name": "mpv.exe", "path": "C:\\Windows\\Fonts\\arialbd.ttf"}
+{"t": 1792582049.39, "kind": "proc", "pid": 29564, "ppid": 15856, "name": "tasklist.exe", "via": "parent", "exe": "C:\\Windows\\System32\\tasklist.exe", "cmdline": "tasklist /FI PID eq 19036 /NH /FO CSV", "cwd": "D:\\Scripts\\MAS-CLI\\spikes\\phase0"}
+{"t": 1792582050.447, "kind": "exit", "pid": 29864}
+{"t": 1792582050.447, "kind": "exit", "pid": 15988}
+{"t": 1792582050.447, "kind": "exit", "pid": 19036}
+{"t": 1792582050.447, "kind": "exit", "pid": 29564}
+{"t": 1792582051.0, "kind": "exit", "pid": 15856}
+{"t": 1792582053.302, "kind": "stop", "tracked_now": [17312, 13124]}

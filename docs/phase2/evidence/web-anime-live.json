@@ -1,0 +1,69 @@
+{
+  "plays": [
+    {
+      "source": null,
+      "state": "playing",
+      "message": null,
+      "after_s": 6.7,
+      "launches": [
+        {
+          "host": "hls.dramahot.top",
+          "proxied": false,
+          "provider": "hianime",
+          "start_s": 0
+        }
+      ],
+      "status": [
+        "Episode 1/28 \u2014 trying ZokoAnime\u2026",
+        "Skipped intro"
+      ],
+      "session": {
+        "launcher": "anime-sh",
+        "end_reason": "quit",
+        "active_seconds": 8.050692,
+        "identity_key": "anilist:154587:e1"
+      }
+    },
+    {
+      "source": "8a1f85b4ad7cca02",
+      "state": "failed",
+      "message": "couldn't play 'Frieren: Beyond Journey\u2019s End' ep 1 \u2014 no source worked (your network may be blocking streaming hosts, or the hosts are down)",
+      "after_s": 2.0,
+      "launches": [],
+      "status": []
+    }
+  ],
+  "search": {
+    "status": 502,
+    "error": {
+      "code": "MetadataError",
+      "message": "AniList: The AniList API has been temporarily disabled due to severe stability issues."
+    }
+  },
+  "seeded_from_cache": true,
+  "detail": {
+    "title": "Frieren: Beyond Journey\u2019s End",
+    "episodes": 28,
+    "cover": false
+  },
+  "sources": {
+    "ms": 878,
+    "list": [
+      [
+        "hianime",
+        "Frieren: Beyond Journey's End",
+        28
+      ],
+      [
+        "anikoto",
+        "Frieren: Beyond Journey's End",
+        28
+      ]
+    ]
+  },
+  "episodes": {
+    "ms": 861,
+    "available": 28,
+    "error": null
+  }
+}

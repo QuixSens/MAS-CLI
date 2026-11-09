@@ -1,0 +1,188 @@
+{
+  "run_at": "2026-10-21 21:58:11",
+  "steps": {
+    "moviebox_movie": {
+      "title": {
+        "query": "interstellar",
+        "subject": "5038022591622040232",
+        "title": "Interstellar [Hindi]"
+      },
+      "releases": {
+        "ms": 768,
+        "list": [
+          [
+            "1080p",
+            false,
+            true,
+            "https://bcdn.hakunaymatata.com"
+          ],
+          [
+            "720p",
+            false,
+            true,
+            "https://bcdn.hakunaymatata.com"
+          ],
+          [
+            "480p",
+            false,
+            true,
+            "https://bcdn.hakunaymatata.com"
+          ]
+        ]
+      },
+      "captions": [
+        "English"
+      ],
+      "subtitle": {
+        "chosen": "English",
+        "loaded_in_mpv": true
+      },
+      "session1": {
+        "identity": "moviebox:moviebox:5038022591622040232",
+        "kind": "movie",
+        "title": "Interstellar",
+        "last_position": 12.012
+      },
+      "resume": {
+        "tracker_position": 12.012,
+        "mpv_first_position": 12.0,
+        "bridge_start": 12
+      },
+      "moviebox_tui_history": {
+        "progress_seconds": 16,
+        "tracker": 16.016
+      },
+      "import_history": {
+        "history_items": 1,
+        "imported": 0,
+        "skipped_older_or_same": 1
+      },
+      "title_tracker_after": {
+        "movie": {
+          "media_id": 1,
+          "resume_target": 16.016,
+          "resume_position": 16.016,
+          "duration": 10144.217417,
+          "watched": false,
+          "completion_count": 0,
+          "coverage": 0.0015788305141370372,
+          "last_watched_at": 1792600123280,
+          "viewing_seconds": 16.323683000000003
+        }
+      },
+      "poster": "/api/v1/img/9bcca3fca8019379efbe95a6c1476a627c40db3e",
+      "status": "passed",
+      "seconds": 34.2
+    },
+    "moviebox_episode": {
+      "title": {
+        "subject": "6207982430134357800",
+        "dubs": [
+          "Original Audio",
+          "Hindi dub",
+          "esla dub",
+          "ptbr dub"
+        ],
+        "releases": [
+          [
+            "1080p",
+            false
+          ],
+          [
+            "720p",
+            false
+          ],
+          [
+            "480p",
+            false
+          ],
+          [
+            "360p",
+            false
+          ]
+        ]
+      },
+      "session": {
+        "identity": "moviebox:moviebox:6207982430134357800:s1e1",
+        "kind": "episode",
+        "title": "Breaking Bad",
+        "last_position": 8.0,
+        "label": "Breaking Bad S01E01"
+      },
+      "status": "passed",
+      "seconds": 14.1
+    },
+    "moviebox_dash": {
+      "status": "not_executed",
+      "reason": "no DASH release among 10 homepage movies: ['Moana [Hindi]', 'Prahaar: The Untold Story of Ujjwal Nikam [Hindi][CAM]', 'Nayi Naveli [Hindi][CAM]', 'Masterplan [Hindi]', 'Colony [Hindi]', 'The Vvaan: Force of the Forrest [Hindi][CAM]', 'Doraemon: Nobita and the New Castle of the Undersea Devil [Hindi]', 'Mandaadi [Hindi]', 'Khalifa [Hindi]', 'Spider-Man: Brand New Day[Hindi]']",
+      "seconds": 6.4
+    },
+    "fourkhdhub_movie": {
+      "title": {
+        "subject": "/dune-movie-195/",
+        "title": "Dune",
+        "releases": [
+          [
+            "2160p",
+            76235669504,
+            "https://greenmotors.club"
+          ],
+          [
+            "2160p",
+            47180215746,
+            "https://greenmotors.club"
+          ],
+          [
+            "1080p",
+            31750545735,
+            "https://greenmotors.club"
+          ],
+          [
+            "1080p",
+            31267361914,
+            "https://greenmotors.club"
+          ],
+          [
+            "1080p",
+            19585050869,
+            "https://greenmotors.club"
+          ],
+          [
+            "1080p",
+            8793945538,
+            "https://greenmotors.club"
+          ]
+        ]
+      },
+      "play": {
+        "release": "Dune - Part One (2021) 1080p BluRay 10bit HEVC [Hindi DDP 5.1 + English DDP 7.1] x265 (DarQ-LUMiX) 4KHDHub.com.mkv",
+        "identity": "moviebox:fourkhdhub:/dune-movie-195/",
+        "kind": "movie",
+        "last_position": 8.008
+      },
+      "status": "passed",
+      "seconds": 17.5
+    },
+    "artwork": {
+      "moviebox": {
+        "status": 200,
+        "type": "image/jpeg",
+        "bytes": 329660
+      },
+      "fourkhdhub": {
+        "status": 200,
+        "type": "image/jpeg",
+        "bytes": 66910
+      },
+      "status": "passed",
+      "seconds": 2.0
+    }
+  },
+  "bridge": {
+    "running": true,
+    "pid": 5612,
+    "generation": 1,
+    "starts_in_window": 1,
+    "last_exit": null
+  }
+}

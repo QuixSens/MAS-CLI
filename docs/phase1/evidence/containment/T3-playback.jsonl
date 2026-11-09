@@ -1,0 +1,51 @@
+{"t": 1792585786.709, "kind": "start", "markers": ["watchweb_main", "phase1_session", "containment-phase1\\session3"]}
+{"t": 1792585788.753, "kind": "proc", "pid": 11476, "ppid": 3588, "name": "python.exe", "via": "marker", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe -s -E D:\\Scripts\\MAS-CLI\\tests\\containment\\phase1_session.py D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3 D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3-report.json none", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792585788.812, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\GitHub.copilot-chat\\GitHub Copilot Chat.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.python\\Python Language Server.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\Anthropic.claude-code\\Claude VSCode.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.git\\Git.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.vscode-python-envs\\Python Environments.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.github-authentication\\GitHub Authentication.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\ms-python.python\\Python.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.github\\GitHub.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\vscode.microsoft-authentication\\Microsoft Authentication.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\output_logging_20261021T150805\\2-Markdown Language Server.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bde9a21p6.output"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\output_logging_20261021T150805\\1-GitHub Copilot Log (Code References).log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\extHostTelemetry.log"}
+{"t": 1792585788.813, "kind": "file", "pid": 11476, "name": "python.exe", "path": "C:\\Users\\Prince\\AppData\\Roaming\\Code\\logs\\20261021T150803\\window1\\exthost\\exthost.log"}
+{"t": 1792585789.148, "kind": "proc", "pid": 16508, "ppid": 24644, "name": "pythonw.exe", "via": "marker", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe -s -E D:\\Scripts\\MAS-CLI\\src\\watchweb_main.py serve", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792585789.15, "kind": "proc", "pid": 24644, "ppid": 11476, "name": "python.exe", "via": "parent", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe -s -E D:\\Scripts\\MAS-CLI\\src\\watchweb_main.py start --browser none", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792585789.258, "kind": "file", "pid": 16508, "name": "pythonw.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792585789.258, "kind": "file", "pid": 16508, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\logs\\web.log"}
+{"t": 1792585789.258, "kind": "file", "pid": 16508, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\run\\web.lock"}
+{"t": 1792585789.587, "kind": "proc", "pid": 10736, "ppid": 16508, "name": "pythonw.exe", "via": "parent", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe -s -E D:\\Scripts\\MAS-CLI\\src\\watchtracker_main.py daemon --if-not-running", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792585789.589, "kind": "proc", "pid": 16768, "ppid": 16508, "name": "mpv.exe", "via": "parent", "exe": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "cmdline": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe --idle=no --script-opts-append=watchtracker-source=web -- D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\library\\Night Train (2020).mkv", "cwd": "D:\\Scripts\\MAS-CLI"}
+{"t": 1792585789.749, "kind": "exit", "pid": 24644}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\watch.db-shm"}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\watch.db-wal"}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\logs\\daemon.log"}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\run\\daemon.lock"}
+{"t": 1792585789.815, "kind": "file", "pid": 10736, "name": "pythonw.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\watch.db"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\Explorer\\thumbcache_idx.db"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\propsys.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\apppatch\\DirectXApps.sdb"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\KernelBase.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\msvfw32.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\avicap32.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\windows.storage.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\library\\Night Train (2020).mkv"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\Explorer\\thumbcache_1280.db"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\MMDevAPI.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Windows\\System32\\en-US\\user32.dll.mui"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7c8867d0e64f99b5698945da2589b634756d3c2d7ae378f79ea1aa8de2e11d60"}
+{"t": 1792585789.895, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\Explorer\\thumbcache_768.db"}
+{"t": 1792585790.479, "kind": "file", "pid": 16768, "name": "mpv.exe", "path": "D:\\Scripts\\MAS-CLI\\tmp\\containment-phase1\\session3\\data\\spool\\20261021T122949Z-16768-7870676a.jsonl"}
+{"t": 1792585802.281, "kind": "exit", "pid": 16768}
+{"t": 1792585804.541, "kind": "exit", "pid": 16508}
+{"t": 1792585804.927, "kind": "exit", "pid": 11476}
+{"t": 1792585804.927, "kind": "exit", "pid": 10736}
+{"t": 1792585807.868, "kind": "stop", "tracked_now": []}

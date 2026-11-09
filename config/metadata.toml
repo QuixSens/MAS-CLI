@@ -1,0 +1,39 @@
+# Optional keys for the website's film and anime pages (src\watchweb\metadata.py,
+# src\watchweb\animeinfo.py).
+#
+# Anime pages need no key: AniList and Kitsu are public. A MyAnimeList Client ID
+# adds MyAnimeList's own score, rank and member counts (docs\ANIME.md).
+#
+# Without any key the pages already work: Wikidata, Wikipedia and IMDb's
+# official non-commercial ratings dataset need none. A key adds:
+#   TMDb  - overviews, posters and backdrops, cast photos with character names,
+#           directing credits and the director's other films, official trailers,
+#           review excerpts, similar films, collections, TMDB's own user score
+#   OMDb  - current Rotten Tomatoes Tomatometer and IMDb rating
+# Letterboxd's ratings chart comes from its official embed and needs no key.
+# Rotten Tomatoes has no public API; nothing here changes that.
+#
+# The environment variables WATCHTRACKER_TMDB_TOKEN, WATCHTRACKER_TMDB_KEY,
+# WATCHTRACKER_OMDB_KEY, WATCHTRACKER_MAL_CLIENT_ID and WATCHTRACKER_METADATA_CONTACT
+# override these.
+# Restart the website (Stop-Web / Start-Web) after editing.
+
+# Added to the User-Agent of requests to Wikimedia sites, which ask for a way to
+# reach the operator (an email address or URL). Optional.
+contact = ""
+
+[tmdb]
+# https://www.themoviedb.org/settings/api - the "API Read Access Token" (preferred) or the API key.
+read_token = ""
+api_key = ""
+
+[omdb]
+# https://www.omdbapi.com/apikey.aspx
+api_key = ""
+
+[mal]
+# MyAnimeList API v2 Client ID (free): myanimelist.net -> Account Settings -> API
+# -> Create ID (App Type "other", non-commercial). Only the Client ID is used; no
+# login, no client secret. Accepting it means accepting MAL's API License and
+# Developer Agreement.
+client_id = ""

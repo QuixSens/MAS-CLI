@@ -1,0 +1,444 @@
+{
+ "Maharaj (2024)": {
+  "subject_title": "Maharaj [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 1303,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Vikram Vedha (2022)": {
+  "subject_title": "Vikram Vedha",
+  "ok": true,
+  "error": null,
+  "ms": 700,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Vikram Vedha (2017)": {
+  "subject_title": "Vikram Vedha [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 370,
+  "releases": [
+   [
+    720,
+    "720p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Maharaja (2024)": {
+  "subject_title": "Maharaja [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 751,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Dangal (2016)": {
+  "subject_title": "Dangal [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 539,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "3 Idiots (2009)": {
+  "subject_title": "3 Idiots [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 558,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Sholay (1975)": {
+  "subject_title": "Sholay [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 559,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Jaane Bhi Do Yaaro (1983)": {
+  "subject_title": "Jaane Bhi Do Yaaro [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 570,
+  "releases": [
+   [
+    720,
+    "720p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Andaz Apna Apna (1994)": {
+  "subject_title": "Andaz Apna Apna [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 351,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Kabhi Khushi Kabhie Gham (2001)": {
+  "subject_title": "Kabhi Khushi Kabhie Gham...",
+  "ok": true,
+  "error": null,
+  "ms": 557,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Gangs of Wasseypur (2012)": {
+  "subject_title": "Gangs of Wasseypur [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 542,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "The Lunchbox (2013)": {
+  "subject_title": "The Lunchbox [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 393,
+  "releases": [
+   [
+    720,
+    "720p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Masaan (2015)": {
+  "subject_title": "Masaan",
+  "ok": false,
+  "error": {
+   "kind": "unavailable",
+   "message": "Provider is temporarily unavailable: No stream sources available"
+  },
+  "ms": 201,
+  "releases": []
+ },
+ "Tumbbad (2018)": {
+  "subject_title": "Tumbbad [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 734,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Chhichhore (2019)": {
+  "subject_title": "Chhichhore [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 555,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Sardar Udham (2021)": {
+  "subject_title": "Sardar Udham [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 363,
+  "releases": [
+   [
+    480,
+    "480p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Laapataa Ladies (2024)": {
+  "subject_title": "Laapataa Ladies [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 563,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Stree 2 (2024)": {
+  "subject_title": "Stree 2 [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 709,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ],
+   [
+    360,
+    "360p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ },
+ "Chhaava (2025)": {
+  "subject_title": "Chhaava [Hindi]",
+  "ok": true,
+  "error": null,
+  "ms": 556,
+  "releases": [
+   [
+    1080,
+    "1080p",
+    0.0,
+    "hevc",
+    null,
+    ""
+   ],
+   [
+    480,
+    "480p",
+    0.0,
+    "h264",
+    null,
+    ""
+   ]
+  ]
+ }
+}

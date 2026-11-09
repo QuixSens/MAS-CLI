@@ -1,0 +1,98 @@
+{
+ "window_s": 165.5,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Packages",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG2"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe",
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bl8m33f9j.output"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Roaming\\Code",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe",
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-storage.json"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": [],
+  "modified_not_in_control": []
+ },
+ "tracked_processes": [
+  [
+   "cmd.exe",
+   "C:\\Windows\\System32\\cmd.exe"
+  ],
+  [
+   "conhost.exe",
+   "C:\\Windows\\System32\\conhost.exe"
+  ],
+  [
+   "identity_helper.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\155.0.4283.62\\identity_helper.exe"
+  ],
+  [
+   "mpv.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe"
+  ],
+  [
+   "msedge.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  ],
+  [
+   "node.exe",
+   "D:\\Softwares\\NodeJS\\node.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe"
+  ],
+  [
+   "pythonw.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe"
+  ]
+ ]
+}

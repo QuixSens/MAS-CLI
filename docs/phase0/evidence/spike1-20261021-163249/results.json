@@ -1,0 +1,201 @@
+{
+  "movie": {
+    "key": "moviebox:moviebox:2413592258760133680",
+    "sessions": [
+      {
+        "id": "20261021T110255Z-13580-d226949a-b1c3cc",
+        "source_app": "moviebox",
+        "launcher": "moviebox",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 0.0,
+        "last_position": 31.366667,
+        "duration": 9932.533333,
+        "active_seconds": 31.318424,
+        "media_seconds": 31.366667,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792580575160,
+        "last_position_at": 1792580634221,
+        "cp_count": 33,
+        "cp_gap_max_ms": 1009,
+        "media_id": 1,
+        "identity_key": "moviebox:moviebox:2413592258760133680",
+        "kind": "movie",
+        "category": "film",
+        "title": "The Odyssey",
+        "parent_id": null
+      },
+      {
+        "id": "20261021T110357Z-24924-acb6f181-4f54ce",
+        "source_app": "moviebox",
+        "launcher": "moviebox",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 31.0,
+        "last_position": 43.666667,
+        "duration": 9932.533333,
+        "active_seconds": 12.647136,
+        "media_seconds": 12.666667,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792580637941,
+        "last_position_at": 1792580657404,
+        "cp_count": 15,
+        "cp_gap_max_ms": 1001,
+        "media_id": 1,
+        "identity_key": "moviebox:moviebox:2413592258760133680",
+        "kind": "movie",
+        "category": "film",
+        "title": "The Odyssey",
+        "parent_id": null
+      }
+    ],
+    "pos_a": 31.366667,
+    "pos_b": 43.666667,
+    "resume_used": 31,
+    "moviebox_after_A": [
+      {
+        "completed": false,
+        "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg",
+        "duration_seconds": 9933,
+        "episode": 0,
+        "progress_seconds": 31,
+        "provider": "moviebox",
+        "release_year": "2026",
+        "season": 0,
+        "stream_filename": "The Odyssey_360P",
+        "stype": 1,
+        "subject_id": "2413592258760133680",
+        "timestamp": 1792580634,
+        "title": "The Odyssey"
+      }
+    ],
+    "moviebox_after_B": [
+      {
+        "completed": false,
+        "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg",
+        "duration_seconds": 9933,
+        "episode": 0,
+        "progress_seconds": 44,
+        "provider": "moviebox",
+        "release_year": "2026",
+        "season": 0,
+        "stream_filename": "The Odyssey_360P",
+        "stype": 1,
+        "subject_id": "2413592258760133680",
+        "timestamp": 1792580657,
+        "title": "The Odyssey"
+      }
+    ],
+    "moviebox_after_stale": [
+      {
+        "completed": false,
+        "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg",
+        "duration_seconds": 9933,
+        "episode": 0,
+        "progress_seconds": 44,
+        "provider": "moviebox",
+        "release_year": "2026",
+        "season": 0,
+        "stream_filename": "The Odyssey_360P",
+        "stype": 1,
+        "subject_id": "2413592258760133680",
+        "timestamp": 1792580657,
+        "title": "The Odyssey"
+      }
+    ],
+    "import_after_B": {
+      "history_items": 1,
+      "imported": 0,
+      "skipped_older_or_same": 1
+    },
+    "import_stale": {
+      "history_items": 1,
+      "imported": 0,
+      "skipped_older_or_same": 1
+    },
+    "sync_back_stale": {
+      "candidates": 1,
+      "updated": 1,
+      "skipped_app_newer": 0,
+      "skipped_pending": 0,
+      "skipped_not_in_app": 0,
+      "dry_run": false,
+      "items": [
+        "The Odyssey s0e0 -> 44s"
+      ]
+    },
+    "canonical_after_stale": 43.666667
+  },
+  "series": {
+    "key": "moviebox:moviebox:8022479500279775376:s1e1",
+    "sessions": [
+      {
+        "id": "20261021T110421Z-28452-b647d3b7-a05d71",
+        "source_app": "moviebox",
+        "launcher": "moviebox",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 0.0,
+        "last_position": 25.6,
+        "duration": 3489.68,
+        "active_seconds": 25.576322,
+        "media_seconds": 25.6,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792580661079,
+        "last_position_at": 1792580695027,
+        "cp_count": 27,
+        "cp_gap_max_ms": 1002,
+        "media_id": 3,
+        "identity_key": "moviebox:moviebox:8022479500279775376:s1e1",
+        "kind": "episode",
+        "category": "tv",
+        "title": "The Night Manager",
+        "parent_id": 2
+      }
+    ],
+    "parent": {
+      "id": 2,
+      "kind": "series",
+      "category": "tv",
+      "identity_key": "moviebox:moviebox:8022479500279775376",
+      "title": "The Night Manager"
+    },
+    "pos": 25.6,
+    "moviebox_history": [
+      {
+        "completed": false,
+        "cover_url": "https://pbcdn.aoneroom.com/image/2026/01/27/a77533d1bb0290585e4d5700def36788.jpg",
+        "duration_seconds": 3490,
+        "episode": 1,
+        "progress_seconds": 26,
+        "provider": "moviebox",
+        "release_year": "2016",
+        "season": 1,
+        "stream_filename": null,
+        "stype": 2,
+        "subject_id": "8022479500279775376",
+        "timestamp": 1792580695,
+        "title": "The Night Manager"
+      }
+    ],
+    "import": {
+      "history_items": 2,
+      "imported": 0,
+      "skipped_older_or_same": 2
+    }
+  },
+  "counts": {
+    "media": 3,
+    "playback_session": 3,
+    "completion": 0,
+    "imported_progress": 0,
+    "ingest_error": 0,
+    "player_instance": 3
+  }
+}

@@ -1,0 +1,917 @@
+{
+  "security": {
+    "no_cookie": 401,
+    "bad_host": 421,
+    "rebind_host": 421,
+    "wrong_token": 403,
+    "launch": 303,
+    "cookie_flags": "wt_session=_LUSDZtDcg4TugdpAshF9r056G_zRL1viRhaalp1Op8; HttpOnly; Path=/; SameSite=strict",
+    "token_reuse": 403,
+    "post_no_origin": 403,
+    "post_foreign_origin": 403,
+    "post_no_xwt": 403,
+    "post_form": 415,
+    "health": 200,
+    "headers": {
+      "content-security-policy": "default-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+    }
+  },
+  "sessions": {
+    "A": {
+      "job": {
+        "id": "j1",
+        "state": "done",
+        "target": {
+          "anilist": 154587,
+          "episode": 1.0,
+          "audio": "SUB"
+        },
+        "events": [
+          {
+            "job": "j1",
+            "seq": 1,
+            "t": 1792581137.366,
+            "kind": "resolving",
+            "stage": "metadata"
+          },
+          {
+            "job": "j1",
+            "seq": 2,
+            "t": 1792581137.37,
+            "kind": "resolving",
+            "stage": "sources",
+            "sync_back": {
+              "candidates": 0,
+              "updated": 0,
+              "skipped_app_newer": 0,
+              "dry_run": false
+            },
+            "sync_items": []
+          },
+          {
+            "job": "j1",
+            "seq": 3,
+            "t": 1792581142.855,
+            "kind": "status",
+            "message": "Episode 1/28 \u2014 trying ZokoAnime\u2026"
+          },
+          {
+            "job": "j1",
+            "seq": 4,
+            "t": 1792581143.37,
+            "kind": "launching",
+            "host": "hls.dramahot.top",
+            "proxied": false,
+            "start_s": 0,
+            "identity": {
+              "anilist": 154587,
+              "episode": 1.0,
+              "provider": "hianime"
+            }
+          },
+          {
+            "job": "j1",
+            "seq": 5,
+            "t": 1792581143.488,
+            "kind": "launched",
+            "pid": 16808
+          },
+          {
+            "job": "j1",
+            "seq": 6,
+            "t": 1792581146.972,
+            "kind": "seek",
+            "to_s": 96
+          },
+          {
+            "job": "j1",
+            "seq": 7,
+            "t": 1792581147.018,
+            "kind": "status",
+            "message": "Skipped intro"
+          },
+          {
+            "job": "j1",
+            "seq": 8,
+            "t": 1792581147.049,
+            "kind": "playing",
+            "position_s": 96,
+            "duration_s": 1559
+          },
+          {
+            "job": "j1",
+            "seq": 9,
+            "t": 1792581147.049,
+            "kind": "progress",
+            "position_s": 96,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 10,
+            "t": 1792581152.063,
+            "kind": "progress",
+            "position_s": 99,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 11,
+            "t": 1792581157.063,
+            "kind": "progress",
+            "position_s": 104,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 12,
+            "t": 1792581162.102,
+            "kind": "progress",
+            "position_s": 109,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 13,
+            "t": 1792581167.133,
+            "kind": "progress",
+            "position_s": 114,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 14,
+            "t": 1792581172.134,
+            "kind": "progress",
+            "position_s": 119,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 15,
+            "t": 1792581177.143,
+            "kind": "progress",
+            "position_s": 124,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j1",
+            "seq": 16,
+            "t": 1792581179.774,
+            "kind": "stop_requested"
+          },
+          {
+            "job": "j1",
+            "seq": 17,
+            "t": 1792581179.832,
+            "kind": "player_exit",
+            "reason": "quit",
+            "position_s": 127
+          },
+          {
+            "job": "j1",
+            "seq": 18,
+            "t": 1792581179.963,
+            "kind": "done"
+          }
+        ],
+        "proxy_base": null
+      },
+      "launch": {
+        "job": "j1",
+        "seq": 4,
+        "t": 1792581143.37,
+        "kind": "launching",
+        "host": "hls.dramahot.top",
+        "proxied": false,
+        "start_s": 0,
+        "identity": {
+          "anilist": 154587,
+          "episode": 1.0,
+          "provider": "hianime"
+        }
+      },
+      "pid": 16808,
+      "samples": [
+        [
+          10.1,
+          null
+        ],
+        [
+          11.1,
+          96.0
+        ],
+        [
+          12.1,
+          96.08
+        ],
+        [
+          13.1,
+          96.96
+        ],
+        [
+          14.1,
+          97.96
+        ],
+        [
+          15.1,
+          98.96
+        ],
+        [
+          16.2,
+          100.96
+        ],
+        [
+          17.2,
+          101.96
+        ],
+        [
+          18.2,
+          101.96
+        ],
+        [
+          19.2,
+          102.96
+        ],
+        [
+          20.2,
+          103.96
+        ],
+        [
+          21.2,
+          105.0
+        ],
+        [
+          22.2,
+          106.0
+        ],
+        [
+          23.2,
+          107.0
+        ],
+        [
+          24.2,
+          109.0
+        ],
+        [
+          25.2,
+          109.96
+        ],
+        [
+          26.3,
+          110.96
+        ],
+        [
+          27.3,
+          111.96
+        ],
+        [
+          28.3,
+          112.96
+        ],
+        [
+          29.3,
+          112.96
+        ],
+        [
+          30.3,
+          113.96
+        ],
+        [
+          31.3,
+          115.96
+        ],
+        [
+          32.3,
+          116.96
+        ],
+        [
+          33.3,
+          118.0
+        ],
+        [
+          34.3,
+          119.0
+        ],
+        [
+          35.3,
+          120.0
+        ],
+        [
+          36.4,
+          121.0
+        ],
+        [
+          37.4,
+          122.0
+        ],
+        [
+          38.4,
+          122.0
+        ],
+        [
+          39.4,
+          124.0
+        ],
+        [
+          40.4,
+          124.96
+        ],
+        [
+          41.4,
+          125.96
+        ],
+        [
+          42.4,
+          126.96
+        ]
+      ]
+    },
+    "B": {
+      "job": {
+        "id": "j2",
+        "state": "done",
+        "target": {
+          "anilist": 154587,
+          "episode": 1.0,
+          "audio": "SUB"
+        },
+        "events": [
+          {
+            "job": "j2",
+            "seq": 1,
+            "t": 1792581182.053,
+            "kind": "resolving",
+            "stage": "metadata"
+          },
+          {
+            "job": "j2",
+            "seq": 2,
+            "t": 1792581182.073,
+            "kind": "resolving",
+            "stage": "sources",
+            "sync_back": {
+              "candidates": 1,
+              "updated": 1,
+              "skipped_app_newer": 0,
+              "dry_run": false
+            },
+            "sync_items": [
+              "anilist:154587 ep 1 -> 127s"
+            ]
+          },
+          {
+            "job": "j2",
+            "seq": 3,
+            "t": 1792581187.523,
+            "kind": "status",
+            "message": "Episode 1/28 \u2014 trying ZokoAnime\u2026"
+          },
+          {
+            "job": "j2",
+            "seq": 4,
+            "t": 1792581187.967,
+            "kind": "launching",
+            "host": "hls.dramahot.top",
+            "proxied": false,
+            "start_s": 127,
+            "identity": {
+              "anilist": 154587,
+              "episode": 1.0,
+              "provider": "hianime"
+            }
+          },
+          {
+            "job": "j2",
+            "seq": 5,
+            "t": 1792581188.088,
+            "kind": "launched",
+            "pid": 26604
+          },
+          {
+            "job": "j2",
+            "seq": 6,
+            "t": 1792581193.996,
+            "kind": "playing",
+            "position_s": 127,
+            "duration_s": 0
+          },
+          {
+            "job": "j2",
+            "seq": 7,
+            "t": 1792581193.997,
+            "kind": "progress",
+            "position_s": 127,
+            "duration_s": 0,
+            "paused": false
+          },
+          {
+            "job": "j2",
+            "seq": 8,
+            "t": 1792581199.003,
+            "kind": "progress",
+            "position_s": 130,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j2",
+            "seq": 9,
+            "t": 1792581204.043,
+            "kind": "progress",
+            "position_s": 135,
+            "duration_s": 1559,
+            "paused": false
+          },
+          {
+            "job": "j2",
+            "seq": 10,
+            "t": 1792581208.323,
+            "kind": "stop_requested"
+          },
+          {
+            "job": "j2",
+            "seq": 11,
+            "t": 1792581208.418,
+            "kind": "player_exit",
+            "reason": "quit",
+            "position_s": 139
+          },
+          {
+            "job": "j2",
+            "seq": 12,
+            "t": 1792581208.574,
+            "kind": "done"
+          }
+        ],
+        "proxy_base": null
+      },
+      "launch": {
+        "job": "j2",
+        "seq": 4,
+        "t": 1792581187.967,
+        "kind": "launching",
+        "host": "hls.dramahot.top",
+        "proxied": false,
+        "start_s": 127,
+        "identity": {
+          "anilist": 154587,
+          "episode": 1.0,
+          "provider": "hianime"
+        }
+      },
+      "pid": 26604,
+      "samples": [
+        [
+          13.1,
+          127.0
+        ],
+        [
+          14.1,
+          127.0
+        ],
+        [
+          15.2,
+          128.2
+        ],
+        [
+          16.2,
+          129.2
+        ],
+        [
+          17.2,
+          130.2
+        ],
+        [
+          18.2,
+          131.2
+        ],
+        [
+          19.2,
+          131.2
+        ],
+        [
+          20.2,
+          132.2
+        ],
+        [
+          21.2,
+          134.2
+        ],
+        [
+          22.2,
+          135.2
+        ],
+        [
+          23.2,
+          136.2
+        ],
+        [
+          24.2,
+          137.2
+        ],
+        [
+          25.3,
+          138.2
+        ],
+        [
+          26.3,
+          139.2
+        ]
+      ]
+    },
+    "C": {
+      "job": {
+        "id": "j3",
+        "state": "done",
+        "target": {
+          "anilist": 154587,
+          "episode": 2.0,
+          "audio": "SUB"
+        },
+        "events": [
+          {
+            "job": "j3",
+            "seq": 1,
+            "t": 1792581210.641,
+            "kind": "resolving",
+            "stage": "metadata"
+          },
+          {
+            "job": "j3",
+            "seq": 2,
+            "t": 1792581210.643,
+            "kind": "resolving",
+            "stage": "sources",
+            "sync_back": {
+              "candidates": 1,
+              "updated": 0,
+              "skipped_app_newer": 1,
+              "dry_run": false
+            },
+            "sync_items": []
+          },
+          {
+            "job": "j3",
+            "seq": 3,
+            "t": 1792581212.774,
+            "kind": "status",
+            "message": "Episode 2/28 \u2014 trying ZokoAnime\u2026"
+          },
+          {
+            "job": "j3",
+            "seq": 4,
+            "t": 1792581212.774,
+            "kind": "launching",
+            "host": "hls.dramahot.top",
+            "proxied": false,
+            "start_s": 0,
+            "identity": {
+              "anilist": 154587,
+              "episode": 2.0,
+              "provider": "hianime"
+            }
+          },
+          {
+            "job": "j3",
+            "seq": 5,
+            "t": 1792581212.888,
+            "kind": "launched",
+            "pid": 16316
+          },
+          {
+            "job": "j3",
+            "seq": 6,
+            "t": 1792581216.164,
+            "kind": "seek",
+            "to_s": 89
+          },
+          {
+            "job": "j3",
+            "seq": 7,
+            "t": 1792581216.179,
+            "kind": "status",
+            "message": "Skipped intro"
+          },
+          {
+            "job": "j3",
+            "seq": 8,
+            "t": 1792581216.209,
+            "kind": "playing",
+            "position_s": 89,
+            "duration_s": 1560
+          },
+          {
+            "job": "j3",
+            "seq": 9,
+            "t": 1792581216.209,
+            "kind": "progress",
+            "position_s": 89,
+            "duration_s": 1560,
+            "paused": false
+          },
+          {
+            "job": "j3",
+            "seq": 10,
+            "t": 1792581221.213,
+            "kind": "progress",
+            "position_s": 93,
+            "duration_s": 1560,
+            "paused": false
+          },
+          {
+            "job": "j3",
+            "seq": 11,
+            "t": 1792581226.214,
+            "kind": "progress",
+            "position_s": 98,
+            "duration_s": 1560,
+            "paused": false
+          },
+          {
+            "job": "j3",
+            "seq": 12,
+            "t": 1792581227.824,
+            "kind": "stop_requested"
+          },
+          {
+            "job": "j3",
+            "seq": 13,
+            "t": 1792581227.873,
+            "kind": "player_exit",
+            "reason": "quit",
+            "position_s": 100
+          },
+          {
+            "job": "j3",
+            "seq": 14,
+            "t": 1792581228.022,
+            "kind": "done"
+          }
+        ],
+        "proxy_base": null
+      },
+      "launch": {
+        "job": "j3",
+        "seq": 4,
+        "t": 1792581212.774,
+        "kind": "launching",
+        "host": "hls.dramahot.top",
+        "proxied": false,
+        "start_s": 0,
+        "identity": {
+          "anilist": 154587,
+          "episode": 2.0,
+          "provider": "hianime"
+        }
+      },
+      "pid": 16316,
+      "samples": [
+        [
+          6.1,
+          null
+        ],
+        [
+          7.1,
+          89.2
+        ],
+        [
+          8.1,
+          90.2
+        ],
+        [
+          9.1,
+          91.2
+        ],
+        [
+          10.1,
+          92.2
+        ],
+        [
+          11.1,
+          93.2
+        ],
+        [
+          12.1,
+          94.2
+        ],
+        [
+          13.1,
+          95.2
+        ],
+        [
+          14.1,
+          96.2
+        ],
+        [
+          15.2,
+          97.2
+        ],
+        [
+          16.2,
+          98.2
+        ],
+        [
+          17.2,
+          99.2
+        ]
+      ]
+    },
+    "db_all": [
+      {
+        "id": "20261021T111223Z-16808-aa39af4b-3cfa99",
+        "source_app": "anime-sh",
+        "launcher": "anime-sh",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 96.0,
+        "last_position": 127.36,
+        "duration": 1559.919996,
+        "active_seconds": 31.322494,
+        "media_seconds": 31.32,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792581143401,
+        "last_position_at": 1792581179827,
+        "cp_count": 34,
+        "cp_gap_max_ms": 1052,
+        "media_id": 2,
+        "identity_key": "anilist:154587:e1",
+        "kind": "episode",
+        "category": "anime",
+        "title": "Frieren: Beyond Journey\u2019s End",
+        "parent_id": 1
+      },
+      {
+        "id": "20261021T111308Z-26604-bfeacf3f-d82dc7",
+        "source_app": "anime-sh",
+        "launcher": "anime-sh",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 127.0,
+        "last_position": 139.56,
+        "duration": 1559.919996,
+        "active_seconds": 12.531214,
+        "media_seconds": 12.56,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792581188001,
+        "last_position_at": 1792581208435,
+        "cp_count": 16,
+        "cp_gap_max_ms": 1842,
+        "media_id": 2,
+        "identity_key": "anilist:154587:e1",
+        "kind": "episode",
+        "category": "anime",
+        "title": "Frieren: Beyond Journey\u2019s End",
+        "parent_id": 1
+      },
+      {
+        "id": "20261021T111332Z-16316-7aa68b2f-2c0834",
+        "source_app": "anime-sh",
+        "launcher": "anime-sh",
+        "state": "ended",
+        "end_reason": "quit",
+        "start_position": 89.04,
+        "last_position": 100.24,
+        "duration": 1560.0,
+        "active_seconds": 11.216142,
+        "media_seconds": 11.2,
+        "seek_count": 0,
+        "completed": 0,
+        "is_rewatch": 0,
+        "started_at": 1792581212799,
+        "last_position_at": 1792581227883,
+        "cp_count": 14,
+        "cp_gap_max_ms": 1001,
+        "media_id": 3,
+        "identity_key": "anilist:154587:e2",
+        "kind": "episode",
+        "category": "anime",
+        "title": "Frieren: Beyond Journey\u2019s End",
+        "parent_id": 1
+      }
+    ],
+    "import": {
+      "progress_rows": 2,
+      "imported": 0,
+      "skipped_older_or_same": 2,
+      "downloads_linked": 0
+    },
+    "parent": {
+      "id": 1,
+      "kind": "series",
+      "category": "anime",
+      "identity_key": "anilist:154587",
+      "title": "Frieren: Beyond Journey\u2019s End"
+    },
+    "counts": {
+      "media": 3,
+      "playback_session": 3,
+      "completion": 0,
+      "imported_progress": 0,
+      "ingest_error": 0,
+      "player_instance": 3
+    },
+    "anime_db_after_A": [
+      154587,
+      1.0,
+      127,
+      1559,
+      0,
+      "2026-10-21T11:12:59.959766+00:00"
+    ],
+    "anime_db_after_B": [
+      139,
+      "2026-10-21T11:13:28.569995+00:00"
+    ]
+  },
+  "server_interpreter_alive_after": false,
+  "cleanup": {
+    "server_exit": 0,
+    "mpv_alive": {
+      "16808": false,
+      "26604": false,
+      "16316": false
+    },
+    "proxy_base": null,
+    "proxy_port_open_after": null,
+    "shutdown_record": [
+      {
+        "t": 1792581231.1,
+        "what": "shutdown",
+        "container_closed": true,
+        "proxy_base": null,
+        "daemon_stopped": true
+      }
+    ],
+    "web_json_removed": true,
+    "daemon_lock_held": {
+      "running": false,
+      "pid": null,
+      "started_at": null,
+      "heartbeat_age_s": null,
+      "heartbeat_fresh": false
+    }
+  },
+  "sse": {
+    "n": 44,
+    "kinds": [
+      "resolving",
+      "resolving",
+      "status",
+      "launching",
+      "launched",
+      "seek",
+      "status",
+      "playing",
+      "progress",
+      "progress",
+      "progress",
+      "progress",
+      "progress",
+      "progress",
+      "progress",
+      "stop_requested",
+      "player_exit",
+      "done",
+      "resolving",
+      "resolving",
+      "status",
+      "launching",
+      "launched",
+      "playing",
+      "progress",
+      "progress",
+      "progress",
+      "stop_requested",
+      "player_exit",
+      "done",
+      "resolving",
+      "resolving",
+      "status",
+      "launching",
+      "launched",
+      "seek",
+      "status",
+      "playing",
+      "progress",
+      "progress",
+      "progress",
+      "stop_requested",
+      "player_exit",
+      "done"
+    ]
+  }
+}

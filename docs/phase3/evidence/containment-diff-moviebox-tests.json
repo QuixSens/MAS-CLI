@@ -1,0 +1,73 @@
+{
+ "window": [
+  1792600013.4652178,
+  1792600173.6865978
+ ],
+ "seconds": 160.2,
+ "fs": {
+  "added": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache\\Cache_Data\\f_0028bb",
+    "f",
+    977973
+   ]
+  ],
+  "modified": [
+   [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+    40552
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1",
+    1306
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\Cookies",
+    917504
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\Cookies-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\Network Persistent State",
+    110465
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\TransportSecurity",
+    197890
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Local State",
+    22773
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1",
+    65536
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\ba6khqlrx.output",
+    687
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\Network\\TransportSecurity",
+    1695
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-storage.json",
+    416
+   ]
+  ],
+  "removed": []
+ },
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": []
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "window_s": 184.3,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Vivaldi",
+   "added": 22,
+   "modified": 7,
+   "removed": 56,
+   "bytes_added": 38734122,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d95",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d96",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d97"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 3,
+   "modified": 0,
+   "removed": 1,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bfi3h0ies.output",
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-57.tmp",
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-59.tmp"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Microsoft",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Packages",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG2"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Roaming\\Code",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-storage.json"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": [],
+  "modified_not_in_control": []
+ },
+ "tracked_processes": []
+}

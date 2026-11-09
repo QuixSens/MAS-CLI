@@ -1,0 +1,4 @@
+{"t": 1792582308.3, "what": "normal.open", "page_loaded": true, "processes": 17, "names": ["identity_helper.exe", "msedge.exe"], "identity_helper": true, "windows": ["", "Watch Tracker spike"]}
+{"t": 1792582308.922, "what": "normal.closed", "via": "WM_CLOSE to app window", "all_exited": true, "seconds": 0.6, "left": 0, "edge_tmp_left": ["cv_debug.log", "msedgeedge_BITS_13000_1995832604"]}
+{"t": 1792582315.655, "what": "inprivate.open", "page_loaded": true, "processes": 20, "names": ["identity_helper.exe", "msedge.exe"], "identity_helper": true, "windows": ["Watch Tracker spike - [InPrivate]"]}
+{"t": 1792582316.028, "what": "inprivate.closed", "via": "WM_CLOSE to app window", "all_exited": true, "seconds": 0.4, "left": 0, "edge_tmp_left": ["cv_debug.log", "msedgeedge_BITS_23080_1071234144"]}

@@ -1,0 +1,3702 @@
+diff --git a/src/anime_sh/app/library.py b/src/anime_sh/app/library.py
+index e1f832d..5cba76d 100644
+--- a/src/anime_sh/app/library.py
++++ b/src/anime_sh/app/library.py
+@@ -38,6 +38,14 @@ class LibraryService:
+         """Clear all local watch progress for a show. Returns rows removed."""
+         return await self._library.delete_progress(anime_id)
+ 
++    async def forget(self, anime_id: AnimeId) -> tuple[int, int]:
++        """Remove a show from your watch history entirely: its progress (which
++        is what Continue Watching shows) and its history entries. Favourites and
++        AniList are left alone. Returns ``(progress_rows, history_rows)``."""
++        progress = await self._library.delete_progress(anime_id)
++        history = await self._library.delete_history(anime_id)
++        return progress, history
++
+     #: Ceiling for a catch-up on a show whose episode count we do not know —
+     #: an ongoing or unannounced season. The longest thing anyone will plausibly
+     #: mark is a shounen in the low thousands (One Piece is ~1140), and marking
+diff --git a/src/anime_sh/app/playback.py b/src/anime_sh/app/playback.py
+index ed3f86b..39c0819 100644
+--- a/src/anime_sh/app/playback.py
++++ b/src/anime_sh/app/playback.py
+@@ -31,11 +31,19 @@ from dataclasses import replace
+ from datetime import datetime, timezone
+ from typing import Callable
+ 
+-from ..domain.errors import NoStreamsFound, PlayerError, ResolverError
++from ..domain.errors import (
++    NoStreamsFound,
++    PlayerError,
++    PlayerUnavailable,
++    ProviderError,
++    ProviderUnavailable,
++    ResolverError,
++)
+ from ..domain.models import (
+     Anime,
+     Audio,
+     Episode,
++    PlaybackContext,
+     ProviderRef,
+     SourceOption,
+     Stream,
+@@ -45,6 +53,7 @@ from ..domain.models import (
+ )
+ from ..domain.ports import DownloadStore, Library, Player, Resolver, Tracker
+ from ..domain.ranking import pick_stream
++from ..domain.subtitles import arrange_subtitles
+ from .providers import ProviderManager
+ 
+ # Writing progress on every mpv position tick would hammer SQLite; throttle.
+@@ -65,10 +74,81 @@ _RESOLVE_CONCURRENCY = 4
+ # `anime stats` can tell the two apart rather than crediting whichever provider
+ # happened to fetch it originally.
+ _LOCAL_PROVIDER = "downloads"
++# After a walk in which something failed only *transiently* (a timeout, a
++# dropped connection), how long to wait before walking the sources once more.
++# One retry, never a loop: a source that is really down must still end in an
++# error the user can read, not in a spinner.
++_TRANSIENT_RETRY_DELAY_S = 3.0
++# ...and how much longer than usual that second walk lets provider searches run.
++_RETRY_PATIENCE = 2.0
+ 
+ log = logging.getLogger(__name__)
+ 
+ 
++class _WalkReport:
++    """What one walk over the sources ran into, provider by provider.
++
++    The bare "no source worked" could not answer the two questions that
++    matter after a failure: could trying again help (only if something failed
++    *transiently*), and what should the user be told. This collects both.
++    Notes name providers and hosts only -- stream URLs carry signed tokens and
++    never go into a message.
++    """
++
++    def __init__(self) -> None:
++        self.notes: dict[str, list[tuple[str, bool, bool]]] = {}
++        # Candidate URLs already tried in this walk. Providers of one family
++        # hand out the very same embed (anikoto's and hianime's megaplay
++        # servers are one URL), and resolving it twice cannot change the answer.
++        self.seen_urls: set[str] = set()
++        # Resolved stream URLs already handed to the player. Kept apart from
++        # the candidates: a direct-HLS host resolves to its own URL.
++        self.seen_streams: set[str] = set()
++        # Candidates nothing can ever resolve (encrypted, no file): skipped on
++        # the retry too, unlike the ones that merely timed out.
++        self.dead_urls: set[str] = set()
++        self.player_error: PlayerError | None = None
++        # Multiplies the provider search budget; raised for the retry, because
++        # a search that timed out once is the likeliest thing to time out again.
++        self.patience = 1.0
++
++    def add(self, provider: str, reason: str, *, transient: bool = False,
++            missing: bool = False) -> None:
++        notes = self.notes.setdefault(provider, [])
++        if not any(r == reason for r, _, _ in notes):
++            notes.append((reason, transient, missing))
++
++    @property
++    def transient(self) -> bool:
++        return any(t for notes in self.notes.values() for _, t, _ in notes)
++
++    @property
++    def only_missing(self) -> bool:
++        """Every provider simply lacks this episode in this audio."""
++        flat = [n for notes in self.notes.values() for n in notes]
++        return bool(flat) and all(m for _, _, m in flat)
++
++    def retry(self) -> None:
++        self.patience = _RETRY_PATIENCE
++        self.notes.clear()
++        self.seen_urls.clear()
++        self.seen_streams.clear()
++        self.player_error = None
++
++    def summary(self) -> str:
++        return "; ".join(
++            f"{provider}: {', '.join(r for r, _, _ in notes)}"
++            for provider, notes in self.notes.items() if notes
++        )
++
++    def details(self) -> list[dict]:
++        """The same notes, for a page to list one provider per line."""
++        return [
++            {"provider": provider, "reason": ", ".join(r for r, _, _ in notes)}
++            for provider, notes in self.notes.items() if notes
++        ]
++
++
+ class ResolvedPlayback:
+     """Result of resolving (but not yet playing) an episode — handy for tests
+     and for `--json` output that stops short of launching a player."""
+@@ -183,13 +263,15 @@ class PlaybackService:
+             f"ep {episode_number:g}"
+         )
+ 
+-    async def list_sources(self, anime: Anime, *, audio: Audio = Audio.SUB):
+-        """All matching provider entries for the source picker."""
+-        return await self._providers.list_sources(anime, audio)
++    async def list_sources(self, anime: Anime, *, audio: Audio = Audio.SUB,
++                           report: dict | None = None):
++        """All matching provider entries for the source picker. ``report`` gets
++        how each provider did: see :meth:`ProviderManager.list_sources`."""
++        return await self._providers.list_sources(anime, audio, report=report)
+ 
+     async def _candidate_streams(
+         self, anime: Anime, episode_number: float, audio: Audio, refs=None,
+-        *, allow_local: bool = False,
++        *, allow_local: bool = False, report: "_WalkReport | None" = None,
+     ):
+         """Yield ``(episode, stream, provider, host)`` for every host that
+         resolves to a live stream. Uses the given provider refs (a chosen
+@@ -223,20 +305,62 @@ class PlaybackService:
+                 yield local
+ 
+         if refs is None:
+-            refs = await self._providers.resolve_sources(anime, audio)
++            if report is None:
++                refs = await self._providers.resolve_sources(anime, audio)
++            else:
++                misses: dict = {}
++                refs = await self._providers.resolve_sources(
++                    anime, audio, report=misses, patience=report.patience)
++            refs = await self._with_known_mappings(anime, audio, refs)
++            if report is not None:
++                for name, (reason, transient) in misses.items():
++                    if not any(r.provider == name for r in refs):
++                        report.add(name, reason, transient=transient,
++                                   missing=reason.startswith("has no "))
+         if not refs:
++            if report is not None:
++                return  # the caller words the error from the report
+             raise NoStreamsFound(f"no provider has {anime.title.preferred!r}")
+         for ref in refs:
+-            episodes = await self._episodes(ref, anime.id)
++            episodes = await self._episodes(ref, anime.id, report)
+             episode = _find_episode(episodes, episode_number)
+             if episode is None:
++                if report is not None and episodes:
++                    report.add(ref.provider, f"does not list episode {episode_number:g}",
++                               missing=True)
+                 continue
+-            candidates = await self._providers.candidates_for(episode)
++            if report is None:
++                candidates = await self._providers.candidates_for(episode)
++            else:
++                missing: dict = {}
++                candidates = await self._providers.candidates_for(episode, report=missing)
++                for name, (reason, transient) in missing.items():
++                    report.add(name, reason, transient=transient)
++                if not candidates and not missing:
++                    report.add(ref.provider, f"no {audio.value.lower()} servers for "
++                               f"episode {episode_number:g}", missing=True)
++                fresh = [c for c in candidates
++                         if c.url not in report.seen_urls and c.url not in report.dead_urls]
++                if candidates and not fresh:
++                    if all(c.url in report.dead_urls for c in candidates):
++                        report.add(ref.provider, "its hosts are unsupported (found earlier)")
++                    else:
++                        report.add(ref.provider, "only offers hosts already tried")
++                report.seen_urls.update(c.url for c in fresh)
++                candidates = fresh
+             # Tell the breaker how this provider actually did. Matching was the
+             # only signal it ever got, so one whose hosts had all gone dead
+             # stayed healthy and kept being tried first on every play.
+             produced = False
+-            async for stream, host in self._resolve_candidates(candidates):
++            async for stream, host in self._resolve_candidates(
++                candidates, report=report, provider=ref.provider
++            ):
++                if report is not None:
++                    # Two hosts resolving to one master playlist is one stream.
++                    if stream.url in report.seen_streams:
++                        report.add(ref.provider, f"{host} gave a stream already tried")
++                        continue
++                    report.seen_streams.add(stream.url)
+                 if not produced:
+                     produced = True
+                     # Recorded before the yield: the consumer stops here the
+@@ -247,6 +371,60 @@ class PlaybackService:
+             if not produced and candidates:
+                 await self._record_playback(ref.provider, playable=False)
+ 
++    async def _with_known_mappings(
++        self, anime: Anime, audio: Audio, fresh: list[ProviderRef]
++    ) -> list[ProviderRef]:
++        """Put the provider entries that have actually played this show (in this
++        audio) first, most recent first, and keep them even when this search
++        missed them.
++
++        The fan-out re-searches every provider on every play under a short match
++        budget, so on a slow connection the one provider that works for a show
++        could time out of the list, leaving only ones that never play it -- the
++        entry is known, but nothing used that. Playing a source picked by hand
++        skips the search, which is why that kept working while "best available"
++        did not. A remembered entry is still tried *as* an entry: if the
++        provider renamed it, its episode list comes back empty and the walk moves
++        on to the fresh match behind it.
++        """
++        lookup = getattr(self._library, "verified_mappings", None)
++        if lookup is None:
++            return fresh
++        try:
++            known = await lookup(anime.id, audio)
++        except Exception as e:  # bookkeeping must never cost the episode
++            log.debug("known provider mappings unavailable: %s", e)
++            return fresh
++        out: list[ProviderRef] = []
++        seen: set[tuple[str, str]] = set()
++
++        def keep(ref: ProviderRef) -> None:
++            if (ref.provider, ref.anime_key) not in seen:
++                seen.add((ref.provider, ref.anime_key))
++                out.append(ref)
++
++        for k in known:
++            if self._providers._by_name(k.provider) is None:
++                continue  # a provider since removed or disabled
++            keep(k)
++            for f in fresh:
++                if f.provider == k.provider:
++                    keep(f)
++        for f in fresh:
++            keep(f)
++        return out
++
++    async def _remember_mapping(self, anime: Anime, episode: Episode) -> None:
++        """Best-effort: note which provider entry just played this show."""
++        ref = episode.provider_ref
++        save = getattr(self._library, "remember_mapping", None)
++        if save is None or ref.provider == _LOCAL_PROVIDER:
++            return
++        try:
++            await save(anime.id, ref)
++        except Exception as e:
++            log.debug("remembering provider mapping failed: %s", e)
++
+     async def _record_playback(self, provider: str, *, playable: bool) -> None:
+         """Best-effort: a bookkeeping failure must never cost you the episode."""
+         recorder = getattr(self._providers, "record_playback", None)
+@@ -301,7 +479,10 @@ class PlaybackService:
+         stream = Stream(url=path, kind=StreamKind.MP4)
+         return episode, stream, _LOCAL_PROVIDER, "your download"
+ 
+-    async def _resolve_candidates(self, candidates: list[StreamCandidate]):
++    async def _resolve_candidates(
++        self, candidates: list[StreamCandidate], *,
++        report: "_WalkReport | None" = None, provider: str | None = None,
++    ):
+         """Resolve a provider's candidate hosts concurrently (bounded), yielding
+         ``(stream, host)`` for each that produced a live stream — in the
+         candidates' own order. Hosts race, so the first playable one is ready as
+@@ -315,7 +496,9 @@ class PlaybackService:
+ 
+         async def run(candidate: StreamCandidate) -> Stream | None:
+             async with sem:
+-                return await self._resolve_one(candidate)
++                if report is None:
++                    return await self._resolve_one(candidate)
++                return await self._resolve_one(candidate, report=report, provider=provider)
+ 
+         tasks = [asyncio.create_task(run(c)) for c in candidates]
+         try:
+@@ -328,31 +511,68 @@ class PlaybackService:
+                 task.cancel()
+             await asyncio.gather(*tasks, return_exceptions=True)
+ 
+-    async def _resolve_one(self, candidate: StreamCandidate) -> Stream | None:
++    async def _resolve_one(
++        self, candidate: StreamCandidate, *,
++        report: "_WalkReport | None" = None, provider: str | None = None,
++    ) -> Stream | None:
+         """Resolve one embed candidate to a live, playable stream, or None.
+         Tries each resolver that handles the host (bounded by the per-host
+         resolve timeout) and pre-flights the result so a dead CDN is dropped
+-        here rather than bounced off the player."""
++        here rather than bounced off the player.
++
++        With a ``report``, says why a host gave nothing. A resolver error raised
++        *from* another one (an HTTP failure underneath) is transient; one raised
++        on its own ("encrypted", "no file id") is the host's answer, and that
++        host is not retried."""
++        host = candidate.host
++        handled = False
++        permanent = True
+         for resolver in self._resolvers:
+             if not resolver.handles(candidate):
+                 continue
++            handled = True
+             try:
+                 async with asyncio.timeout(_RESOLVE_TIMEOUT_S):
+                     streams = await resolver.resolve(candidate)
+-            except (ResolverError, TimeoutError, asyncio.TimeoutError) as e:
++            except (TimeoutError, asyncio.TimeoutError) as e:
+                 # A blocked/dead host must not stall the walk — bound it and
+                 # move on to the next resolver/host.
+-                log.debug("resolver %s failed on %s: %s", resolver.name, candidate.host, e)
++                log.debug("resolver %s timed out on %s: %s", resolver.name, host, e)
++                permanent = False
++                if report is not None:
++                    report.add(provider or "?", f"{host} timed out", transient=True)
++                continue
++            except ResolverError as e:
++                log.debug("resolver %s failed on %s: %s", resolver.name, host, e)
++                transient = e.__cause__ is not None
++                permanent = permanent and not transient
++                if report is not None:
++                    report.add(provider or "?", f"{host} "
++                               + ("unreachable" if transient else "unsupported"),
++                               transient=transient)
+                 continue
+             except Exception as e:
+-                log.warning("resolver %s crashed on %s: %s", resolver.name, candidate.host, e)
++                log.warning("resolver %s crashed on %s: %s", resolver.name, host, e)
++                if report is not None:
++                    report.add(provider or "?", f"{host} resolver crashed")
+                 continue
+             chosen = pick_stream(streams, self._quality)
+             if chosen is None:
++                if report is not None:
++                    report.add(provider or "?", f"{host} gave no stream")
+                 continue
+             if await self._is_live(chosen):
+                 return chosen
+-            log.debug("pre-flight: %s not serving media, skipping", candidate.host)
++            log.debug("pre-flight: %s not serving media, skipping", host)
++            permanent = False
++            if report is not None:
++                report.add(provider or "?", f"{host} stream is dead (CDN refused it)",
++                           transient=True)
++        if report is not None:
++            if not handled:
++                report.add(provider or "?", f"no resolver for {host}")
++            if permanent:
++                report.dead_urls.add(candidate.url)
+         return None
+ 
+     async def _is_live(self, stream: Stream) -> bool:
+@@ -399,7 +619,9 @@ class PlaybackService:
+         )
+         title = _window_title(anime, episode_number)
+         return await self._player.play(
+-            resolved.stream, title=title, start_s=resolved.resume_s
++            arrange_subtitles(resolved.stream, audio), title=title, start_s=resolved.resume_s,
++            context=_playback_context(anime, episode_number,
++                                      resolved.episode.provider_ref.provider),
+         )
+ 
+     async def play_and_track(
+@@ -439,38 +661,57 @@ class PlaybackService:
+ 
+         refs = [source.ref()] if source else None
+         tried = 0
+-        async for episode, stream, provider, host in self._candidate_streams(
+-            anime, episode_number, audio, refs, allow_local=True
+-        ):
+-            tried += 1
+-            self._notify(f"Episode {_ep_label(anime, episode_number)} — trying {host}…")
+-            title = _window_title(anime, episode_number)
+-            play_stream = (
+-                self._stream_proxy.rewrite(stream) if self._stream_proxy else stream
+-            )
+-            play_stream = await self._augment_skips(play_stream, anime, episode_number)
+-            try:
+-                handle = await self._player.play(play_stream, title=title, start_s=resume_s)
+-            except PlayerError as e:  # mpv exited before playback started
+-                log.debug("player failed on %s: %s", host, e)
++        report = _WalkReport()
++        for attempt in (1, 2):
++            async for episode, stream, provider, host in self._candidate_streams(
++                anime, episode_number, audio, refs, allow_local=True, report=report
++            ):
++                tried += 1
++                self._notify(f"Episode {_ep_label(anime, episode_number)} — trying {host}…")
++                title = _window_title(anime, episode_number)
++                stream = arrange_subtitles(stream, audio)
++                play_stream = (
++                    self._stream_proxy.rewrite(stream) if self._stream_proxy else stream
++                )
++                play_stream = await self._augment_skips(play_stream, anime, episode_number)
++                try:
++                    handle = await self._player.play(
++                        play_stream, title=title, start_s=resume_s,
++                        context=_playback_context(anime, episode_number, provider),
++                    )
++                except PlayerUnavailable:
++                    raise  # no player at all: another stream won't help
++                except PlayerError as e:  # mpv exited before playback started
++                    log.debug("player failed on %s: %s", host, e)
++                    report.player_error = e
++                    report.add(provider, f"{host} would not open in the player", transient=True)
++                    continue
++
++                played, last_event = await self._track(
++                    handle, anime, episode_number, provider, play_stream,
++                    # On the first frame, not at the end: an episode cut short
++                    # (app closed, job cancelled) still played in this audio.
++                    on_start=lambda ep=episode: self._remember_mapping(anime, ep),
++                )
++                if played:
++                    return _finished_naturally(last_event)
++                report.add(provider, f"{host} did not start playing", transient=True)
++                self._notify(f"{host} didn't play, trying next…")
++                if tried >= _MAX_STREAM_ATTEMPTS:
++                    break
++            if attempt == 1 and report.transient and tried < _MAX_STREAM_ATTEMPTS:
++                log.info("no stream played (%s); retrying once", report.summary())
++                self._notify("Some sources failed temporarily — trying them once more…")
++                await asyncio.sleep(_TRANSIENT_RETRY_DELAY_S)
++                report.retry()
+                 continue
++            break
+ 
+-            played, last_event = await self._track(
+-                handle, anime, episode_number, provider, play_stream
+-            )
+-            if played:
+-                return _finished_naturally(last_event)
+-            self._notify(f"{host} didn't play, trying next…")
+-            if tried >= _MAX_STREAM_ATTEMPTS:
+-                break
+-
+-        raise NoStreamsFound(
+-            f"couldn't play {anime.title.preferred!r} ep {episode_number:g} — "
+-            f"no source worked (your network may be blocking streaming hosts, "
+-            f"or the hosts are down)"
+-        )
++        failure = NoStreamsFound(_no_stream_message(anime, episode_number, audio, report))
++        failure.details = report.details()
++        raise failure
+ 
+-    async def _track(self, handle, anime, episode_number, provider, stream):
++    async def _track(self, handle, anime, episode_number, provider, stream, *, on_start=None):
+         """Consume playback events: skip intro/outro, persist progress, and
+         record history — but only once playback has actually started. Returns
+         ``(played, last_event)`` where ``played`` means a positive position was
+@@ -496,8 +737,10 @@ class PlaybackService:
+                 except (asyncio.TimeoutError, TimeoutError):
+                     break  # never started playing → give up on this stream
+                 last_event = ev
+-                if ev.position_s > 0:
++                if ev.position_s > 0 and not played:
+                     played = True
++                    if on_start is not None:
++                        await on_start()
+                 now = time.monotonic()
+                 if played and (ev.eof or (now - last_saved) >= _SAVE_INTERVAL_S):
+                     await self._save(anime, episode_number, ev)
+@@ -597,7 +840,7 @@ class PlaybackService:
+             )
+         )
+ 
+-    async def _episodes(self, ref, anime_id) -> list[Episode]:
++    async def _episodes(self, ref, anime_id, report: "_WalkReport | None" = None) -> list[Episode]:
+         provider = self._providers._by_name(ref.provider)
+         if provider is None:
+             return []
+@@ -605,9 +848,41 @@ class PlaybackService:
+             return await provider.episodes(ref, anime_id)
+         except Exception as e:
+             log.warning("provider %s episodes failed: %s", ref.provider, e)
++            if report is not None:
++                # Network trouble and timeouts can clear; a bot wall or a
++                # parser bug will not on a second try seconds later.
++                transient = isinstance(e, (TimeoutError, OSError)) or (
++                    isinstance(e, ProviderError) and not isinstance(e, ProviderUnavailable))
++                report.add(ref.provider, f"episode list failed ({type(e).__name__})",
++                           transient=transient)
+             return []
+ 
+ 
++def _no_stream_message(anime: Anime, number: float, audio: Audio,
++                       report: "_WalkReport") -> str:
++    """Why an episode could not be played, in words a user can act on."""
++    what = f"{anime.title.preferred!r} ep {number:g}"
++    if audio is Audio.DUB:
++        what += " (dub)"
++    if report.only_missing:
++        hint = ("no source has this episode dubbed yet - switch to sub, or try later"
++                if audio is Audio.DUB else "no source has this episode")
++    elif report.transient:
++        hint = ("no source worked; some failed in ways that look temporary "
++                "(timeouts, dropped connections) - check the connection or try again")
++    elif not report.notes:
++        hint = "no source has this show"
++    else:
++        hint = "no source offered a stream this app can play"
++    msg = f"couldn't play {what} — {hint}"
++    detail = report.summary()
++    if detail:
++        msg += f" [{detail}]"
++    if report.player_error is not None:
++        msg += f"; last player error: {report.player_error}"
++    return msg
++
++
+ def _ep_label(anime: Anime, number: float) -> str:
+     """"5/12" when the planned total is known, else "5" — so every status
+     line and window title says where you are in the season."""
+@@ -619,6 +894,19 @@ def _window_title(anime: Anime, number: float) -> str:
+     return f"{anime.title.preferred} - Episode {_ep_label(anime, number)}"
+ 
+ 
++def _playback_context(anime: Anime, number: float, provider: str | None) -> PlaybackContext:
++    """The real identity of a launch, for whatever observes the player."""
++    t = anime.title
++    aliases = tuple(dict.fromkeys(x for x in (t.romaji, t.english, t.native, *t.synonyms) if x))
++    fmt = getattr(anime.format, "value", None)
++    return PlaybackContext(
++        anime_id=anime.id, title=t.preferred, episode=number,
++        episode_count=anime.episode_count, year=anime.year,
++        format=fmt if fmt and fmt != "UNKNOWN" else None,
++        provider=provider, aliases=aliases,
++    )
++
++
+ def _is_complete(ev) -> bool:
+     """Whether a playback event crossed the completion threshold."""
+     duration = max(getattr(ev, "duration_s", 0), 0)
+diff --git a/src/anime_sh/app/providers.py b/src/anime_sh/app/providers.py
+index cdaa44f..a8dc2b3 100644
+--- a/src/anime_sh/app/providers.py
++++ b/src/anime_sh/app/providers.py
+@@ -18,9 +18,11 @@ from __future__ import annotations
+ 
+ import asyncio
+ import logging
++import re
++import time
+ from datetime import datetime, timezone
+ 
+-from ..domain.errors import ProviderError
++from ..domain.errors import ProviderError, ProviderUnavailable
+ from ..domain.health import CircuitBreaker
+ from ..domain.models import (
+     Anime,
+@@ -32,15 +34,93 @@ from ..domain.models import (
+     StreamCandidate,
+ )
+ from ..domain.ports import HealthStore, Provider
+-from ..domain.titles import season_number, subtitle_conflict
++from ..domain.titles import release_year, season_number, subtitle_conflict
+ 
+ log = logging.getLogger(__name__)
+ 
+ 
++# How far below a provider's best title match an option may score and still
++# count as a candidate for the season filter. The same band rank_items uses for
++# "genuinely similar" titles.
++_STRONG_BAND = 0.15
++
++
++def _strong_matches(options: list[SourceOption]) -> list[SourceOption]:
++    """Options that are close to their provider's best title match.
++
++    The season filter keeps whatever names the right season number; on its own
++    that let an unrelated show win. "The Rising of the Shield Hero Season 4"
++    (similarity 0.56) was chosen over "Classroom of the Elite IV" (0.96) for
++    "Classroom of the Elite 4th Season", because the right entry was set aside
++    as a subtitle mismatch and the wrong one shares no words to mismatch on.
++    Filtering by season only among strong matches keeps the sequel protection
++    and stops a weak match from beating a near-exact one.
++    """
++    best: dict[str, float] = {}
++    for o in options:
++        best[o.provider] = max(best.get(o.provider, 0.0), o.confidence or 0.0)
++    return [o for o in options if (o.confidence or 0.0) >= best[o.provider] - _STRONG_BAND]
++
++
+ def _now() -> datetime:
+     return datetime.now(timezone.utc)
+ 
+ 
++def _elapsed_ms(started: float) -> int:
++    return round((time.monotonic() - started) * 1000)
++
++
++def _timing(provider: str, op: str, started: float, result: str) -> None:
++    """One parseable line per provider call: scripts\\provider_timings.py reads them."""
++    log.info("timing provider=%s op=%s ms=%d result=%s", provider, op, _elapsed_ms(started), result)
++
++
++def _no_urls(text: object) -> str:
++    """Error text for logs and pages: stream URLs carry signed tokens."""
++    return re.sub(r"https?://\S+", "<url>", str(text))
++
++
++def _season_wanted(anime: Anime) -> int:
++    titles = (anime.title.english, anime.title.romaji, anime.title.preferred)
++    # `max`, not "whichever variant matches": a sequel is often numbered in only
++    # one of its titles, and taking the highest keeps that marker rather than
++    # letting the unmarked variant wave the wrong season through.
++    return max((season_number(t) for t in titles if t), default=1)
++
++
++def _year_confirms(anime: Anime, title: str | None) -> bool:
++    # AniZone names later seasons by year, "Shangri-La Frontier … (2024)". That
++    # reads as an unmarked season 1 with extra words, so a year matching the show
++    # decides it.
++    return anime.year is not None and release_year(title) == anime.year
++
++
++def fits_season(anime: Anime, option: SourceOption) -> bool:
++    """Whether an option's title names the same season as ``anime``.
++
++    Providers rank by title similarity, and a sequel's title is nearly identical
++    to its prequel's, so without this the best "match" for one season is
++    regularly the other one.
++    """
++    if _year_confirms(anime, option.title):
++        return True
++    titles = [t for t in (anime.title.english, anime.title.romaji, anime.title.preferred) if t]
++    # A sequel marked by subtitle instead of a number — "…: Final Season", "…:
++    # Stone Ocean" — carries its prequel's season number, so the number alone lets
++    # it straight through. Conflicting with any known title variant rules an
++    # option out; a caller falls back when that leaves nothing, so tightening here
++    # cannot cost us a match.
++    return season_number(option.title) == _season_wanted(anime) and not any(
++        subtitle_conflict(t, option.title) for t in titles
++    )
++
++
++def names_another_season(anime: Anime, option: SourceOption) -> bool:
++    """Whether an option's title says it is a different season. Different wording
++    alone does not count: "Shingeki no Kyojin" may well be "Attack on Titan"."""
++    return not _year_confirms(anime, option.title) and season_number(option.title) != _season_wanted(anime)
++
++
+ class ProviderManager:
+     def __init__(
+         self,
+@@ -75,18 +155,25 @@ class ProviderManager:
+         return list(self._providers)
+ 
+     async def resolve_sources(
+-        self, anime: Anime, audio: Audio = Audio.SUB
++        self, anime: Anime, audio: Audio = Audio.SUB, *, report: dict | None = None,
++        patience: float = 1.0,
+     ) -> list[ProviderRef]:
+         """Fan out to providers to map ``anime`` to provider-native refs.
+ 
+         Providers whose breaker is open (and still cooling down) are skipped;
+         the rest are tried healthiest-first, then by priority. A provider that
+         times out, errors, or returns ``None`` contributes no ref.
++
++        ``report``, when given, is filled with why each provider contributed
++        nothing: ``{name: (reason, transient)}``. "Does not carry this show" and
++        "timed out" call for different things -- an honest error message, and
++        whether trying again could help. ``patience`` scales the match budget for
++        this one call (a retry after timeouts), leaving other callers' alone.
+         """
+         if self._health is None:
+             selected = self._providers[: self._parallel]
+             results = await asyncio.gather(
+-                *(self._match_guarded(p, anime, audio) for p in selected)
++                *(self._match_guarded(p, anime, audio, report, patience) for p in selected)
+             )
+             return [ref for ref in results if ref is not None]
+ 
+@@ -106,64 +193,111 @@ class ProviderManager:
+         # leaving the app dead for the rest of the cooldown.
+         if not eligible:
+             eligible = list(self._providers)
++        if report is not None:
++            for p in self._providers:
++                if p not in eligible:
++                    report[p.name] = ("skipped: failing repeatedly, cooling down", False)
+         eligible.sort(
+             key=lambda p: (self._breaker.rank(healths[p.name], now), self._order_key(p))
+         )
+         selected = eligible[: self._parallel]
+         results = await asyncio.gather(
+             *(
+-                self._match_recorded(p, anime, audio, healths[p.name], now)
++                self._match_recorded(p, anime, audio, healths[p.name], now, report, patience)
+                 for p in selected
+             )
+         )
+         return [ref for ref in results if ref is not None]
+ 
+-    async def candidates_for(self, episode: Episode) -> list[StreamCandidate]:
+-        """Ordered stream candidates for an episode from its owning provider."""
++    async def candidates_for(
++        self, episode: Episode, *, report: dict | None = None
++    ) -> list[StreamCandidate]:
++        """Ordered stream candidates for an episode from its owning provider.
++        ``report`` gets ``{name: (reason, transient)}`` when the server list
++        could not be fetched at all (as opposed to being empty)."""
+         provider = self._by_name(episode.provider_ref.provider)
+         if provider is None:
+             return []
+-        return await self._candidates_guarded(provider, episode)
++        return await self._candidates_guarded(provider, episode, report)
+ 
+     async def list_sources(
+-        self, anime: Anime, audio: Audio = Audio.SUB
++        self, anime: Anime, audio: Audio = Audio.SUB, *, report: dict | None = None
+     ) -> list[SourceOption]:
+         """Every matching entry across all providers (each provider best-first,
+-        providers in priority order) — the pool the source picker shows."""
++        providers in priority order) — the pool the source picker shows.
++
++        ``report``, when given, is filled with how each provider did, as
++        ``{name: {"status", "detail", "ms"}}``, so that a search that failed never
++        looks like a show nobody carries. ``status`` is ``ok``, ``no_match``,
++        ``filtered``, ``timeout``, ``blocked``, ``error`` or ``crashed``.
++        """
++        outcome: dict[str, dict] = {}
+         results = await asyncio.gather(
+-            *(self._sources_guarded(p, anime, audio) for p in self._providers)
++            *(self._sources_guarded(p, anime, audio, outcome) for p in self._providers)
+         )
+         out: list[SourceOption] = []
+         for group in results:
+             out.extend(group)
++        listed = self._season_filtered(anime, out)
++        if report is not None:
++            kept = {o.provider for o in listed}
++            for name, note in outcome.items():
++                if note["status"] == "ok" and name not in kept:
++                    note["status"] = "filtered"
++                report[name] = note
++        return listed
++
++    def _season_filtered(self, anime: Anime, out: list[SourceOption]) -> list[SourceOption]:
+         # Keep only sources for *this* season. A provider search returns sequels
+         # too, and offering "… Season 2" as a source for season 1 is how you end
+         # up watching season 2 while progress is written against season 1's
+         # AniList id. Never filter down to nothing: if the titles don't line up,
+         # an imperfect source beats no source at all.
+-        return self._this_season(anime, out) or out
++        strong = _strong_matches(out)
++        return self._this_season(anime, strong) or strong or out
+ 
+     async def _sources_guarded(
+-        self, provider: Provider, anime: Anime, audio: Audio
++        self, provider: Provider, anime: Anime, audio: Audio, outcome: dict | None = None
+     ) -> list[SourceOption]:
+         finder = getattr(provider, "find_sources", None)
++        started = time.monotonic()
++
++        def note(status: str, detail: str | None = None) -> None:
++            _timing(provider.name, "sources", started, status)
++            if outcome is not None:
++                outcome[provider.name] = {
++                    "status": status, "detail": detail, "ms": _elapsed_ms(started),
++                }
++
+         try:
+-            async with asyncio.timeout(self._match_timeout):
++            async with asyncio.timeout(self._match_budget(provider)):
+                 if finder is not None:
+-                    return await finder(anime, audio)
+-                ref = await provider.match(anime, audio)
+-                return (
+-                    [SourceOption(ref.provider, ref.anime_key,
+-                                  anime.title.preferred, anime.episode_count,
+-                                  ref.audio, ref.confidence)]
+-                    if ref else []
+-                )
+-        except (TimeoutError, ProviderError) as e:
+-            log.debug("provider %s find_sources failed: %s", provider.name, e)
++                    found = await finder(anime, audio)
++                else:
++                    ref = await provider.match(anime, audio)
++                    found = (
++                        [SourceOption(ref.provider, ref.anime_key,
++                                      anime.title.preferred, anime.episode_count,
++                                      ref.audio, ref.confidence)]
++                        if ref else []
++                    )
++        except TimeoutError:
++            note("timeout", f"no answer in {self._match_budget(provider):g} s")
++            return []
++        except ProviderUnavailable as e:
++            log.info("provider %s find_sources blocked: %s", provider.name, _no_urls(e))
++            note("blocked", _no_urls(e))
++            return []
++        except ProviderError as e:
++            log.info("provider %s find_sources failed: %s", provider.name, _no_urls(e))
++            note("error", _no_urls(e))
+             return []
+         except Exception as e:
+-            log.warning("provider %s find_sources crashed: %s", provider.name, e)
++            log.warning("provider %s find_sources crashed: %s", provider.name, _no_urls(e))
++            note("crashed", type(e).__name__)
+             return []
++        note("ok" if found else "no_match")
++        return found
+ 
+     async def health_snapshot(self) -> list[dict]:
+         """Per-provider breaker status, for ``anime providers health``."""
+@@ -216,9 +350,10 @@ class ProviderManager:
+ 
+     async def _match_recorded(
+         self, provider: Provider, anime: Anime, audio: Audio,
+-        health: ProviderHealth, now: datetime,
++        health: ProviderHealth, now: datetime, report: dict | None = None,
++        patience: float = 1.0,
+     ) -> ProviderRef | None:
+-        ref, ok = await self._match_outcome(provider, anime, audio)
++        ref, ok = await self._match_outcome(provider, anime, audio, report, patience)
+         updated = (
+             self._breaker.record_success(health, now)
+             if ok
+@@ -231,31 +366,8 @@ class ProviderManager:
+     def _this_season(
+         self, anime: Anime, options: list[SourceOption]
+     ) -> list[SourceOption]:
+-        """Options whose title names the same season as ``anime``.
+-
+-        Providers rank by title similarity, and a sequel's title is nearly
+-        identical to its prequel's — so without this the best "match" for one
+-        season is regularly the other one.
+-        """
+-        titles = [
+-            t for t in
+-            (anime.title.english, anime.title.romaji, anime.title.preferred) if t
+-        ]
+-        # `max`, not "whichever variant matches": a sequel is often numbered in
+-        # only one of its titles, and taking the highest keeps that marker rather
+-        # than letting the unmarked variant wave the wrong season through.
+-        wanted = max((season_number(t) for t in titles), default=1)
+-        return [
+-            o for o in options
+-            if season_number(o.title) == wanted
+-            # A sequel marked by subtitle instead of a number — "…: Final
+-            # Season", "…: Stone Ocean" — carries its prequel's season number,
+-            # so the number alone lets it straight through. Conflicting with any
+-            # known title variant rules an option out; `_best_ref` falls back to
+-            # the unfiltered list when that leaves nothing, so tightening here
+-            # cannot cost us a match.
+-            and not any(subtitle_conflict(t, o.title) for t in titles)
+-        ]
++        """Options whose title names the same season as ``anime``."""
++        return [o for o in options if fits_season(anime, o)]
+ 
+     async def _best_ref(
+         self, provider: Provider, anime: Anime, audio: Audio
+@@ -272,43 +384,88 @@ class ProviderManager:
+         options = await finder(anime, audio)
+         if not options:
+             return None
+-        return (self._this_season(anime, options) or options)[0].ref()
++        strong = _strong_matches(options)
++        fits = self._this_season(anime, strong)
++        if fits:
++            return fits[0].ref()
++        # Nothing names the right season. Differently worded titles stay in play,
++        # but one that says it is another season does not: auto-play would show the
++        # wrong episodes and record them against the show the viewer opened.
++        possible = [o for o in strong if not names_another_season(anime, o)]
++        if not possible:
++            log.info("provider %s offers %r only as other seasons", provider.name,
++                     anime.title.preferred)
++            return None
++        return possible[0].ref()
+ 
+     async def _match_outcome(
+-        self, provider: Provider, anime: Anime, audio: Audio
++        self, provider: Provider, anime: Anime, audio: Audio, report: dict | None = None,
++        patience: float = 1.0,
+     ) -> tuple[ProviderRef | None, bool]:
+         """Return (ref-or-None, provider_is_healthy). A provider that responds
+         without an error is healthy even when it has no match for this show;
+         only timeouts/errors count against the breaker."""
++        note = report if report is not None else {}
++        budget = self._match_budget(provider) * patience
++        started = time.monotonic()
+         try:
+-            async with asyncio.timeout(self._match_timeout):
++            async with asyncio.timeout(budget):
+                 ref = await self._best_ref(provider, anime, audio)
++            _timing(provider.name, "match", started, "ok" if ref else "no_match")
++            if ref is None:
++                note[provider.name] = (f"has no {audio.value.lower()} entry for this show", False)
+             return ref, True
+-        except (TimeoutError, ProviderError) as e:
+-            log.debug("provider %s match failed: %s", provider.name, e)
++        except TimeoutError:
++            _timing(provider.name, "match", started, "timeout")
++            log.info("provider %s search timed out after %gs", provider.name, budget)
++            note[provider.name] = (f"search timed out ({budget:g}s)", True)
++            return None, False
++        except ProviderError as e:
++            _timing(provider.name, "match", started, "error")
++            log.info("provider %s match failed: %s", provider.name, _no_urls(e))
++            note[provider.name] = (f"search failed ({type(e).__name__})", True)
+             return None, False
+         except Exception as e:  # a plugin bug must never crash a search
+             log.warning("provider %s match crashed: %s", provider.name, e)
++            note[provider.name] = (f"search crashed ({type(e).__name__})", False)
+             return None, False
+ 
++    def _match_budget(self, provider: Provider) -> float:
++        """A slow provider can ask for longer than the shared default."""
++        return getattr(provider, "match_timeout_s", self._match_timeout)
++
+     # -- guards (no-health path) -------------------------------------------- #
+     async def _match_guarded(
+-        self, provider: Provider, anime: Anime, audio: Audio
++        self, provider: Provider, anime: Anime, audio: Audio, report: dict | None = None,
++        patience: float = 1.0,
+     ) -> ProviderRef | None:
+-        ref, _ = await self._match_outcome(provider, anime, audio)
++        ref, _ = await self._match_outcome(provider, anime, audio, report, patience)
+         return ref
+ 
+     async def _candidates_guarded(
+-        self, provider: Provider, episode: Episode
++        self, provider: Provider, episode: Episode, report: dict | None = None
+     ) -> list[StreamCandidate]:
++        note = report if report is not None else {}
++        started = time.monotonic()
+         try:
+-            async with asyncio.timeout(self._candidates_timeout):
+-                return await provider.candidates(episode)
+-        except (TimeoutError, ProviderError) as e:
+-            log.debug("provider %s candidates failed: %s", provider.name, e)
++            budget = getattr(provider, "candidates_timeout_s", self._candidates_timeout)
++            async with asyncio.timeout(budget):
++                found = await provider.candidates(episode)
++            _timing(provider.name, "candidates", started, "ok" if found else "no_match")
++            return found
++        except TimeoutError:
++            _timing(provider.name, "candidates", started, "timeout")
++            log.info("provider %s server list timed out", provider.name)
++            note[provider.name] = ("server list timed out", True)
++            return []
++        except ProviderError as e:
++            _timing(provider.name, "candidates", started, "error")
++            log.info("provider %s candidates failed: %s", provider.name, _no_urls(e))
++            note[provider.name] = (f"server list failed ({type(e).__name__})", True)
+             return []
+         except Exception as e:
+             log.warning("provider %s candidates crashed: %s", provider.name, e)
++            note[provider.name] = (f"server list crashed ({type(e).__name__})", False)
+             return []
+ 
+     def _by_name(self, name: str) -> Provider | None:
+diff --git a/src/anime_sh/cli/main.py b/src/anime_sh/cli/main.py
+index 758f3b4..2527556 100644
+--- a/src/anime_sh/cli/main.py
++++ b/src/anime_sh/cli/main.py
+@@ -10,6 +10,7 @@ from __future__ import annotations
+ import contextlib
+ import json
+ import random as rng
++import re
+ import sys
+ from datetime import date, datetime, timedelta, timezone
+ from pathlib import Path
+@@ -25,7 +26,7 @@ from rich.table import Table
+ # types below have to be real objects here — they are also the cheap ones, since
+ # `domain` depends on nothing.
+ from ..domain.errors import AnimeShError
+-from ..domain.models import Audio, Season, WatchProgress
++from ..domain.models import AnimeId, Audio, Season, WatchProgress
+ 
+ # Everything heavier is deferred. `anime --help`, `anime version` and shell
+ # tab-completion used to pay for the whole application to be constructed before
+@@ -1472,6 +1473,18 @@ async def _identify(c, query: str):
+     downloaded is in the local library, which is exactly the set that could have
+     a file waiting.
+     """
++    # "anilist:<id>" names one show exactly (a launcher resuming a known
++    # title must not depend on how a fuzzy title search ranks today).
++    exact = re.fullmatch(r"\s*anilist:(\d+)\s*", query)
++    if exact:
++        anime_id = AnimeId(anilist=int(exact.group(1)))
++        try:
++            return await c.search.get(anime_id)
++        except AnimeShError:
++            cached = await c.library.get_anime(anime_id)
++            if cached is None:
++                raise
++            return cached
+     try:
+         return await c.search.best_match(query)
+     except AnimeShError as e:
+diff --git a/src/anime_sh/config/paths.py b/src/anime_sh/config/paths.py
+index d8e7d98..003d468 100644
+--- a/src/anime_sh/config/paths.py
++++ b/src/anime_sh/config/paths.py
+@@ -2,10 +2,18 @@
+ 
+ Uses XDG on Linux/macOS and the native equivalents on Windows via platformdirs,
+ so anime-sh drops files in the right place on every OS without special-casing.
++
++A portable install can relocate all of it: ``ANIME_SH_HOME`` puts config, data
++and cache under one base directory (``<home>/config``, ``<home>/data``,
++``<home>/cache``), and ``ANIME_SH_CONFIG_DIR`` / ``ANIME_SH_DATA_DIR`` /
++``ANIME_SH_CACHE_DIR`` move one of them. Environment variables are the only
++way to do this on Windows: platformdirs asks the Known Folder API there, which
++ignores %APPDATA% / %LOCALAPPDATA% overrides.
+ """
+ 
+ from __future__ import annotations
+ 
++import os
+ from pathlib import Path
+ 
+ from platformdirs import PlatformDirs
+@@ -13,16 +21,26 @@ from platformdirs import PlatformDirs
+ _dirs = PlatformDirs(appname="anime-sh", appauthor=False, roaming=False)
+ 
+ 
++def _override(specific: str, sub: str) -> Path | None:
++    value = os.environ.get(specific, "").strip()
++    if value:
++        return Path(value).expanduser()
++    home = os.environ.get("ANIME_SH_HOME", "").strip()
++    if home:
++        return Path(home).expanduser() / sub
++    return None
++
++
+ def config_dir() -> Path:
+-    return Path(_dirs.user_config_dir)
++    return _override("ANIME_SH_CONFIG_DIR", "config") or Path(_dirs.user_config_dir)
+ 
+ 
+ def data_dir() -> Path:
+-    return Path(_dirs.user_data_dir)
++    return _override("ANIME_SH_DATA_DIR", "data") or Path(_dirs.user_data_dir)
+ 
+ 
+ def cache_dir() -> Path:
+-    return Path(_dirs.user_cache_dir)
++    return _override("ANIME_SH_CACHE_DIR", "cache") or Path(_dirs.user_cache_dir)
+ 
+ 
+ def user_db_path() -> Path:
+diff --git a/src/anime_sh/domain/errors.py b/src/anime_sh/domain/errors.py
+index c37ae65..680d0c8 100644
+--- a/src/anime_sh/domain/errors.py
++++ b/src/anime_sh/domain/errors.py
+@@ -38,6 +38,9 @@ class ResolverError(AnimeShError):
+ 
+ 
+ class NoStreamsFound(AnimeShError):
++    #: Per-provider outcomes when a walk over the sources failed, for display.
++    details: list = []
++
+     """Every provider and resolver was exhausted without a playable stream."""
+ 
+ 
+diff --git a/src/anime_sh/domain/models.py b/src/anime_sh/domain/models.py
+index ed242d0..b554e9c 100644
+--- a/src/anime_sh/domain/models.py
++++ b/src/anime_sh/domain/models.py
+@@ -217,6 +217,9 @@ class StreamCandidate:
+     headers: Mapping[str, str] = field(default_factory=dict)
+     quality_hint: str | None = None
+     subtitles: "tuple[Subtitle, ...]" = ()
++    # mpv ``--alang`` value, for a stream that carries several audio tracks in
++    # one playlist rather than one file per language.
++    audio_lang: str | None = None
+ 
+ 
+ # --------------------------------------------------------------------------- #
+@@ -228,6 +231,9 @@ class Subtitle:
+     lang: str
+     label: str | None = None
+     default: bool = False
++    # Covers only on-screen signs and songs, so it suits a dub. The rest of the
++    # episode's tracks translate the Japanese script and contradict dubbed speech.
++    forced: bool = False
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -256,6 +262,29 @@ class Stream:
+     # before a player can read them. Set by the resolver, which knows the host
+     # family it just talked to — CDN hostnames rotate, that knowledge doesn't.
+     obfuscated: bool = False
++    # mpv ``--alang`` value; see StreamCandidate.audio_lang.
++    audio_lang: str | None = None
++    # False loads the subtitle tracks but starts with none showing.
++    subtitles_on: bool = True
++
++
++@dataclass(frozen=True, slots=True)
++class PlaybackContext:
++    """What a stream *is*: the show and episode a player launch belongs to.
++
++    Handed to the player alongside the stream so anything observing playback
++    (e.g. a tracker script inside mpv) learns the real identity rather than
++    guessing it from a stream URL, which is temporary and often a local proxy.
++    """
++
++    anime_id: AnimeId
++    title: str
++    episode: float
++    episode_count: int | None = None
++    year: int | None = None
++    format: str | None = None
++    provider: str | None = None
++    aliases: tuple[str, ...] = ()
+ 
+ 
+ # --------------------------------------------------------------------------- #
+diff --git a/src/anime_sh/domain/ports.py b/src/anime_sh/domain/ports.py
+index f96911c..e5b9275 100644
+--- a/src/anime_sh/domain/ports.py
++++ b/src/anime_sh/domain/ports.py
+@@ -18,6 +18,7 @@ from .models import (
+     Episode,
+     FavoriteItem,
+     HistoryItem,
++    PlaybackContext,
+     ProviderHealth,
+     ProviderRef,
+     ResumeItem,
+@@ -128,7 +129,8 @@ class Player(Protocol):
+     def available(self) -> bool: ...
+ 
+     async def play(
+-        self, stream: Stream, *, title: str, start_s: int = 0
++        self, stream: Stream, *, title: str, start_s: int = 0,
++        context: PlaybackContext | None = None,
+     ) -> PlaybackHandle: ...
+ 
+ 
+@@ -173,6 +175,16 @@ class Library(Protocol):
+         """Remove all progress rows for a show (an "unwatch"). Returns the count
+         deleted."""
+ 
++    async def delete_history(self, anime_id: AnimeId) -> int:
++        """Remove every watch-history entry for a show. Returns the count
++        deleted."""
++
++    # Optional (callers use getattr): remember which provider entry actually
++    # played a show, in which audio, and read those back newest first.
++    #   async def remember_mapping(self, anime_id: AnimeId, ref: ProviderRef) -> None
++    #   async def verified_mappings(self, anime_id: AnimeId, audio: Audio | None = None)
++    #       -> list[ProviderRef]
++
+     async def all_progress(self, anime_id: AnimeId) -> list[WatchProgress]: ...
+ 
+     async def all_progress_rows(self) -> list[WatchProgress]:
+diff --git a/src/anime_sh/domain/subtitles.py b/src/anime_sh/domain/subtitles.py
+new file mode 100644
+index 0000000..48f35dc
+--- /dev/null
++++ b/src/anime_sh/domain/subtitles.py
+@@ -0,0 +1,43 @@
++"""Which subtitle track a viewer should start with.
++
++mpv shows the first external track it is given, so the order here decides what
++appears on screen.
++
++A dub is the case that needs care. Sources label the track on a dubbed episode
++"English" whatever it holds: in a sample of 50 episodes (2026-10-31) 33 held the
++translation of the Japanese script, which contradicts what is being said, and 13
++held only signs or next to nothing, so subtitles seemed to come and go. Only a
++track known to cover just signs and songs is shown over a dub. The others stay
++loaded, one key press away, because the viewer may still want them.
++"""
++
++from __future__ import annotations
++
++import re
++from dataclasses import replace
++
++from .models import Audio, Stream, Subtitle
++
++_SIGNS_LABEL = re.compile(r"sign|song|forced", re.I)
++
++
++def is_english(sub: Subtitle) -> bool:
++    return sub.lang.lower().startswith("en") or "english" in (sub.label or "").lower()
++
++
++def is_signs_only(sub: Subtitle) -> bool:
++    return sub.forced or bool(_SIGNS_LABEL.search(sub.label or ""))
++
++
++def arrange_subtitles(stream: Stream, audio: Audio) -> Stream:
++    """Order ``stream``'s tracks for ``audio`` and say whether to show one."""
++    subs = stream.subtitles
++    if audio is Audio.DUB:
++        pool = [s for s in subs if is_english(s)] or list(subs)
++        signs = [s for s in pool if is_signs_only(s)]
++        rest = [s for s in pool if not is_signs_only(s)]
++        return replace(stream, subtitles=(*signs, *rest), subtitles_on=bool(signs))
++    # Over Japanese audio the viewer needs the dialogue, so a signs track goes
++    # behind it even when the source marks that one as the default.
++    ranked = sorted(subs, key=lambda s: (not is_english(s), is_signs_only(s), not s.default))
++    return replace(stream, subtitles=tuple(ranked))
+diff --git a/src/anime_sh/domain/titles.py b/src/anime_sh/domain/titles.py
+index 7fce833..de75fff 100644
+--- a/src/anime_sh/domain/titles.py
++++ b/src/anime_sh/domain/titles.py
+@@ -65,6 +65,16 @@ def season_number(title: str | None) -> int:
+     return 1
+ 
+ 
++_TRAILING_YEAR = re.compile(r"\(((?:19|20)\d{2})\)\s*$")
++
++
++def release_year(title: str | None) -> int | None:
++    """The year in a trailing ``(2024)``. Some providers name later seasons this
++    way, which says nothing about the season number."""
++    m = _TRAILING_YEAR.search(title or "")
++    return int(m.group(1)) if m else None
++
++
+ def same_season(a: str | None, b: str | None) -> bool:
+     return season_number(a) == season_number(b)
+ 
+diff --git a/src/anime_sh/infra/db/library.py b/src/anime_sh/infra/db/library.py
+index 3305d38..b786b2f 100644
+--- a/src/anime_sh/infra/db/library.py
++++ b/src/anime_sh/infra/db/library.py
+@@ -13,9 +13,11 @@ from datetime import datetime, timezone
+ from ...domain.models import (
+     Anime,
+     AnimeId,
++    Audio,
+     FavoriteItem,
+     Format,
+     HistoryItem,
++    ProviderRef,
+     ResumeItem,
+     Season,
+     Status,
+@@ -173,6 +175,16 @@ class SqliteLibrary:
+         await conn.commit()
+         return cur.rowcount
+ 
++    async def delete_history(self, anime_id: AnimeId) -> int:
++        if anime_id.anilist is None:
++            return 0
++        conn = await self._db.connect()
++        cur = await conn.execute(
++            "DELETE FROM history WHERE anilist_id=?", (anime_id.anilist,)
++        )
++        await conn.commit()
++        return cur.rowcount
++
+     async def all_progress(self, anime_id: AnimeId) -> list[WatchProgress]:
+         if anime_id.anilist is None:
+             return []
+@@ -351,6 +363,51 @@ class SqliteLibrary:
+         )
+         return _anime_from_row(await cur.fetchone())
+ 
++    # -- provider mappings --------------------------------------------------- #
++    async def remember_mapping(self, anime_id: AnimeId, ref: ProviderRef) -> None:
++        """Record that ``ref`` actually played this show in ``ref.audio``.
++
++        ``verified_at`` is the last time it played, so the newest row per show
++        is also the audio the user last watched it in.
++        """
++        if anime_id.anilist is None:
++            return
++        conn = await self._db.connect()
++        await conn.execute(
++            "INSERT INTO provider_map (anilist_id, provider, audio, anime_key, "
++            "confidence, verified_at) VALUES (?, ?, ?, ?, ?, ?) "
++            "ON CONFLICT(anilist_id, provider, audio) DO UPDATE SET "
++            "anime_key=excluded.anime_key, confidence=excluded.confidence, "
++            "verified_at=excluded.verified_at",
++            (anime_id.anilist, ref.provider, ref.audio.value, ref.anime_key,
++             ref.confidence, _now()),
++        )
++        await conn.commit()
++
++    async def verified_mappings(
++        self, anime_id: AnimeId, audio: Audio | None = None
++    ) -> list[ProviderRef]:
++        """Mappings that have played this show, most recently played first."""
++        if anime_id.anilist is None:
++            return []
++        conn = await self._db.connect()
++        sql = ("SELECT provider, audio, anime_key, confidence FROM provider_map "
++               "WHERE anilist_id=? AND verified_at IS NOT NULL")
++        args: list = [anime_id.anilist]
++        if audio is not None:
++            sql += " AND audio=?"
++            args.append(audio.value)
++        cur = await conn.execute(sql + " ORDER BY verified_at DESC", args)
++        out = []
++        for row in await cur.fetchall():
++            try:
++                a = Audio(row["audio"])
++            except ValueError:
++                continue
++            out.append(ProviderRef(provider=row["provider"], anime_key=row["anime_key"],
++                                   audio=a, confidence=row["confidence"]))
++        return out
++
+     # -- history ------------------------------------------------------------ #
+     async def add_history(
+         self, anime_id: AnimeId, episode: float, *, provider: str | None,
+diff --git a/src/anime_sh/infra/players/mpv.py b/src/anime_sh/infra/players/mpv.py
+index bbec374..e2c4634 100644
+--- a/src/anime_sh/infra/players/mpv.py
++++ b/src/anime_sh/infra/players/mpv.py
+@@ -10,8 +10,10 @@ reader thread that feeds an asyncio queue.
+ from __future__ import annotations
+ 
+ import asyncio
++import base64
+ import json
+ import contextlib
++import logging
+ import os
+ import shutil
+ import socket
+@@ -24,7 +26,9 @@ from dataclasses import dataclass
+ from typing import AsyncIterator
+ 
+ from ...domain.errors import PlayerError, PlayerUnavailable
+-from ...domain.models import Stream
++from ...domain.models import PlaybackContext, Stream, Subtitle
++
++log = logging.getLogger(__name__)
+ 
+ 
+ @dataclass(slots=True)
+@@ -225,6 +229,32 @@ def resolve_binary(binary: str) -> str | None:
+     return found
+ 
+ 
++def identity_option(context: PlaybackContext) -> str:
++    """``--script-opts-append=watchtracker-identity=<base64url JSON>``.
++
++    Tells a watch-tracking script loaded in mpv which show and episode this
++    launch is, so history does not depend on the (temporary, often proxied)
++    stream URL. base64url keeps commas and '=' in titles from breaking mpv's
++    key=value option list. Harmless when no such script is loaded.
++    """
++    ident = {
++        "src": "anime-sh",
++        "anilist": context.anime_id.anilist,
++        "mal": context.anime_id.mal,
++        "title": context.title,
++        "episode": context.episode,
++        "episodes": context.episode_count,
++        "year": context.year,
++        "format": context.format,
++        "provider": context.provider,
++        "aliases": list(context.aliases),
++    }
++    raw = json.dumps({k: v for k, v in ident.items() if v not in (None, [])},
++                     ensure_ascii=False, separators=(",", ":")).encode("utf-8")
++    token = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
++    return f"--script-opts-append=watchtracker-identity={token}"
++
++
+ # Buffering defaults for streamed HLS. mpv was given none of these, so it ran on
+ # its default `--demuxer-readahead-secs=1` — one second of lookahead for a stream
+ # that arrives in multi-second segments, each of which may pass through the local
+@@ -242,6 +272,24 @@ _BUFFER_ARGS = (
+ )
+ 
+ 
++def _is_openable(target: str) -> bool:
++    """An http(s) address, or a file on this disk (a finished download).
++
++    These strings come from provider pages. mpv would also accept its own
++    protocols (``edl://``, ``memory://``, ``av://``) and, without a ``--`` in front,
++    read one starting with a dash as an option.
++    """
++    return target.lower().startswith(("http://", "https://")) or os.path.isfile(target)
++
++
++def _openable_subtitles(subtitles: "tuple[Subtitle, ...]") -> "list[Subtitle]":
++    usable = [s for s in subtitles if _is_openable(s.url)]
++    if len(usable) != len(subtitles):
++        log.warning("dropped %d subtitle track(s) with an unusable address",
++                    len(subtitles) - len(usable))
++    return usable
++
++
+ class MpvPlayer:
+     name = "mpv"
+ 
+@@ -253,11 +301,14 @@ class MpvPlayer:
+         return resolve_binary(self._binary) is not None
+ 
+     async def play(
+-        self, stream: Stream, *, title: str, start_s: int = 0
++        self, stream: Stream, *, title: str, start_s: int = 0,
++        context: PlaybackContext | None = None,
+     ) -> MpvPlaybackHandle:
+         binary = resolve_binary(self._binary)
+         if binary is None:
+             raise PlayerUnavailable(f"{self._binary} not found on PATH")
++        if not _is_openable(stream.url):
++            raise PlayerError("refused a stream address that is neither http(s) nor a local file")
+ 
+         path = _ipc_path()
+         args = [
+@@ -265,9 +316,11 @@ class MpvPlayer:
+             f"--input-ipc-server={path}",
+             f"--force-media-title={title}",
+             "--no-terminal",
+-            # ani-cli parity: many hosts have mismatched/self-signed certs, and
+-            # exit cleanly on a load error instead of spinning a blank window.
+-            "--tls-verify=no",
++            # Certificates are checked: streams, subtitles and HLS keys come through
++            # here, and a host that fails simply moves the walk to the next source.
++            # `player.args` can turn this off for a network that intercepts TLS.
++            # Exit cleanly on a load error instead of spinning a blank window.
++            "--tls-verify=yes",
+             "--keep-open=no",
+             "--idle=no",
+             "--user-agent=" + (stream.headers.get("User-Agent") or _DEFAULT_UA),
+@@ -286,10 +339,16 @@ class MpvPlayer:
+         if extra_headers:
+             fields = ",".join(f"{k}: {v}" for k, v in extra_headers.items())
+             args.append(f"--http-header-fields={fields}")
+-        for sub in stream.subtitles:
++        for sub in _openable_subtitles(stream.subtitles):
+             args.append(f"--sub-file={sub.url}")
++        if not stream.subtitles_on:
++            args.append("--sid=no")
++        if stream.audio_lang:
++            args.append(f"--alang={stream.audio_lang}")
++        if context is not None:
++            args.append(identity_option(context))
+         args += self._extra_args
+-        args.append(stream.url)
++        args += ["--", stream.url]
+ 
+         # Detach stdio so the console build can never block on a shared terminal.
+         proc = await asyncio.to_thread(
+diff --git a/src/anime_sh/infra/players/null.py b/src/anime_sh/infra/players/null.py
+index 6aba789..baa1ecb 100644
+--- a/src/anime_sh/infra/players/null.py
++++ b/src/anime_sh/infra/players/null.py
+@@ -6,7 +6,7 @@ from __future__ import annotations
+ 
+ from typing import AsyncIterator
+ 
+-from ...domain.models import Stream
++from ...domain.models import PlaybackContext, Stream
+ 
+ 
+ class _NullEvent:
+@@ -43,6 +43,7 @@ class NullPlayer:
+         return True
+ 
+     async def play(
+-        self, stream: Stream, *, title: str, start_s: int = 0
++        self, stream: Stream, *, title: str, start_s: int = 0,
++        context: PlaybackContext | None = None,
+     ) -> NullPlaybackHandle:
+         return NullPlaybackHandle(stream, title, start_s)
+diff --git a/src/anime_sh/providers/anizone/provider.py b/src/anime_sh/providers/anizone/provider.py
+index ded9678..8aec2c5 100644
+--- a/src/anime_sh/providers/anizone/provider.py
++++ b/src/anime_sh/providers/anizone/provider.py
+@@ -1,21 +1,24 @@
+ """AniZone provider (anizone.to) — clean, plaintext HLS.
+ 
+-Reverse-engineered flow (all plain HTTP, no Cloudflare, no obfuscation):
+-
+-1. ``GET /anime?search=<q>``        → result cards; each Livewire card carries
+-   ``wire:key="a-<id>"`` and a ``getTitle(this.anmTitles, '<title>')`` default.
+-2. ``GET /anime/<id>``              → episode links ``/anime/<id>/<n>``.
+-3. ``GET /anime/<id>/<n>``          → a ``<media-player src="…master.m3u8">`` and
+-   ``<track …>`` subtitle tags right in the page.
+-
+-The m3u8 plays directly (the generic resolver passes it through), and its CDN is
+-reachable without a referer — which is exactly why AniZone works where
+-Cloudflare-gated sites don't. Subtitles are soft ``.ass`` tracks attached to the
+-candidate.
++Reverse-engineered flow (all plain HTTP, no obfuscation):
++
++1. ``GET /anime?search=<q>``        → an Alpine ``items: JSON.parse('…')`` blob of
++   result cards: slug, main title, every alternate title, episode count.
++2. ``GET /anime/<id>/1``            → links to every episode of the show. The show
++   page itself lists only the first 24.
++3. ``GET /anime/<id>/<n>``          → a ``vidstackPlayer(JSON.parse('…'))`` blob with
++   the ``master.m3u8`` and the subtitle tracks.
++
++The playlist carries every language as an audio track, so a dub is the same URL as
++the sub with a different track selected. It is standard AES-128 HLS, which mpv
++plays directly, and its CDN is reachable without a referer. Subtitles are soft
++tracks, and the blob says which ones cover only signs and songs.
+ """
+ 
+ from __future__ import annotations
+ 
++import html as html_lib
++import json
+ import logging
+ import re
+ from difflib import SequenceMatcher
+@@ -49,6 +52,10 @@ class AnizoneProvider:
+     # without a proxy or a third-party embed host, so it's the most reliable.
+     priority = 90
+     api_version = 1
++    # Its pages take seconds to answer, and the shared 4 s budget would drop it
++    # from most searches.
++    match_timeout_s = 12.0
++    candidates_timeout_s = 12.0
+ 
+     def __init__(self, http: HttpClient | None = None) -> None:
+         # Plain httpx is enough — AniZone isn't Cloudflare-gated, so we skip the
+@@ -76,11 +83,6 @@ class AnizoneProvider:
+         return sources[0].ref() if sources else None
+ 
+     async def find_sources(self, anime: Anime, audio: Audio) -> list[SourceOption]:
+-        # AniZone is sub-only (soft English subs). Decline dub requests instead
+-        # of serving sub content mislabelled as dub — this lets the fan-out fall
+-        # through to providers that actually have a dub (anikoto).
+-        if audio is Audio.DUB:
+-            return []
+         seen: dict[str, dict] = {}
+         for query in _search_terms(anime):
+             html = await self._get("/anime", {"search": query})
+@@ -91,13 +93,16 @@ class AnizoneProvider:
+         return [
+             SourceOption(
+                 provider=self.name, anime_key=it["id"], title=it["title"],
+-                episode_count=None, audio=audio, confidence=it["_score"],
++                episode_count=it["episodes"], audio=audio, confidence=it["_score"],
+             )
+             for it in _ranked(anime, list(seen.values()))
+         ]
+ 
+     async def episodes(self, ref: ProviderRef, anime_id: AnimeId) -> list[Episode]:
+-        html = await self._get(f"/anime/{ref.anime_key}")
++        try:
++            html = await self._get(f"/anime/{ref.anime_key}/1")
++        except ProviderError:  # a show whose numbering does not start at 1
++            html = await self._get(f"/anime/{ref.anime_key}")
+         episodes: list[Episode] = []
+         for num in parse_episode_numbers(html, ref.anime_key):
+             episodes.append(
+@@ -107,18 +112,40 @@ class AnizoneProvider:
+         episodes.sort(key=lambda e: e.number)
+         return episodes
+ 
++    async def audio_tracks(self, anime_key: str) -> list[dict]:
++        """The audio languages of a show, read from its first episode's playlist."""
++        player = parse_player(await self._get(f"/anime/{anime_key}/1"))
++        url = player.get("src")
++        if not url:
++            return []
++        try:
++            return parse_audio_tracks(await self._http.get_text(url))
++        except (CloudflareChallenge, HttpError) as e:
++            raise ProviderError(f"anizone playlist request failed: {e}") from e
++
+     async def candidates(self, episode: Episode) -> list[StreamCandidate]:
+         ref = episode.provider_ref
+         html = await self._get(f"/anime/{ref.anime_key}/{episode.episode_key}")
+-        url = parse_stream_url(html)
++        player = parse_player(html)
++        url = player.get("src")
+         if not url:
+             return []
++        if ref.audio is Audio.DUB:
++            # Not every show has a dub. mpv would quietly fall back to Japanese,
++            # so decline here and let the fan-out reach a provider that has one.
++            try:
++                master = await self._http.get_text(url)
++            except (CloudflareChallenge, HttpError) as e:
++                raise ProviderError(f"anizone playlist request failed: {e}") from e
++            if not has_english_audio(master):
++                return []
+         return [
+             StreamCandidate(
+                 host="anizone",
+                 url=url,
+                 audio=ref.audio,
+-                subtitles=parse_subtitles(html),
++                subtitles=parse_subtitles(player),
++                audio_lang=_AUDIO_LANGS[ref.audio],
+             )
+         ]
+ 
+@@ -126,34 +153,53 @@ class AnizoneProvider:
+ # --------------------------------------------------------------------------- #
+ # Pure HTML parsing (unit-tested without network)
+ # --------------------------------------------------------------------------- #
+-_CARD_RE = re.compile(
+-    r"getTitle\(this\.anmTitles,\s*'([^']*)'\)[\s\S]{0,600}?wire:key=\"a-([^\"]+)\""
+-)
+-_STREAM_RE = re.compile(r'<media-player\b[^>]*\bsrc="([^"]+\.m3u8[^"]*)"')
+-_TRACK_TAG_RE = re.compile(r"<track\b[^>]*>")
+-
+-
+-def _attr(tag: str, name: str) -> str | None:
+-    """Read an attribute from a tag string — quoted or (as AniZone does for
+-    ``src``) unquoted."""
+-    m = re.search(rf'{name}="([^"]*)"', tag) or re.search(rf"{name}=(\S+)", tag)
+-    return m.group(1).rstrip("/>") if m else None
++_ITEMS_RE = re.compile(r"\bitems:\s*JSON\.parse\('(.*?)'\)", re.S)
++_NO_ITEMS_RE = re.compile(r"\bitems:\s*\[\s*\]")
++_PLAYER_RE = re.compile(r"vidstackPlayer\(JSON\.parse\('(.*?)'\)", re.S)
++_ENGLISH_AUDIO_RE = re.compile(r'^#EXT-X-MEDIA:(?=.*TYPE=AUDIO)(?=.*LANGUAGE="en)', re.M | re.I)
++_AUDIO_LANGS = {Audio.DUB: "en,eng", Audio.SUB: "ja,jpn"}
++
++
++def _embedded_json(pattern: re.Pattern, html: str, what: str):
++    """Read a ``JSON.parse('…')`` blob out of the page.
++
++    A page without the blob raises instead of reading as "no results": this is
++    how the site's last redesign went unnoticed, with every search reporting that
++    AniZone simply did not carry the show.
++    """
++    found = pattern.search(html_lib.unescape(html))
++    if not found:
++        raise ProviderError(f"anizone: {what} not found, the page layout has changed")
++    try:
++        # The blob is a JS string literal holding JSON, so it is decoded twice.
++        return json.loads(json.loads('"' + found.group(1).replace("\\'", "'") + '"'))
++    except ValueError as e:
++        raise ProviderError(f"anizone: {what} is unreadable: {e}") from e
+ 
+ 
+ def parse_search(html: str) -> list[dict]:
+-    """Result cards → {id, title}. Order preserved (best match first on site)."""
+-    out, seen = [], set()
+-    for title, aid in _CARD_RE.findall(html):
+-        if aid in seen:
+-            continue
+-        seen.add(aid)
+-        out.append({"id": aid, "title": title.strip()})
++    """Result cards → {id, title, titles, episodes}. Site order preserved."""
++    if _NO_ITEMS_RE.search(html):  # an empty search is written as a plain ``[]``
++        return []
++    out = []
++    for item in _embedded_json(_ITEMS_RE, html, "search results"):
++        titles = item.get("title_list") or {}
++        titles = list(titles.values()) if isinstance(titles, dict) else list(titles)
++        count = item.get("episode_count")
++        out.append({
++            "id": item["slug"],
++            "title": item["main_title"],
++            "titles": [t for t in titles if isinstance(t, str)],
++            "episodes": count if isinstance(count, int) else None,
++        })
+     return out
+ 
+ 
+ def parse_episode_numbers(html: str, anime_id: str) -> list[float]:
++    # Some of these links sit inside JSON, with their slashes escaped.
++    text = html.replace("\\", "")
+     nums: set[float] = set()
+-    for m in re.finditer(rf'/anime/{re.escape(anime_id)}/(\d+(?:\.\d+)?)', html):
++    for m in re.finditer(rf'/anime/{re.escape(anime_id)}/(\d+(?:\.\d+)?)', text):
+         try:
+             nums.add(float(m.group(1)))
+         except ValueError:
+@@ -161,39 +207,46 @@ def parse_episode_numbers(html: str, anime_id: str) -> list[float]:
+     return sorted(nums)
+ 
+ 
+-def parse_stream_url(html: str) -> str | None:
+-    m = _STREAM_RE.search(html)
+-    return m.group(1) if m else None
+-
+-
+-def parse_subtitles(html: str) -> tuple[Subtitle, ...]:
+-    """Soft-sub tracks. AniZone ships every language (15+); we keep only English
+-    (that's what this client is for) so mpv doesn't fetch a dozen .ass files, and
+-    flag one default. Falls back to the site default / first track if there is no
+-    English track at all."""
+-    all_subs: list[Subtitle] = []
+-    for tag in _TRACK_TAG_RE.findall(html):
+-        if 'kind="subtitles"' not in tag:
+-            continue
+-        src = _attr(tag, "src")
+-        if not src:
+-            continue
+-        all_subs.append(
+-            Subtitle(
+-                url=src.strip("\"'"),
+-                lang=_attr(tag, "srclang") or "und",
+-                label=_attr(tag, "label"),
+-                default=re.search(r"\bdefault\b(?!=)", tag) is not None,
+-            )
++def parse_player(html: str) -> dict:
++    """The episode page's player config: ``src``, ``subtitles`` and so on."""
++    return _embedded_json(_PLAYER_RE, html, "player config")
++
++
++def parse_audio_tracks(master_playlist: str) -> list[dict]:
++    """Each audio language once, as {lang, name}, in playlist order."""
++    out: dict[str, dict] = {}
++    for line in master_playlist.splitlines():
++        if line.startswith("#EXT-X-MEDIA:") and "TYPE=AUDIO" in line:
++            lang = re.search(r'LANGUAGE="([^"]+)"', line)
++            name = re.search(r'NAME="([^"]+)"', line)
++            if lang:
++                out.setdefault(lang.group(1), {"lang": lang.group(1),
++                                               "name": name.group(1) if name else lang.group(1)})
++    return list(out.values())
++
++
++def has_english_audio(master_playlist: str) -> bool:
++    return _ENGLISH_AUDIO_RE.search(master_playlist) is not None
++
++
++def parse_subtitles(player: dict) -> tuple[Subtitle, ...]:
++    """Soft-sub tracks. AniZone ships every language (30+ on some shows); we keep
++    only English (that's what this client is for) so mpv doesn't fetch a dozen
++    files. Falls back to the site default / first track if there is no English
++    track at all."""
++    all_subs = [
++        Subtitle(
++            url=t["file"],
++            lang=t.get("language") or "und",
++            label=t.get("title"),
++            default=bool(t.get("default")),
++            forced=str(t.get("forced")).lower() in ("yes", "true"),
+         )
++        for t in player.get("subtitles") or []
++        if t.get("file")
++    ]
+     english = [s for s in all_subs if s.lang.lower().startswith("en")]
+-    subs = english or (
+-        [s for s in all_subs if s.default] or all_subs[:1]
+-    )
+-    if subs and not any(s.default for s in subs):
+-        first = subs[0]
+-        subs[0] = Subtitle(first.url, first.lang, first.label, default=True)
+-    return tuple(subs)
++    return tuple(english or [s for s in all_subs if s.default] or all_subs[:1])
+ 
+ 
+ def _search_terms(anime: Anime) -> list[str]:
+@@ -209,6 +262,17 @@ def _search_terms(anime: Anime) -> list[str]:
+ _MATCH_THRESHOLD = 0.55
+ 
+ 
++def _different_kind(wanted: int | None, found: int | None) -> bool:
++    """A film or recap is not the series it is named after, or the reverse.
++
++    Asked for a 12-episode show AniZone does not carry, its one-episode recap
++    still resembles the title, and would play as that show's episode 1.
++    """
++    if not wanted or not found:
++        return False
++    return (wanted == 1) != (found == 1)
++
++
+ def _ranked(anime: Anime, items: list[dict]) -> list[dict]:
+     """Fuzzy-matched cards, best title first."""
+     targets = [
+@@ -218,7 +282,10 @@ def _ranked(anime: Anime, items: list[dict]) -> list[dict]:
+     ]
+     scored: list[dict] = []
+     for item in items:
+-        sim = max((SequenceMatcher(None, _norm(item["title"]), t).ratio() for t in targets),
++        if _different_kind(anime.episode_count, item.get("episodes")):
++            continue
++        names = [_norm(n) for n in (item["title"], *item.get("titles", ()))]
++        sim = max((SequenceMatcher(None, n, t).ratio() for n in names for t in targets),
+                   default=0.0)
+         if sim >= _MATCH_THRESHOLD:
+             item = dict(item)
+diff --git a/src/anime_sh/resolvers/generic/hls.py b/src/anime_sh/resolvers/generic/hls.py
+index c0ed5f5..139e3eb 100644
+--- a/src/anime_sh/resolvers/generic/hls.py
++++ b/src/anime_sh/resolvers/generic/hls.py
+@@ -27,5 +27,6 @@ class GenericStreamResolver:
+                 quality=quality_from_str(candidate.quality_hint),
+                 headers=dict(candidate.headers),
+                 subtitles=tuple(candidate.subtitles),
++                audio_lang=candidate.audio_lang,
+             )
+         ]
+diff --git a/src/anime_sh/resolvers/zoko/resolver.py b/src/anime_sh/resolvers/zoko/resolver.py
+index 09a1413..abebdd5 100644
+--- a/src/anime_sh/resolvers/zoko/resolver.py
++++ b/src/anime_sh/resolvers/zoko/resolver.py
+@@ -20,14 +20,17 @@ XOR with a self-evident crib is a different order of thing.
+ 
+ from __future__ import annotations
+ 
++import asyncio
+ import base64
+ import binascii
+ import json
+ import logging
+ import re
++from dataclasses import replace
+ 
+ from ...domain.errors import ResolverError
+ from ...domain.models import (
++    Audio,
+     Quality,
+     SkipRange,
+     SkipTimes,
+@@ -36,6 +39,7 @@ from ...domain.models import (
+     StreamKind,
+     Subtitle,
+ )
++from ...domain.subtitles import is_english, is_signs_only
+ from ...infra.http import HttpClient, HttpError
+ 
+ log = logging.getLogger(__name__)
+@@ -50,6 +54,12 @@ _CRIB = b'{"download_url"'
+ _KNOWN_KEY = b"otaku-embed-v1"
+ _MAX_KEY = len(_CRIB)
+ 
++# Every track on a dubbed episode is labelled plain "English", so the only way to
++# tell a signs track from dialogue is its size. Measured 2026-10-31 on 50 episodes:
++# signs tracks held at most 59 cues, and dialogue at least 210.
++_SIGNS_MAX_CUES = 120
++_SUBTITLE_CHECK_S = 5.0
++
+ 
+ class ZokoResolver:
+     name = "zoko"
+@@ -82,17 +92,43 @@ class ZokoResolver:
+             raise ResolverError("zoko: payload carries no stream URL")
+ 
+         origin = candidate.url.split("/stream/", 1)[0]
++        subtitles = _subtitles(config.get("subtitles"))
++        if candidate.audio is Audio.DUB:
++            subtitles = await self._identify_signs_tracks(subtitles, f"{origin}/")
+         return [
+             Stream(
+                 url=src,
+                 kind=StreamKind.HLS if ".m3u8" in src else StreamKind.MP4,
+                 quality=Quality.UNKNOWN,  # master playlist; mpv picks the variant
+                 headers={"Referer": f"{origin}/"},
+-                subtitles=_subtitles(config.get("subtitles")),
++                subtitles=subtitles,
+                 skip_times=_skips(config.get("skip")),
+             )
+         ]
+ 
++    async def _identify_signs_tracks(
++        self, subtitles: tuple[Subtitle, ...], referer: str
++    ) -> tuple[Subtitle, ...]:
++        """Mark short English tracks as signs-only and drop empty ones. A track
++        that can't be read stays unmarked, which only means it starts hidden."""
++
++        async def check(sub: Subtitle) -> Subtitle | None:
++            if not is_english(sub) or is_signs_only(sub):
++                return sub
++            try:
++                async with asyncio.timeout(_SUBTITLE_CHECK_S):
++                    text = await self._http.get_text(sub.url, headers={"Referer": referer})
++            except (TimeoutError, HttpError) as e:
++                log.debug("zoko: could not read a subtitle track: %s", e)
++                return sub
++            cues = text.count("-->")
++            if not cues:
++                return None
++            return replace(sub, forced=True) if cues <= _SIGNS_MAX_CUES else sub
++
++        checked = await asyncio.gather(*(check(s) for s in subtitles))
++        return tuple(s for s in checked if s is not None)
++
+ 
+ def decode_payload(encoded: str) -> dict:
+     """Turn a ``window.__P`` string into the player's config dict.
+@@ -138,11 +174,15 @@ def _subtitles(tracks) -> tuple[Subtitle, ...]:
+         url = t.get("src") or t.get("file")
+         if not url:
+             continue
++        label = t.get("label")
+         out.append(
+             Subtitle(
+                 url=url,
+-                lang=t.get("lang") or t.get("label") or "und",
+-                label=t.get("label"),
++                # The site sends lang "en" on every track, Arabic included, so
++                # when there is a label it is the one to believe.
++                lang=("en" if "english" in label.lower() else label) if label
++                else t.get("lang") or "und",
++                label=label,
+                 default=bool(t.get("default")),
+             )
+         )
+diff --git a/src/anime_sh/tui/app.py b/src/anime_sh/tui/app.py
+index 632a14c..cc4871a 100644
+--- a/src/anime_sh/tui/app.py
++++ b/src/anime_sh/tui/app.py
+@@ -59,6 +59,9 @@ class AnimeShApp(App):
+         # `anime providers enable|disable` — a thing you had to know existed,
+         # and the setting most worth reaching when nothing will play.
+         Binding("p", "providers", "Providers"),
++        # Sub or dub was a config value only, read once at launch, so the only
++        # way to hear a dub was to quit, run `anime config set`, and come back.
++        Binding("a", "toggle_audio", "Sub/Dub"),
+         # priority so `?` opens help even while the search box has focus.
+         Binding("question_mark", "help", "Help", priority=True),
+         Binding("escape", "back", "Back", show=False),
+@@ -103,6 +106,26 @@ class AnimeShApp(App):
+         # 6/12", "Skipped intro") surface as toasts.
+         self.services.playback.set_on_event(self._on_playback_event)
+ 
++    def action_toggle_audio(self) -> None:
++        """Switch between subbed and dubbed sources, and remember the choice.
++
++        Saved to `playback.audio` so the next launch - and `anime play` - use
++        it too. Screens that list sources or episodes for the old audio reload
++        through an `on_audio_changed` hook."""
++        self.audio = Audio.DUB if self.audio is Audio.SUB else Audio.SUB
++        label = "Dub" if self.audio is Audio.DUB else "Sub"
++        try:
++            from ..config.loader import set_config_value
++
++            set_config_value("playback.audio", self.audio.value.lower())
++            self.notify(f"Audio: {label} (saved)", timeout=3)
++        except Exception as e:  # the switch still applies to this session
++            self.notify(f"Audio: {label} - could not save the setting: {e}",
++                        severity="warning", timeout=5)
++        hook = getattr(self.screen, "on_audio_changed", None)
++        if hook is not None:
++            hook()
++
+     def _on_playback_event(self, msg: str) -> None:
+         self.notify(msg, timeout=3)
+         # These events also mark episode boundaries — an episode completing, the
+diff --git a/src/anime_sh/tui/screens/detail.py b/src/anime_sh/tui/screens/detail.py
+index 913384e..4fe59b6 100644
+--- a/src/anime_sh/tui/screens/detail.py
++++ b/src/anime_sh/tui/screens/detail.py
+@@ -427,8 +427,10 @@ class DetailScreen(Screen):
+ 
+     async def _available_episodes(self) -> list[float] | None:
+         try:
++            # The audio matters: a dub often has fewer episodes than the sub.
+             return await self.app.services.playback.available_episodes(
+-                self.anime, source=self.source
++                self.anime, source=self.source,
++                audio=getattr(self.app, "audio", Audio.SUB),
+             )
+         except Exception:
+             return None
+@@ -456,6 +458,15 @@ class DetailScreen(Screen):
+         }
+         self._refresh_progress()
+ 
++    def on_audio_changed(self) -> None:
++        """Sub/dub switched. A source picked from the list belongs to the old
++        audio, so fall back to searching every provider in the new one, and
++        re-check which episodes exist (a dub often has fewer)."""
++        audio = getattr(self.app, "audio", Audio.SUB)
++        if self.source is not None and self.source.audio != audio:
++            self.source = None
++        self._populate_episodes()
++
+     def refresh_marks(self) -> None:
+         """Re-read watch progress and repaint. Driven by playback events so an
+         episode finishing mid auto-next updates its ✓ live, not only when the
+diff --git a/src/anime_sh/tui/screens/help.py b/src/anime_sh/tui/screens/help.py
+index a3bcfbf..87e94bb 100644
+--- a/src/anime_sh/tui/screens/help.py
++++ b/src/anime_sh/tui/screens/help.py
+@@ -39,6 +39,8 @@ _HELP = """[b]anime-sh[/b]
+   [cyan]l[/cyan]              my AniList list
+   [cyan]t[/cyan]              theme, previewed live — Esc keeps the old one
+   [cyan]p[/cyan]              providers, the sources that get searched
++  [cyan]a[/cyan]              switch sub / dub (saved for next time)
++  [cyan]x[/cyan]              remove a Continue watching show from history (x twice)
+   [cyan]?[/cyan]  [cyan]q[/cyan]           this help, and quit
+   [cyan]Ctrl+P[/cyan]         command palette
+ 
+diff --git a/src/anime_sh/tui/screens/home.py b/src/anime_sh/tui/screens/home.py
+index e31d23b..9b397dd 100644
+--- a/src/anime_sh/tui/screens/home.py
++++ b/src/anime_sh/tui/screens/home.py
+@@ -28,6 +28,7 @@ from __future__ import annotations
+ import asyncio
+ import contextlib
+ from datetime import date, datetime, timezone
++from time import monotonic
+ 
+ from textual import work
+ from textual.app import ComposeResult
+@@ -137,8 +138,14 @@ class HomeScreen(Screen):
+         Binding("2", "jump('#favorites')", "Favourites", show=False),
+         Binding("3", "jump('#seasonal')", "This season", show=False),
+         Binding("4", "jump('#trending')", "Trending", show=False),
++        # Removing a show from your history: a second `x` within a few seconds
++        # confirms, so one stray key never deletes anything.
++        Binding("x", "remove_from_history", "Remove from history", show=False),
+     ]
+ 
++    #: Seconds within which a second `x` confirms a removal.
++    _REMOVE_CONFIRM_S = 5.0
++
+     #: A poster's width in the hero, by band. The hero's art is the one image on
+     #: the screen meant to be *looked* at rather than recognised, so it gets as
+     #: many cells as the band can spare — and `render_cover` turns that width
+@@ -201,6 +208,7 @@ class HomeScreen(Screen):
+         self._apply_density()
+         self._debounce = None
+         self._continue_ids: set[int] = set()
++        self._pending_removal: tuple[int | None, float] = (None, 0.0)
+         #: Cover bytes by AniList id, so moving the cursor back along a shelf
+         #: never re-reads the disk and never re-fetches. The disk cache in
+         #: `coverart` is what makes the *first* paint cheap; this is what makes
+@@ -354,6 +362,38 @@ class HomeScreen(Screen):
+             return None
+         return cards[min(shelf.index, len(cards) - 1)]
+ 
++    def _on_continue_shelf(self) -> bool:
++        shelf = self._focused_shelf()
++        return shelf is not None and f"#{shelf.id}" == SECTIONS[0].list_id
++
++    def action_remove_from_history(self) -> None:
++        card = self._current_card()
++        if card is None or not self._on_continue_shelf():
++            self.notify("Highlight a show in Continue watching to remove it from your history.",
++                        timeout=4)
++            return
++        anime = card.anime
++        pending, when = self._pending_removal
++        if pending != anime.id.anilist or monotonic() - when > self._REMOVE_CONFIRM_S:
++            self._pending_removal = (anime.id.anilist, monotonic())
++            self.notify(f"Press x again to remove {anime.title.preferred} from your watch history.",
++                        timeout=self._REMOVE_CONFIRM_S)
++            return
++        self._pending_removal = (None, 0.0)
++        self._remove_from_history(anime)
++
++    @work(exclusive=True, group="forget")
++    async def _remove_from_history(self, anime) -> None:
++        try:
++            progress, history = await self.app.services.library.forget(anime.id)
++        except Exception as e:
++            self.notify(f"Couldn't remove {anime.title.preferred}: {e}", severity="error")
++            return
++        self._progress.pop(anime.id.anilist, None)
++        self.notify(f"Removed {anime.title.preferred} from your watch history "
++                    f"({progress} progress, {history} history entries).", timeout=4)
++        self._load_continue()
++
+     def on_shelf_moved(self, event: Shelf.Moved) -> None:
+         """The cursor landed on a card: the hero becomes that show."""
+         self._paint_hero(event.card)
+@@ -630,6 +670,10 @@ class HomeScreen(Screen):
+             contextual.append(
+                 ("↵", "resume" if card.resume_episode is not None else "open")
+             )
++            if self._on_continue_shelf():
++                contextual.append(("x", "remove"))
++        audio = getattr(self.app, "audio", None)
++        contextual.append(("a", "dub" if getattr(audio, "value", "SUB") == "DUB" else "sub"))
+         if self._searching():
+             # The way out, on the one row guaranteed to be visible. Searching
+             # hides every browse shelf, so without this the screen offers no
+diff --git a/src/anime_sh/tui/screens/sources.py b/src/anime_sh/tui/screens/sources.py
+index 96e99b8..dff1fdf 100644
+--- a/src/anime_sh/tui/screens/sources.py
++++ b/src/anime_sh/tui/screens/sources.py
+@@ -86,6 +86,14 @@ class SourcesScreen(Screen):
+         lv.index = 0
+         lv.focus()
+ 
++    def on_audio_changed(self) -> None:
++        """Sub/dub switched: these entries were listed for the other audio."""
++        lv = self.query_one("#sources", ListView)
++        lv.clear()
++        lv.display = False
++        self.query_one("#sources-loading").display = True
++        self._load_sources()
++
+     def on_list_view_selected(self, event: ListView.Selected) -> None:
+         item = event.item
+         if isinstance(item, SourceItem):
+diff --git a/tests/tui/test_sub_dub_and_forget.py b/tests/tui/test_sub_dub_and_forget.py
+new file mode 100644
+index 0000000..07e1794
+--- /dev/null
++++ b/tests/tui/test_sub_dub_and_forget.py
+@@ -0,0 +1,117 @@
++"""`a` switches sub/dub from inside the TUI (and saves it); `x` x2 removes a
++Continue Watching show from your watch history."""
++
++from __future__ import annotations
++
++import tomllib
++
++from anime_sh.domain.models import Anime, AnimeId, Audio, SourceOption, Title
++from anime_sh.tui import AnimeShApp, TuiServices
++from anime_sh.tui.screens.detail import DetailScreen
++
++from .test_app import FakeLibrary, FakeMetadata, FakePlayback, FakeSearch, _noop
++
++SHOW = Anime(id=AnimeId(anilist=1), title=Title(romaji="Frieren"), episode_count=12)
++
++
++class _Playback(FakePlayback):
++    def __init__(self):
++        super().__init__()
++        self.available_audio: list[Audio | None] = []
++        self.available_source: list = []
++
++    async def available_episodes(self, anime, *, audio=None, source=None):
++        self.available_audio.append(audio)
++        self.available_source.append(source)
++        return [1.0, 2.0]
++
++
++class _Library(FakeLibrary):
++    def __init__(self):
++        super().__init__()
++        self.forgotten: list[int] = []
++
++    async def forget(self, anime_id):
++        self.forgotten.append(anime_id.anilist)
++        self.continue_items = []
++        return (3, 2)
++
++
++def _app(audio=Audio.SUB):
++    playback, library = _Playback(), _Library()
++    services = TuiServices(search=FakeSearch(), metadata=FakeMetadata(), library=library,
++                           playback=playback, aclose=_noop, tracker=None)
++    return AnimeShApp(services, theme="tokyo-night", audio=audio), playback, library
++
++
++def _saved_audio(home) -> str | None:
++    path = home / "config" / "config.toml"
++    if not path.exists():
++        return None
++    return tomllib.loads(path.read_text(encoding="utf-8")).get("playback", {}).get("audio")
++
++
++async def test_a_switches_audio_and_saves_it(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path))
++    app, _, _ = _app()
++    async with app.run_test() as pilot:
++        await pilot.pause()
++        await pilot.press("a")
++        await pilot.pause()
++        assert app.audio is Audio.DUB
++        assert _saved_audio(tmp_path) == "dub"
++        await pilot.press("a")
++        await pilot.pause()
++        assert app.audio is Audio.SUB
++        assert _saved_audio(tmp_path) == "sub"
++
++
++async def test_switching_on_a_show_reloads_its_episodes_for_the_new_audio(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path))
++    app, playback, _ = _app()
++    picked = SourceOption(provider="p", anime_key="k", title="Frieren", episode_count=12,
++                          audio=Audio.SUB)
++    async with app.run_test() as pilot:
++        await pilot.pause()
++        screen = DetailScreen(SHOW, source=picked)
++        await app.push_screen(screen)
++        await app.workers.wait_for_complete()
++        await pilot.pause()
++        await pilot.press("a")
++        await app.workers.wait_for_complete()
++        await pilot.pause()
++    assert playback.available_audio[0] is Audio.SUB
++    assert playback.available_audio[-1] is Audio.DUB
++    # The sub entry picked earlier is not used to look for dub episodes.
++    assert playback.available_source[-1] is None
++    assert screen.source is None
++
++
++async def test_x_twice_removes_a_continue_watching_show(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path))
++    app, _, library = _app()
++    async with app.run_test() as pilot:
++        await app.workers.wait_for_complete()
++        await pilot.pause()
++        await pilot.press("1")            # Continue watching
++        await pilot.pause()
++        await pilot.press("x")
++        await pilot.pause()
++        assert library.forgotten == [], "one press only asks for confirmation"
++        await pilot.press("x")
++        await app.workers.wait_for_complete()
++        await pilot.pause()
++    assert library.forgotten == [1]
++
++
++async def test_x_elsewhere_removes_nothing(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path))
++    app, _, library = _app()
++    async with app.run_test() as pilot:
++        await app.workers.wait_for_complete()
++        await pilot.pause()
++        await pilot.press("4")            # Trending, not history
++        await pilot.pause()
++        await pilot.press("x", "x")
++        await app.workers.wait_for_complete()
++    assert library.forgotten == []
+diff --git a/tests/unit/fakes.py b/tests/unit/fakes.py
+index d7c7d2a..7893e98 100644
+--- a/tests/unit/fakes.py
++++ b/tests/unit/fakes.py
+@@ -161,6 +161,9 @@ class FakeLibrary:
+         self.saved = [p for p in self.saved if p.anime_id.anilist != anime_id.anilist]
+         return before - len(self.saved)
+ 
++    async def delete_history(self, anime_id: AnimeId) -> int:
++        return 0
++
+     async def all_progress(self, anime_id: AnimeId) -> list[WatchProgress]:
+         return [p for p in ([self._progress] if self._progress else []) + self.saved]
+ 
+diff --git a/tests/unit/test_anizone.py b/tests/unit/test_anizone.py
+index 01a8453..51339b8 100644
+--- a/tests/unit/test_anizone.py
++++ b/tests/unit/test_anizone.py
+@@ -1,63 +1,119 @@
+-"""AniZone provider: HTML parsing (search / episodes / stream / subtitles) and
++"""AniZone provider: page parsing (search / episodes / stream / subtitles) and
+ the candidate pipeline — offline via an injected fake HTTP client. Fixtures
+-mirror the real anizone.to markup (Livewire cards, unquoted <track src>)."""
++mirror the real anizone.to markup as of 2026-11-01: JSON.parse blobs, written the
++way the page writes them (HTML attribute holding a JS string holding JSON)."""
+ 
+ from __future__ import annotations
+ 
++import html
++import json
++
++import pytest
++
++from anime_sh.domain.errors import ProviderError
+ from anime_sh.domain.models import Anime, AnimeId, Audio, ProviderRef, Title
+ from anime_sh.providers.anizone.provider import (
+     AnizoneProvider,
++    has_english_audio,
+     parse_episode_numbers,
++    parse_player,
+     parse_search,
+-    parse_stream_url,
+     parse_subtitles,
+ )
+ 
+-SEARCH_HTML = """
+-<div meTitle() { return window.getTitle(this.anmTitles, 'Sousou no Frieren'); } }"
+-     wire:key="a-mdkytdqp" class="card"><a href="https://anizone.to/anime/mdkytdqp"></a></div>
+-<div meTitle() { return window.getTitle(this.anmTitles, 'Bocchi the Rock!'); } }"
+-     wire:key="a-y25twzsk" class="card"><a href="https://anizone.to/anime/y25twzsk"></a></div>
++
++def _blob(value) -> str:
++    """Encode ``value`` the way Laravel's @js does, ready for an x-data attribute."""
++    text = json.dumps(value).replace("/", "\\/")
++    literal = text.replace("\\", "\\\\").replace('"', "\\u0022").replace("'", "\\u0027")
++    return html.escape(f"JSON.parse('{literal}')", quote=True)
++
++
++SEARCH_HTML = f"""
++<div x-data="{{ items: {_blob([
++    {"slug": "mdkytdqp", "url": "http://anizone.to/anime/mdkytdqp", "main_title": "Sousou no Frieren",
++     "title_list": {"1": "Frieren: Beyond Journey's End", "8": "葬送のフリーレン"}, "episode_count": 28},
++    {"slug": "y25twzsk", "main_title": "Bocchi the Rock!", "title_list": {}, "episode_count": 12},
++])}, nextCursor: null, hasMore: false,
++   getTitle(anime) {{ return window.getTitle(anime.title_list, anime.main_title); }} }}"></div>
+ """
+ 
+-SHOW_HTML = """
+-<a href="https://anizone.to/anime/mdkytdqp/1">Ep 1</a>
+-<a href="https://anizone.to/anime/mdkytdqp/2">Ep 2</a>
+-<a href="https://anizone.to/anime/mdkytdqp/3">Ep 3</a>
+-<a href="https://anizone.to/anime/OTHER/9">unrelated</a>
++EPISODE_LINKS = "".join(
++    f'<a href="https:\\/\\/anizone.to\\/anime\\/mdkytdqp\\/{n}">Ep {n}</a>' for n in (1, 2, 3)
++) + '<a href="https://anizone.to/anime/OTHER/9">unrelated</a>'
++
++PLAYER = {
++    "src": "https://seiryuu.vid-cdn.xyz/abc/master.m3u8",
++    "subtitles": [
++        {"title": "Arabic", "format": "ass", "language": "ar", "default": False, "forced": "no",
++         "file": "https://seiryuu.vid-cdn.xyz/abc/subtitles/0_ar.ass"},
++        {"title": "Signs & Songs", "format": "ass", "language": "en", "default": False, "forced": "yes",
++         "file": "https://seiryuu.vid-cdn.xyz/abc/subtitles/1_en.ass"},
++        {"title": "Full Subtitles [OZR]", "format": "ass", "language": "en", "default": True, "forced": "no",
++         "file": "https://seiryuu.vid-cdn.xyz/abc/subtitles/2_en.ass"},
++    ],
++}
++
++EPISODE_HTML = f"""
++<div x-data="vidstackPlayer({_blob(PLAYER)})"></div>
++{EPISODE_LINKS}
+ """
+ 
+-EPISODE_HTML = """
+-<media-player wire:ignore src="https://seiryuu.vid-cdn.xyz/abc/master.m3u8" keep-alive>
+-  <track src=https://seiryuu.vid-cdn.xyz/abc/subtitles/0_ar.ass data-type="ass" kind="subtitles" label="Arabic" srclang="ar" />
+-  <track src=https://seiryuu.vid-cdn.xyz/abc/subtitles/3_en.ass data-type="ass" kind="subtitles" label="English (US)" srclang="en" default />
+-  <track src=https://seiryuu.vid-cdn.xyz/abc/subtitles/4_en.ass data-type="ass" kind="subtitles" label="English (CC)" srclang="en" />
+-</media-player>
++MASTER_WITH_DUB = """#EXTM3U
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",LANGUAGE="ja",NAME="Japanese",DEFAULT=YES,URI="a0.m3u8"
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",LANGUAGE="en",NAME="English (US)",URI="a1.m3u8"
++#EXT-X-STREAM-INF:BANDWIDTH=3476000,RESOLUTION=1920x1080,AUDIO="a"
++v.m3u8
++"""
++MASTER_JAPANESE_ONLY = """#EXTM3U
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",LANGUAGE="ja",NAME="Japanese",DEFAULT=YES,URI="a0.m3u8"
++#EXT-X-STREAM-INF:BANDWIDTH=3476000,RESOLUTION=1920x1080,AUDIO="a"
++v.m3u8
+ """
+ 
+ 
+-def test_parse_search_pairs_title_and_id():
++def test_parse_search_reads_the_results_blob():
+     items = parse_search(SEARCH_HTML)
+-    assert [(i["id"], i["title"]) for i in items] == [
+-        ("mdkytdqp", "Sousou no Frieren"),
+-        ("y25twzsk", "Bocchi the Rock!"),
++    assert [(i["id"], i["title"], i["episodes"]) for i in items] == [
++        ("mdkytdqp", "Sousou no Frieren", 28),
++        ("y25twzsk", "Bocchi the Rock!", 12),
+     ]
++    assert "Frieren: Beyond Journey's End" in items[0]["titles"]
++
+ 
++def test_parse_search_with_no_results_is_an_empty_list():
++    # The site writes an empty search as a plain array, not a JSON.parse blob.
++    assert parse_search('<div x-data="{ items: [], nextCursor: null }"></div>') == []
+ 
+-def test_parse_episode_numbers_scoped_to_show():
+-    assert parse_episode_numbers(SHOW_HTML, "mdkytdqp") == [1.0, 2.0, 3.0]  # not OTHER/9
+ 
++def test_a_changed_page_layout_is_an_error_not_an_empty_result():
++    """The last redesign read as "AniZone does not carry this show" for everything."""
++    with pytest.raises(ProviderError, match="layout has changed"):
++        parse_search("<html>a redesigned page</html>")
++    with pytest.raises(ProviderError, match="layout has changed"):
++        parse_player("<html>a redesigned page</html>")
+ 
+-def test_parse_stream_url():
+-    assert parse_stream_url(EPISODE_HTML) == "https://seiryuu.vid-cdn.xyz/abc/master.m3u8"
+-    assert parse_stream_url("<p>no player</p>") is None
++
++def test_parse_episode_numbers_reads_escaped_links_and_stays_in_the_show():
++    assert parse_episode_numbers(EPISODE_LINKS, "mdkytdqp") == [1.0, 2.0, 3.0]  # not OTHER/9
++
++
++def test_parse_player_finds_the_stream():
++    assert parse_player(EPISODE_HTML)["src"] == PLAYER["src"]
++
++
++def test_parse_subtitles_keeps_english_and_reads_the_forced_flag():
++    subs = parse_subtitles(parse_player(EPISODE_HTML))
++    assert [(s.label, s.forced, s.default) for s in subs] == [
++        ("Signs & Songs", True, False),
++        ("Full Subtitles [OZR]", False, True),
++    ]
++    assert subs[0].url.endswith("1_en.ass")
+ 
+ 
+-def test_parse_subtitles_keeps_english_and_flags_default():
+-    subs = parse_subtitles(EPISODE_HTML)
+-    assert [s.lang for s in subs] == ["en", "en"]  # Arabic dropped
+-    assert subs[0].label == "English (US)" and subs[0].default is True
+-    assert subs[0].url.endswith("3_en.ass")
++def test_has_english_audio():
++    assert has_english_audio(MASTER_WITH_DUB)
++    assert not has_english_audio(MASTER_JAPANESE_ONLY)
+ 
+ 
+ # -- provider over a fake HTTP ---------------------------------------------- #
+@@ -80,30 +136,60 @@ def _anime():
+                              english="Frieren: Beyond Journey's End"))
+ 
+ 
+-async def test_dub_request_is_declined():
+-    # AniZone is sub-only; a dub request must yield nothing so the fan-out can
+-    # fall through to a dub-capable provider instead of getting sub content.
+-    http = _FakeHttp({"search": SEARCH_HTML})
+-    prov = AnizoneProvider(http=http)
+-    assert await prov.find_sources(_anime(), Audio.DUB) == []
+-    assert await prov.match(_anime(), Audio.DUB) is None
++async def test_alternate_titles_count_towards_the_match():
++    prov = AnizoneProvider(http=_FakeHttp({"search": SEARCH_HTML}))
++    anime = Anime(id=AnimeId(anilist=1), title=Title(romaji="Zzz Qqq", english="Frieren: Beyond Journey's End"))
++    sources = await prov.find_sources(anime, Audio.SUB)
++    assert sources[0].anime_key == "mdkytdqp" and sources[0].confidence == 1.0
++    assert sources[0].episode_count == 28
+ 
+ 
+-async def test_provider_pipeline_end_to_end():
+-    http = _FakeHttp({
++async def test_a_one_episode_recap_is_not_the_series_it_is_named_after():
++    search = f"""<div x-data="{{ items: {_blob([
++        {"slug": "recap", "main_title": "Sousou no Frieren Recap", "title_list": {}, "episode_count": 1},
++    ])} }}"></div>"""
++    prov = AnizoneProvider(http=_FakeHttp({"search": search}))
++    series = Anime(id=AnimeId(anilist=1), title=Title(romaji="Sousou no Frieren"), episode_count=28)
++    assert await prov.find_sources(series, Audio.SUB) == []
++    film = Anime(id=AnimeId(anilist=2), title=Title(romaji="Sousou no Frieren Recap"), episode_count=1)
++    assert (await prov.find_sources(film, Audio.SUB))[0].anime_key == "recap"
++
++
++def _pages(master=MASTER_WITH_DUB):
++    return {
+         "search": SEARCH_HTML,
+         "/anime/mdkytdqp/1": EPISODE_HTML,
+-        "/anime/mdkytdqp": SHOW_HTML,
+-    })
+-    prov = AnizoneProvider(http=http)
++        "master.m3u8": master,
++    }
++
++
++async def test_provider_pipeline_end_to_end():
++    prov = AnizoneProvider(http=_FakeHttp(_pages()))
+     sources = await prov.find_sources(_anime(), Audio.SUB)
+     assert sources[0].anime_key == "mdkytdqp" and sources[0].confidence == 1.0
+ 
+     eps = await prov.episodes(sources[0].ref(), AnimeId(anilist=1))
+     assert [e.number for e in eps] == [1.0, 2.0, 3.0]
+ 
+-    cands = await prov.candidates(eps[0])
+-    assert len(cands) == 1
+-    c = cands[0]
++    (c,) = await prov.candidates(eps[0])
+     assert c.host == "anizone" and c.url.endswith("master.m3u8")
+-    assert len(c.subtitles) == 2 and c.subtitles[0].default
++    assert c.audio_lang == "ja,jpn"
++    assert len(c.subtitles) == 2
++
++
++async def test_dub_selects_the_english_audio_track_of_the_same_stream():
++    prov = AnizoneProvider(http=_FakeHttp(_pages()))
++    sources = await prov.find_sources(_anime(), Audio.DUB)
++    eps = await prov.episodes(sources[0].ref(), AnimeId(anilist=1))
++    (c,) = await prov.candidates(eps[0])
++    assert c.audio is Audio.DUB and c.audio_lang == "en,eng"
++    assert c.url == PLAYER["src"]
++
++
++async def test_dub_is_declined_when_the_playlist_has_no_english_audio():
++    """mpv would otherwise play Japanese under a dub label, and the fan-out would
++    never reach a provider that really has the dub."""
++    prov = AnizoneProvider(http=_FakeHttp(_pages(master=MASTER_JAPANESE_ONLY)))
++    sources = await prov.find_sources(_anime(), Audio.DUB)
++    eps = await prov.episodes(sources[0].ref(), AnimeId(anilist=1))
++    assert await prov.candidates(eps[0]) == []
+diff --git a/tests/unit/test_autonext_unknown_total.py b/tests/unit/test_autonext_unknown_total.py
+index 250e05e..06db70c 100644
+--- a/tests/unit/test_autonext_unknown_total.py
++++ b/tests/unit/test_autonext_unknown_total.py
+@@ -7,7 +7,7 @@ populated for those, so what has aired *is* known; it is only the planned total
+ that isn't.
+ """
+ 
+-from datetime import datetime, timezone
++from datetime import datetime, timedelta, timezone
+ 
+ from anime_sh.app.playback import PlaybackService
+ from anime_sh.domain.models import Anime, AnimeId, Status, Title
+@@ -23,7 +23,7 @@ def _show(*, planned: int | None, next_ep: int | None,
+         status=status,
+         episode_count=planned,
+         next_airing_episode=next_ep,
+-        next_airing_at=datetime(2026, 10, 5, tzinfo=timezone.utc) if next_ep else None,
++        next_airing_at=datetime.now(timezone.utc) + timedelta(days=2) if next_ep else None,
+     )
+ 
+ 
+diff --git a/tests/unit/test_fallback_reliability.py b/tests/unit/test_fallback_reliability.py
+new file mode 100644
+index 0000000..8d6119a
+--- /dev/null
++++ b/tests/unit/test_fallback_reliability.py
+@@ -0,0 +1,373 @@
++"""Playback must survive a flaky network and say honestly why it failed.
++
++Three behaviours, all in the walk over the sources:
++
++* a provider that has played a show before is remembered, tried first, and kept
++  even when this play's search for it timed out -- so a slow connection cannot
++  drop the one provider that works;
++* a walk that failed only *transiently* is repeated once, a permanent failure
++  (an encrypted host) is not, and the same embed offered by two providers is
++  resolved once;
++* when nothing plays, the message says what actually happened (no dub, versus a
++  flaky connection) and never leaks a signed stream URL.
++"""
++
++from __future__ import annotations
++
++from typing import AsyncIterator
++
++import pytest
++
++import anime_sh.app.playback as playback_mod
++from anime_sh.app.playback import PlaybackService
++from anime_sh.app.providers import ProviderManager
++from anime_sh.domain.errors import (
++    NoStreamsFound,
++    PlayerError,
++    PlayerUnavailable,
++    ProviderError,
++    ResolverError,
++)
++from anime_sh.domain.models import (
++    Audio,
++    ProviderRef,
++    SourceOption,
++    Stream,
++    StreamCandidate,
++    StreamKind,
++)
++
++from .fakes import FakeLibrary, FakeProvider, FakeResolver, make_anime
++
++ANIME = make_anime()
++
++
++@pytest.fixture(autouse=True)
++def _fast(monkeypatch):
++    monkeypatch.setattr(playback_mod, "_TRANSIENT_RETRY_DELAY_S", 0)
++    monkeypatch.setattr(playback_mod, "_CONFIRM_TIMEOUT_S", 0.2)
++
++
++# -- fakes -------------------------------------------------------------------- #
++class _Ev:
++    def __init__(self, position_s, duration_s=1400, eof=False, reason=None):
++        self.position_s = position_s
++        self.duration_s = duration_s
++        self.paused = False
++        self.eof = eof
++        self.reason = reason
++
++
++class _WorkingHandle:
++    async def events(self) -> AsyncIterator[_Ev]:
++        yield _Ev(5)
++        yield _Ev(1390, eof=True, reason="eof")
++
++    async def seek(self, s): ...
++
++    async def stop(self): ...
++
++
++class _Player:
++    """Plays every stream it is given, or raises ``error`` instead. Records
++    what it was handed."""
++
++    name = "scripted"
++
++    def __init__(self, error: Exception | None = None):
++        self._error = error
++        self.streams: list[Stream] = []
++
++    def available(self):
++        return True
++
++    async def play(self, stream, *, title, start_s=0, context=None):
++        self.streams.append(stream)
++        if self._error is not None:
++            raise self._error
++        return _WorkingHandle()
++
++
++class _MapLibrary(FakeLibrary):
++    """A library that remembers which provider entries have played a show."""
++
++    def __init__(self, known: list[ProviderRef] | None = None):
++        super().__init__()
++        self.known = list(known or [])
++        self.remembered: list[tuple] = []
++
++    async def verified_mappings(self, anime_id, audio=None):
++        return [r for r in self.known if audio is None or r.audio == audio]
++
++    async def remember_mapping(self, anime_id, ref):
++        self.remembered.append((anime_id, ref))
++
++
++class _CountingResolver:
++    """Handles every host; ``script`` is consumed one entry per call and may be
++    an exception to raise or a list of streams to return."""
++
++    api_version = 1
++    name = "counting"
++
++    def __init__(self, script):
++        self._script = list(script)
++        self.urls: list[str] = []
++
++    def handles(self, candidate):
++        return True
++
++    async def resolve(self, candidate):
++        self.urls.append(candidate.url)
++        step = self._script.pop(0) if len(self._script) > 1 else self._script[0]
++        if isinstance(step, Exception):
++            raise step
++        return step
++
++
++def _stream(tag: str = "x") -> list[Stream]:
++    return [Stream(url=f"https://cdn/{tag}/video.m3u8", kind=StreamKind.HLS)]
++
++
++def _raise_from_os() -> ResolverError:
++    try:
++        try:
++            raise OSError("connection reset")
++        except OSError as e:
++            raise ResolverError("fetch failed") from e
++    except ResolverError as err:
++        return err
++
++
++def _provider(name, host=None, priority=0, **kw):
++    return FakeProvider(name, priority=priority,
++                        candidate_hosts=[host or f"{name}host"], **kw)
++
++
++def _service(providers, resolvers, *, player=None, library=None, events=None):
++    return PlaybackService(
++        providers=ProviderManager(providers, match_timeout_s=0.3, candidates_timeout_s=1),
++        resolvers=resolvers,
++        player=player or _Player(),
++        library=library or FakeLibrary(),
++        auto_next=False,
++        on_event=events.append if events is not None else None,
++    )
++
++
++def _hosts(player: _Player) -> list[str]:
++    return [s.url.split("/")[3] for s in player.streams]
++
++
++# -- remembered mappings ------------------------------------------------------ #
++async def test_remembered_mapping_survives_a_failed_search():
++    hi = _provider("hi", raise_on="match")
++    lib = _MapLibrary([ProviderRef("hi", "hi-key", Audio.SUB)])
++    player = _Player()
++    svc = _service([hi], [FakeResolver("r", host="hihost")], player=player, library=lib)
++    await svc.play_and_track(ANIME, 1.0)
++    assert _hosts(player) == ["hihost"]
++
++
++async def test_remembered_mapping_survives_a_search_timeout():
++    class _Slow(FakeProvider):
++        async def match(self, anime, audio):
++            import asyncio
++            await asyncio.sleep(5)
++
++    hi = _Slow("hi", candidate_hosts=["hihost"])
++    lib = _MapLibrary([ProviderRef("hi", "hi-key", Audio.SUB)])
++    player = _Player()
++    svc = _service([hi], [FakeResolver("r", host="hihost")], player=player, library=lib)
++    await svc.play_and_track(ANIME, 1.0)
++    assert _hosts(player) == ["hihost"]
++
++
++async def test_remembered_provider_is_tried_before_a_higher_priority_match():
++    hi = _provider("hi", priority=1)
++    fresh = _provider("fresh", priority=10)
++    lib = _MapLibrary([ProviderRef("hi", "hi-key", Audio.SUB)])
++    player = _Player()
++    svc = _service(
++        [hi, fresh],
++        [FakeResolver("r1", host="hihost"), FakeResolver("r2", host="freshhost")],
++        player=player, library=lib,
++    )
++    await svc.play_and_track(ANIME, 1.0)
++    assert _hosts(player) == ["hihost"]
++    assert "candidates" not in fresh.calls  # never reached: hi played
++
++
++async def test_remembered_mapping_for_the_other_audio_is_ignored():
++    hi = _provider("hi", priority=1)
++    fresh = _provider("fresh", priority=10)
++    lib = _MapLibrary([ProviderRef("hi", "hi-key", Audio.DUB)])
++    player = _Player()
++    svc = _service(
++        [hi, fresh],
++        [FakeResolver("r1", host="hihost"), FakeResolver("r2", host="freshhost")],
++        player=player, library=lib,
++    )
++    await svc.play_and_track(ANIME, 1.0, audio=Audio.SUB)
++    assert _hosts(player) == ["freshhost"]
++
++
++# -- remembering what played -------------------------------------------------- #
++async def test_the_entry_that_played_is_remembered_exactly_once():
++    p = _provider("p")
++    lib = _MapLibrary()
++    svc = _service([p], [FakeResolver("r", host="phost")], library=lib)
++    await svc.play_and_track(ANIME, 1.0)
++    assert lib.remembered == [(ANIME.id, ProviderRef("p", "p-key", Audio.SUB))]
++
++
++async def test_nothing_is_remembered_when_nothing_played():
++    p = _provider("p")
++    lib = _MapLibrary()
++    svc = _service([p], [FakeResolver("r", host="phost")],
++                   player=_Player(error=PlayerError("mpv exited")), library=lib)
++    with pytest.raises(NoStreamsFound):
++        await svc.play_and_track(ANIME, 1.0)
++    assert lib.remembered == []
++
++
++# -- one resolve per URL ------------------------------------------------------ #
++async def test_an_embed_offered_by_two_providers_is_resolved_once():
++    class _SameEmbed(FakeProvider):
++        async def candidates(self, episode):
++            self.calls.append("candidates")
++            return [StreamCandidate(host="shared", url="https://shared/embed/abc")]
++
++    a, b = _SameEmbed("a", priority=2), _SameEmbed("b", priority=1)
++    resolver = _CountingResolver([ResolverError("encrypted")])
++    svc = _service([a, b], [resolver])
++    with pytest.raises(NoStreamsFound):
++        await svc.play_and_track(ANIME, 1.0)
++    assert resolver.urls == ["https://shared/embed/abc"]
++    assert "candidates" in b.calls  # b was walked; its duplicate was just skipped
++
++
++async def test_a_host_that_resolves_to_its_own_url_still_plays():
++    """A direct playlist (anizone's m3u8, the generic HLS resolver) resolves to
++    the candidate's own URL. Deduplicating streams against candidates threw every
++    such stream away as "already tried" -- it must be its own set."""
++
++    class _Passthrough(_CountingResolver):
++        async def resolve(self, candidate):
++            self.urls.append(candidate.url)
++            return [Stream(url=candidate.url, kind=StreamKind.HLS)]
++
++    player = _Player()
++    svc = _service([_provider("direct")], [_Passthrough([])], player=player)
++    await svc.play_and_track(ANIME, 1.0)
++    assert len(player.streams) == 1
++
++
++async def test_a_search_slower_than_the_budget_succeeds_on_the_patient_retry():
++    """A slow connection: the search needs a bit more than the match budget.
++    The first walk drops the provider; the retry gives searches longer."""
++    import asyncio
++
++    class _Slow(FakeProvider):
++        async def match(self, anime, audio):
++            await asyncio.sleep(0.45)          # budget 0.3 s; retry budget 0.6 s
++            return await super().match(anime, audio)
++
++    player = _Player()
++    svc = _service([_Slow("slow", candidate_hosts=["slowhost"])],
++                   [_CountingResolver([_stream("ok")])], player=player)
++    await svc.play_and_track(ANIME, 1.0)
++    assert len(player.streams) == 1
++
++
++# -- transient vs permanent --------------------------------------------------- #
++async def test_a_transient_timeout_is_retried_and_announced():
++    resolver = _CountingResolver([TimeoutError(), _stream("ok")])
++    events: list[str] = []
++    player = _Player()
++    svc = _service([_provider("p")], [resolver], player=player, events=events)
++    await svc.play_and_track(ANIME, 1.0)
++    assert len(resolver.urls) == 2  # second walk
++    assert _hosts(player) == ["ok"]
++    assert any("once more" in e for e in events)
++
++
++async def test_a_permanent_failure_is_not_retried():
++    resolver = _CountingResolver([ResolverError("encrypted")])
++    svc = _service([_provider("p")], [resolver])
++    with pytest.raises(NoStreamsFound):
++        await svc.play_and_track(ANIME, 1.0)
++    assert len(resolver.urls) == 1
++
++
++async def test_a_resolver_error_with_a_network_cause_is_transient():
++    resolver = _CountingResolver([_raise_from_os()])
++    svc = _service([_provider("p")], [resolver])
++    with pytest.raises(NoStreamsFound) as ei:
++        await svc.play_and_track(ANIME, 1.0)
++    assert len(resolver.urls) == 2  # retried once, then gave up
++    assert "temporary" in str(ei.value)
++
++
++# -- the error message -------------------------------------------------------- #
++async def test_dub_missing_says_so_and_does_not_blame_the_network():
++    class _NoDub(FakeProvider):
++        async def candidates(self, episode):
++            return []
++
++    svc = _service([_NoDub("p")], [FakeResolver("r", host="phost")])
++    with pytest.raises(NoStreamsFound) as ei:
++        await svc.play_and_track(ANIME, 1.0, audio=Audio.DUB)
++    msg = str(ei.value).lower()
++    assert "dub" in msg and "switch to sub" in msg
++    for network_words in ("connection", "temporar", "timed out", "timeout"):
++        assert network_words not in msg
++
++
++async def test_the_error_names_hosts_but_never_a_stream_url():
++    resolver = _CountingResolver([ResolverError("encrypted")])
++    svc = _service([_provider("p", host="mp4upload")], [resolver])
++    with pytest.raises(NoStreamsFound) as ei:
++        await svc.play_and_track(ANIME, 1.0)
++    msg = str(ei.value)
++    assert "mp4upload" in msg
++    assert "https://" not in msg and "http://" not in msg
++
++
++async def test_the_error_after_player_failure_has_no_url_either():
++    svc = _service([_provider("p", host="mp4upload")],
++                   [FakeResolver("r", host="mp4upload")],
++                   player=_Player(error=PlayerError("mpv exited")))
++    with pytest.raises(NoStreamsFound) as ei:
++        await svc.play_and_track(ANIME, 1.0)
++    assert "https://" not in str(ei.value)
++
++
++# -- player & pinned source --------------------------------------------------- #
++async def test_player_unavailable_propagates_without_trying_another_stream():
++    player = _Player(error=PlayerUnavailable("no mpv"))
++    p = _provider("p")
++    p._candidate_hosts = ["h0", "h1"]
++    svc = _service([p], [FakeResolver("r0", host="h0"), FakeResolver("r1", host="h1")],
++                   player=player)
++    with pytest.raises(PlayerUnavailable) as ei:
++        await svc.play_and_track(ANIME, 1.0)
++    assert not isinstance(ei.value, NoStreamsFound)
++    assert len(player.streams) == 1
++
++
++async def test_a_pinned_source_only_uses_that_provider():
++    top = _provider("top", priority=10)
++    pinned = _provider("pinned", priority=0)
++    lib = _MapLibrary([ProviderRef("top", "top-key", Audio.SUB)])
++    player = _Player()
++    svc = _service(
++        [top, pinned],
++        [FakeResolver("r1", host="tophost"), FakeResolver("r2", host="pinnedhost")],
++        player=player, library=lib,
++    )
++    source = SourceOption("pinned", "pinned-key", "Frieren", 12)
++    await svc.play_and_track(ANIME, 1.0, source=source)
++    assert _hosts(player) == ["pinnedhost"]
++    assert top.calls == []
++    assert "match" not in pinned.calls  # the pick replaces the search
+diff --git a/tests/unit/test_playback_robust.py b/tests/unit/test_playback_robust.py
+index 2e11e2e..ea681fb 100644
+--- a/tests/unit/test_playback_robust.py
++++ b/tests/unit/test_playback_robust.py
+@@ -71,7 +71,7 @@ class _ScriptedPlayer:
+     def available(self):
+         return True
+ 
+-    async def play(self, stream, *, title, start_s=0):
++    async def play(self, stream, *, title, start_s=0, context=None):
+         h = self._handles.pop(0) if self._handles else _StuckHandle()
+         self.made.append(h)
+         return h
+diff --git a/tests/unit/test_provider_mappings.py b/tests/unit/test_provider_mappings.py
+new file mode 100644
+index 0000000..772af17
+--- /dev/null
++++ b/tests/unit/test_provider_mappings.py
+@@ -0,0 +1,90 @@
++"""The provider_map table: which provider entries have actually played a show.
++
++Playback leans on this to try the entry that worked last time first, so the
++ordering (newest first), the audio filter and the one-row-per-(show, provider,
++audio) upsert are what must not drift. Real SQLite, no mocks.
++"""
++
++from __future__ import annotations
++
++import asyncio
++from pathlib import Path
++
++import pytest
++
++from anime_sh.domain.models import AnimeId, Audio, ProviderRef
++from anime_sh.infra.db.database import Database
++from anime_sh.infra.db.library import SqliteLibrary
++
++SHOW = AnimeId(anilist=154587)
++
++
++@pytest.fixture
++async def library(tmp_path: Path):
++    db = Database(tmp_path / "anime.db", migrations_dir="migrations")
++    await db.connect()
++    yield SqliteLibrary(db)
++    await db.close()
++
++
++async def _tick():
++    # verified_at is a timestamp; make sure two writes cannot share one.
++    await asyncio.sleep(0.01)
++
++
++async def test_remembered_mapping_is_returned(library):
++    await library.remember_mapping(SHOW, ProviderRef("hi", "hi-1", Audio.SUB))
++    got = await library.verified_mappings(SHOW)
++    assert [(r.provider, r.anime_key, r.audio) for r in got] == [("hi", "hi-1", Audio.SUB)]
++
++
++async def test_nothing_remembered_is_an_empty_list(library):
++    assert await library.verified_mappings(SHOW) == []
++
++
++async def test_newest_first_across_providers(library):
++    await library.remember_mapping(SHOW, ProviderRef("old", "o-1", Audio.SUB))
++    await _tick()
++    await library.remember_mapping(SHOW, ProviderRef("new", "n-1", Audio.SUB))
++    got = await library.verified_mappings(SHOW)
++    assert [r.provider for r in got] == ["new", "old"]
++
++
++async def test_replaying_an_old_entry_moves_it_to_the_front(library):
++    await library.remember_mapping(SHOW, ProviderRef("a", "a-1", Audio.SUB))
++    await _tick()
++    await library.remember_mapping(SHOW, ProviderRef("b", "b-1", Audio.SUB))
++    await _tick()
++    await library.remember_mapping(SHOW, ProviderRef("a", "a-1", Audio.SUB))
++    assert [r.provider for r in await library.verified_mappings(SHOW)] == ["a", "b"]
++
++
++async def test_audio_filter_returns_only_matching_audio(library):
++    await library.remember_mapping(SHOW, ProviderRef("p", "p-sub", Audio.SUB))
++    await library.remember_mapping(SHOW, ProviderRef("p", "p-dub", Audio.DUB))
++    dub = await library.verified_mappings(SHOW, Audio.DUB)
++    assert [(r.anime_key, r.audio) for r in dub] == [("p-dub", Audio.DUB)]
++    sub = await library.verified_mappings(SHOW, Audio.SUB)
++    assert [(r.anime_key, r.audio) for r in sub] == [("p-sub", Audio.SUB)]
++    assert len(await library.verified_mappings(SHOW)) == 2
++
++
++async def test_mappings_are_per_show(library):
++    await library.remember_mapping(SHOW, ProviderRef("p", "p-1", Audio.SUB))
++    assert await library.verified_mappings(AnimeId(anilist=1)) == []
++
++
++async def test_same_show_provider_audio_is_upserted_not_duplicated(library):
++    await library.remember_mapping(SHOW, ProviderRef("p", "old-key", Audio.SUB))
++    await _tick()
++    await library.remember_mapping(SHOW, ProviderRef("p", "renamed-key", Audio.SUB))
++    got = await library.verified_mappings(SHOW)
++    assert [r.anime_key for r in got] == ["renamed-key"]
++
++
++async def test_anime_without_an_anilist_id_is_a_no_op(library):
++    mal_only = AnimeId(anilist=None, mal=5114)
++    await library.remember_mapping(mal_only, ProviderRef("p", "p-1", Audio.SUB))
++    assert await library.verified_mappings(mal_only) == []
++    # and nothing leaked onto some other show
++    assert await library.verified_mappings(SHOW) == []
+diff --git a/tests/unit/test_season_filter_strength.py b/tests/unit/test_season_filter_strength.py
+new file mode 100644
+index 0000000..7448cb5
+--- /dev/null
++++ b/tests/unit/test_season_filter_strength.py
+@@ -0,0 +1,54 @@
++"""The season filter must not let a weak title match beat a near-exact one.
++
++Real case: for "Classroom of the Elite 4th Season: Second Year, First Semester"
++anikoto offered "Classroom of the Elite IV" (similarity 0.96) and, at the bottom
++of its list, "The Rising of the Shield Hero Season 4" (0.56). The right entry
++was set aside as a subtitle mismatch, and the unrelated one - sharing no words
++to mismatch on, and saying "Season 4" - was the only survivor, so playback
++went to a different show (or failed).
++"""
++
++from __future__ import annotations
++
++from anime_sh.app.providers import ProviderManager
++from anime_sh.domain.models import Anime, AnimeId, Audio, Format, SourceOption, Status, Title
++
++
++def _anime() -> Anime:
++    return Anime(
++        id=AnimeId(anilist=180745),
++        title=Title(
++            romaji="Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e 4th Season 2-nensei-hen Ichi Gakki",
++            english="Classroom of the Elite 4th Season: Second Year, First Semester",
++        ),
++        format=Format.TV, status=Status.FINISHED, episode_count=16,
++    )
++
++
++class _Provider:
++    name = "anikoto"
++    priority = 10
++    api_version = 1
++
++    async def find_sources(self, anime, audio):
++        rows = [("cote-4", "Classroom of the Elite IV", 16, 0.963),
++                ("cote-2", "Classroom of the Elite 2nd Season", 13, 0.926),
++                ("cote-3", "Classroom of the Elite III", 13, 0.871),
++                ("cote-1", "Classroom of the Elite", 12, 0.884),
++                ("shield-4", "The Rising of the Shield Hero Season 4", 12, 0.561)]
++        return [SourceOption(provider=self.name, anime_key=k, title=t, episode_count=e,
++                             audio=audio, confidence=c) for k, t, e, c in rows]
++
++    async def match(self, anime, audio):
++        return (await self.find_sources(anime, audio))[0].ref()
++
++
++async def test_source_picker_offers_the_right_show_first():
++    sources = await ProviderManager([_Provider()]).list_sources(_anime(), Audio.SUB)
++    assert sources[0].anime_key == "cote-4"
++    assert "shield-4" not in [s.anime_key for s in sources]
++
++
++async def test_auto_play_picks_the_right_show():
++    refs = await ProviderManager([_Provider()]).resolve_sources(_anime(), Audio.SUB)
++    assert [r.anime_key for r in refs] == ["cote-4"]
+diff --git a/tests/unit/test_season_year_titles.py b/tests/unit/test_season_year_titles.py
+new file mode 100644
+index 0000000..931fc79
+--- /dev/null
++++ b/tests/unit/test_season_year_titles.py
+@@ -0,0 +1,78 @@
++"""A year in a provider's title can name the season.
++
++Real case: AniZone lists Shangri-La Frontier's second season as "Shangri-La
++Frontier: Kusogee Hunter, Kamige ni Idoman to Su (2024)". That reads as an
++unmarked season 1 with extra words, so the source list removed it whenever another
++provider had a title that passed.
++"""
++
++from __future__ import annotations
++
++import pytest
++
++from anime_sh.app.providers import ProviderManager
++from anime_sh.domain.models import Anime, AnimeId, Audio, SourceOption, Title
++from anime_sh.domain.titles import release_year
++
++SEQUEL = Anime(
++    id=AnimeId(anilist=176508),
++    title=Title(romaji="Shangri-La Frontier 2nd Season", english="Shangri-La Frontier Season 2"),
++    episode_count=25,
++    year=2024,
++)
++FIRST = "Shangri-La Frontier: Kusogee Hunter, Kamige ni Idoman to Su"
++SECOND = f"{FIRST} (2024)"
++
++
++class _Provider:
++    api_version = 1
++
++    def __init__(self, name, priority, titles):
++        self.name, self.priority, self.titles = name, priority, titles
++
++    async def find_sources(self, anime, audio):
++        return [SourceOption(self.name, f"{self.name}-{i}", t, 25, audio, c)
++                for i, (t, c) in enumerate(self.titles)]
++
++    async def match(self, anime, audio):
++        return None
++
++
++def _manager():
++    return ProviderManager([
++        _Provider("anizone", 90, [(FIRST, 0.904), (SECOND, 0.889)]),
++        _Provider("hianime", 80, [("Shangri-La Frontier Season 2", 1.0)]),
++    ])
++
++
++@pytest.mark.parametrize("title,year", [
++    (SECOND, 2024), ("Spy x Family (2023)", 2023), ("Show (1998) ", 1998),
++    (FIRST, None), ("Mob Psycho 100", None), ("2024 Show", None), ("Show (123)", None), (None, None),
++])
++def test_release_year(title, year):
++    assert release_year(title) == year
++
++
++async def test_the_source_list_keeps_the_entry_whose_year_matches():
++    listed = await _manager().list_sources(SEQUEL, Audio.DUB)
++    assert [(o.provider, o.title) for o in listed] == [
++        ("anizone", SECOND), ("hianime", "Shangri-La Frontier Season 2"),
++    ]
++
++
++async def test_auto_play_picks_the_entry_whose_year_matches_over_a_closer_title():
++    manager = _manager()
++    ref = await manager._best_ref(manager._by_name("anizone"), SEQUEL, Audio.DUB)
++    assert ref.anime_key == "anizone-1"
++
++
++async def test_a_year_for_another_season_does_not_pass():
++    other = Anime(id=SEQUEL.id, title=SEQUEL.title, episode_count=25, year=2026)
++    listed = await _manager().list_sources(other, Audio.DUB)
++    assert [o.provider for o in listed] == ["hianime"]
++
++
++async def test_a_show_with_no_known_year_behaves_as_before():
++    unknown = Anime(id=SEQUEL.id, title=SEQUEL.title, episode_count=25)
++    listed = await _manager().list_sources(unknown, Audio.DUB)
++    assert [o.provider for o in listed] == ["hianime"]
+diff --git a/tests/unit/test_skip_autonext.py b/tests/unit/test_skip_autonext.py
+index e034da3..38170ac 100644
+--- a/tests/unit/test_skip_autonext.py
++++ b/tests/unit/test_skip_autonext.py
+@@ -57,7 +57,7 @@ class _ScriptedPlayer:
+     def available(self):
+         return True
+ 
+-    async def play(self, stream, *, title, start_s=0):
++    async def play(self, stream, *, title, start_s=0, context=None):
+         events = self._per_episode.pop(0) if self._per_episode else []
+         h = _ScriptedHandle(events)
+         self.handles.append(h)
+diff --git a/tests/unit/test_source_reporting.py b/tests/unit/test_source_reporting.py
+new file mode 100644
+index 0000000..8e5f0bd
+--- /dev/null
++++ b/tests/unit/test_source_reporting.py
+@@ -0,0 +1,194 @@
++"""Auto-play must not take an entry that says it is another season, and the source
++list must say why a provider contributed nothing."""
++
++from __future__ import annotations
++
++import asyncio
++import logging
++
++import pytest
++
++from anime_sh.app.providers import ProviderManager, fits_season
++from anime_sh.domain.errors import NoStreamsFound, PlayerError, ProviderError, ProviderUnavailable
++from anime_sh.domain.models import Anime, AnimeId, Audio, SourceOption, Stream, StreamKind, Subtitle, Title
++from anime_sh.infra.players import mpv as mpv_module
++from anime_sh.infra.players.mpv import MpvPlayer
++
++
++def _anime(romaji="Show 3rd Season", english="Show Season 3", year=2026) -> Anime:
++    return Anime(id=AnimeId(anilist=1), title=Title(romaji=romaji, english=english), episode_count=12, year=year)
++
++
++class _Provider:
++    api_version = 1
++    priority = 50
++
++    def __init__(self, name, titles=(), error=None, delay=0.0, **attrs):
++        self.name, self.titles, self.error, self.delay = name, titles, error, delay
++        self.__dict__.update(attrs)
++
++    async def find_sources(self, anime, audio):
++        if self.delay:
++            await asyncio.sleep(self.delay)
++        if self.error:
++            raise self.error
++        return [SourceOption(self.name, t, t, 12, audio, c) for t, c in self.titles]
++
++    async def match(self, anime, audio):
++        return None
++
++
++# -- auto-play and other seasons --------------------------------------------- #
++async def _best(anime, titles):
++    m = ProviderManager([_Provider("p", titles)])
++    ref = await m._best_ref(m._by_name("p"), anime, Audio.DUB)
++    return ref.anime_key if ref else None
++
++
++async def test_auto_play_refuses_a_lower_season():
++    assert await _best(_anime(), [("Show Season 2", 0.92), ("Show", 0.9)]) is None
++
++
++async def test_auto_play_refuses_an_unmarked_title_for_a_sequel():
++    assert await _best(_anime("Show 2nd Season", "Show Season 2"), [("Show", 0.9)]) is None
++
++
++async def test_auto_play_refuses_a_sequel_for_a_first_season():
++    assert await _best(_anime("Show", "Show"), [("Show Season 2", 0.9)]) is None
++
++
++async def test_auto_play_takes_the_right_season_when_it_is_there():
++    assert await _best(_anime(), [("Show Season 2", 0.95), ("Show Season 3", 0.9)]) == "Show Season 3"
++
++
++async def test_auto_play_still_accepts_a_title_that_is_only_worded_differently():
++    """A subtitle mismatch does not prove another season."""
++    anime = _anime("Shingeki no Kyojin", "Attack on Titan: Part One")
++    assert await _best(anime, [("Shingeki no Kyojin: Part One", 0.8)]) == "Shingeki no Kyojin: Part One"
++
++
++async def test_the_source_list_still_offers_other_seasons_by_hand_and_says_so():
++    m = ProviderManager([_Provider("p", [("Show Season 2", 0.92)])])
++    listed = await m.list_sources(_anime(), Audio.DUB)
++    assert [o.title for o in listed] == ["Show Season 2"]
++    assert fits_season(_anime(), listed[0]) is False
++
++
++# -- per-provider status ------------------------------------------------------ #
++async def _report(*providers):
++    report = {}
++    listed = await ProviderManager(list(providers)).list_sources(_anime(), Audio.DUB, report=report)
++    return listed, report
++
++
++async def test_each_kind_of_outcome_is_reported():
++    listed, report = await _report(
++        _Provider("good", [("Show Season 3", 1.0)]),
++        _Provider("empty"),
++        _Provider("other", [("Show Season 2", 0.9)]),
++        _Provider("slow", delay=0.2, match_timeout_s=0.01),
++        _Provider("layout", error=ProviderError("anizone: search results not found, the page layout has changed")),
++        _Provider("wall", error=ProviderUnavailable("challenge")),
++        _Provider("bug", error=ValueError("boom")),
++    )
++    assert [o.provider for o in listed] == ["good"]
++    assert {k: v["status"] for k, v in report.items()} == {
++        "good": "ok", "empty": "no_match", "other": "filtered", "slow": "timeout",
++        "layout": "error", "wall": "blocked", "bug": "crashed",
++    }
++    assert "layout has changed" in report["layout"]["detail"]
++    assert all(isinstance(v["ms"], int) for v in report.values())
++
++
++async def test_failures_and_timings_reach_the_log_at_info(caplog):
++    caplog.set_level(logging.INFO, logger="anime_sh.app.providers")
++    await _report(_Provider("layout", error=ProviderError("the page layout has changed")),
++                  _Provider("good", [("Show Season 3", 1.0)]))
++    text = caplog.text
++    assert "layout has changed" in text
++    assert "timing provider=good op=sources" in text and "result=ok" in text
++    assert "timing provider=layout op=sources" in text and "result=error" in text
++
++
++async def test_addresses_never_reach_the_report():
++    _, report = await _report(_Provider("x", error=ProviderError("failed: https://cdn.example/a?token=SECRET")))
++    assert "SECRET" not in report["x"]["detail"]
++
++
++def test_a_walk_failure_carries_per_provider_details():
++    from anime_sh.app.playback import _WalkReport
++
++    report = _WalkReport()
++    report.add("hianime", "search timed out (4s)", transient=True)
++    report.add("anikoto", "its hosts are unsupported")
++    assert report.details() == [
++        {"provider": "hianime", "reason": "search timed out (4s)"},
++        {"provider": "anikoto", "reason": "its hosts are unsupported"},
++    ]
++    assert NoStreamsFound.details == []
++
++
++# -- what reaches mpv ---------------------------------------------------------- #
++class _Stop(Exception):
++    pass
++
++
++@pytest.fixture
++def launched(monkeypatch):
++    seen = {}
++
++    def fake_popen(args, **_):
++        seen["args"] = args
++        raise _Stop
++
++    monkeypatch.setattr(mpv_module, "resolve_binary", lambda _b: "mpv")
++    monkeypatch.setattr(mpv_module.subprocess, "Popen", fake_popen)
++    return seen
++
++
++def _stream(url, subs=()):
++    return Stream(url=url, kind=StreamKind.HLS, subtitles=tuple(subs))
++
++
++@pytest.mark.parametrize("url", ["--script=C:/evil.lua", "file:///C:/Windows/win.ini", "edl://x", "memory://y", "av://lavfi:z", ""])
++async def test_a_hostile_stream_address_never_reaches_mpv(launched, url):
++    with pytest.raises(PlayerError, match="refused"):
++        await MpvPlayer().play(_stream(url), title="t")
++    assert "args" not in launched
++
++
++async def test_the_address_comes_after_the_end_of_options_marker(launched):
++    with pytest.raises(_Stop):
++        await MpvPlayer().play(_stream("https://cdn.example/a.m3u8"), title="t")
++    assert launched["args"][-2:] == ["--", "https://cdn.example/a.m3u8"]
++
++
++async def test_a_finished_download_still_plays(launched, tmp_path):
++    file = tmp_path / "ep1.mp4"
++    file.write_bytes(b"x")
++    with pytest.raises(_Stop):
++        await MpvPlayer().play(_stream(str(file)), title="t")
++    assert launched["args"][-1] == str(file)
++
++
++async def test_a_bad_subtitle_address_is_dropped_and_playback_continues(launched):
++    subs = [Subtitle("https://cdn.example/en.vtt", "en"), Subtitle("--script=evil", "en"), Subtitle("file:///x", "en")]
++    with pytest.raises(_Stop):
++        await MpvPlayer().play(_stream("https://cdn.example/a.m3u8", subs), title="t")
++    assert [a for a in launched["args"] if a.startswith("--sub-file")] == ["--sub-file=https://cdn.example/en.vtt"]
++    assert "--script=evil" not in " ".join(launched["args"])
++
++
++# -- AniZone's audio tracks ---------------------------------------------------- #
++def test_audio_tracks_are_listed_once_each_in_order():
++    from anime_sh.providers.anizone.provider import parse_audio_tracks
++
++    master = """#EXTM3U
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",LANGUAGE="hi",NAME="Hindi",URI="a0.m3u8"
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="b",LANGUAGE="hi",NAME="Hindi",URI="a1.m3u8"
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",LANGUAGE="en",NAME="English (US)",URI="a2.m3u8"
++#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="s",LANGUAGE="fr",NAME="French",URI="s.m3u8"
++"""
++    assert parse_audio_tracks(master) == [
++        {"lang": "hi", "name": "Hindi"}, {"lang": "en", "name": "English (US)"},
++    ]
+diff --git a/tests/unit/test_subtitle_choice.py b/tests/unit/test_subtitle_choice.py
+new file mode 100644
+index 0000000..1b4fc08
+--- /dev/null
++++ b/tests/unit/test_subtitle_choice.py
+@@ -0,0 +1,104 @@
++"""Which subtitle track starts showing, for sub and for dub, and how that reaches
++mpv. mpv shows the first external track it is given, so order is behaviour."""
++
++from __future__ import annotations
++
++import pytest
++
++from anime_sh.domain.models import Audio, Stream, StreamKind, Subtitle
++from anime_sh.domain.subtitles import arrange_subtitles
++from anime_sh.infra.players import mpv as mpv_module
++from anime_sh.infra.players.mpv import MpvPlayer
++
++FULL = Subtitle("https://x/full.ass", "en", "Full Subtitles", default=True)
++SIGNS = Subtitle("https://x/signs.ass", "en", "Signs & Songs", forced=True)
++ARABIC = Subtitle("https://x/ar.vtt", "Arabic", "Arabic")
++UNLABELLED_FULL = Subtitle("https://x/en.vtt", "en", "English", default=True)
++
++
++def _stream(*subs) -> Stream:
++    return Stream(url="https://x/master.m3u8", kind=StreamKind.HLS, subtitles=subs)
++
++
++def test_dub_starts_on_a_signs_track():
++    out = arrange_subtitles(_stream(FULL, SIGNS), Audio.DUB)
++    assert out.subtitles == (SIGNS, FULL) and out.subtitles_on is True
++
++
++def test_a_signs_track_is_recognised_by_its_label_too():
++    labelled = Subtitle("https://x/s.ass", "en", "English (Signs/Songs [GJM])")
++    out = arrange_subtitles(_stream(FULL, labelled), Audio.DUB)
++    assert out.subtitles[0] is labelled and out.subtitles_on is True
++
++
++def test_dub_without_a_signs_track_starts_with_subtitles_off_but_loaded():
++    out = arrange_subtitles(_stream(UNLABELLED_FULL), Audio.DUB)
++    assert out.subtitles == (UNLABELLED_FULL,)
++    assert out.subtitles_on is False
++
++
++def test_dub_leaves_out_other_languages_when_english_exists():
++    out = arrange_subtitles(_stream(ARABIC, UNLABELLED_FULL), Audio.DUB)
++    assert out.subtitles == (UNLABELLED_FULL,)
++
++
++def test_dub_keeps_other_languages_when_there_is_no_english():
++    out = arrange_subtitles(_stream(ARABIC), Audio.DUB)
++    assert out.subtitles == (ARABIC,) and out.subtitles_on is False
++
++
++def test_sub_starts_on_english_dialogue():
++    out = arrange_subtitles(_stream(ARABIC, SIGNS, FULL), Audio.SUB)
++    assert out.subtitles == (FULL, SIGNS, ARABIC) and out.subtitles_on is True
++
++
++def test_sub_prefers_dialogue_even_when_a_signs_track_is_the_default():
++    signs_default = Subtitle("https://x/s.ass", "en", "English (US)", default=True, forced=True)
++    cc = Subtitle("https://x/cc.ass", "en", "English (US) (CC)")
++    out = arrange_subtitles(_stream(signs_default, cc), Audio.SUB)
++    assert out.subtitles[0] is cc
++
++
++# -- the mpv command line ---------------------------------------------------- #
++class _Stop(Exception):
++    pass
++
++
++@pytest.fixture
++def captured(monkeypatch):
++    seen = {}
++
++    def fake_popen(args, **_):
++        seen["args"] = args
++        raise _Stop
++
++    monkeypatch.setattr(mpv_module, "resolve_binary", lambda _b: "mpv")
++    monkeypatch.setattr(mpv_module.subprocess, "Popen", fake_popen)
++    return seen
++
++
++async def _launch(stream):
++    with pytest.raises(_Stop):
++        await MpvPlayer().play(stream, title="t")
++
++
++async def test_mpv_starts_a_dub_on_the_track_it_was_given(captured):
++    from dataclasses import replace
++
++    await _launch(replace(arrange_subtitles(_stream(FULL, SIGNS), Audio.DUB), audio_lang="en,eng"))
++    args = captured["args"]
++    assert args.index("--sub-file=https://x/signs.ass") < args.index("--sub-file=https://x/full.ass")
++    assert "--sid=no" not in args
++    assert "--alang=en,eng" in args
++
++
++async def test_mpv_starts_a_dub_with_subtitles_off_but_available(captured):
++    await _launch(arrange_subtitles(_stream(UNLABELLED_FULL), Audio.DUB))
++    args = captured["args"]
++    assert "--sid=no" in args and "--sub-file=https://x/en.vtt" in args
++    assert not any(a.startswith("--alang") for a in args)
++
++
++async def test_mpv_leaves_sub_playback_alone(captured):
++    await _launch(arrange_subtitles(_stream(FULL), Audio.SUB))
++    assert "--sid=no" not in captured["args"]
+diff --git a/tests/unit/test_tracking.py b/tests/unit/test_tracking.py
+index 1a77e5b..ba94c16 100644
+--- a/tests/unit/test_tracking.py
++++ b/tests/unit/test_tracking.py
+@@ -47,7 +47,7 @@ class _ScriptedPlayer:
+     def available(self):
+         return True
+ 
+-    async def play(self, stream, *, title, start_s=0):
++    async def play(self, stream, *, title, start_s=0, context=None):
+         h = _ScriptedHandle(self._events)
+         h.start_s = start_s
+         h.title = title
+diff --git a/tests/unit/test_watchtracker_integration.py b/tests/unit/test_watchtracker_integration.py
+new file mode 100644
+index 0000000..ace898b
+--- /dev/null
++++ b/tests/unit/test_watchtracker_integration.py
+@@ -0,0 +1,134 @@
++"""Portable watch-tracker integration: relocatable state directories and the
++episode identity handed to mpv."""
++
++from __future__ import annotations
++
++import base64
++import json
++from dataclasses import dataclass
++from pathlib import Path
++
++from anime_sh.app.playback import PlaybackService
++from anime_sh.app.providers import ProviderManager
++from anime_sh.config import paths
++from anime_sh.domain.models import AnimeId, PlaybackContext
++from anime_sh.infra.players.mpv import identity_option
++
++from .fakes import FakeLibrary, FakeProvider, FakeResolver, make_anime
++
++
++def test_anime_sh_home_relocates_every_directory(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path))
++    for var in ("ANIME_SH_CONFIG_DIR", "ANIME_SH_DATA_DIR", "ANIME_SH_CACHE_DIR"):
++        monkeypatch.delenv(var, raising=False)
++    assert paths.config_dir() == tmp_path / "config"
++    assert paths.data_dir() == tmp_path / "data"
++    assert paths.cache_dir() == tmp_path / "cache"
++    assert paths.user_db_path() == tmp_path / "data" / "anime.db"
++    assert paths.anilist_token_path().parent == tmp_path / "config"
++
++
++def test_specific_directory_overrides_win(monkeypatch, tmp_path):
++    monkeypatch.setenv("ANIME_SH_HOME", str(tmp_path / "home"))
++    monkeypatch.setenv("ANIME_SH_CACHE_DIR", str(tmp_path / "elsewhere"))
++    assert paths.cache_dir() == tmp_path / "elsewhere"
++    assert paths.data_dir() == tmp_path / "home" / "data"
++
++
++def test_without_overrides_platform_dirs_are_used(monkeypatch):
++    for var in ("ANIME_SH_HOME", "ANIME_SH_CONFIG_DIR", "ANIME_SH_DATA_DIR", "ANIME_SH_CACHE_DIR"):
++        monkeypatch.delenv(var, raising=False)
++    assert paths.data_dir() == Path(paths._dirs.user_data_dir)
++
++
++def _decode(option: str) -> dict:
++    key, _, token = option.partition("=")
++    assert key == "--script-opts-append"
++    name, _, value = token.partition("=")
++    assert name == "watchtracker-identity"
++    assert "," not in value and "=" not in value
++    return json.loads(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)))
++
++
++def test_identity_option_survives_commas_and_unicode():
++    ctx = PlaybackContext(anime_id=AnimeId(anilist=21, mal=21), title="Re:Zero, Starting Life = ?",
++                          episode=13.5, episode_count=25, year=2016, format="TV",
++                          provider="anizone", aliases=("Re:ゼロから始める異世界生活",))
++    d = _decode(identity_option(ctx))
++    assert d == {"src": "anime-sh", "anilist": 21, "mal": 21, "title": "Re:Zero, Starting Life = ?",
++                 "episode": 13.5, "episodes": 25, "year": 2016, "format": "TV",
++                 "provider": "anizone", "aliases": ["Re:ゼロから始める異世界生活"]}
++
++
++@dataclass
++class _Ev:
++    position_s: int
++    duration_s: int
++    paused: bool
++    eof: bool
++    reason: str | None = "eof"
++
++
++class _Handle:
++    async def events(self):
++        yield _Ev(10, 100, False, False)
++        yield _Ev(95, 100, False, True)
++
++    async def seek(self, s):
++        ...
++
++    async def stop(self):
++        ...
++
++
++class _RecordingPlayer:
++    name = "recording"
++
++    def __init__(self):
++        self.contexts = []
++
++    def available(self):
++        return True
++
++    async def play(self, stream, *, title, start_s=0, context=None):
++        self.contexts.append(context)
++        return _Handle()
++
++
++async def test_every_launch_carries_the_episode_identity():
++    player = _RecordingPlayer()
++    svc = PlaybackService(
++        providers=ProviderManager([FakeProvider("p", candidate_hosts=["mp4upload"])]),
++        resolvers=[FakeResolver("mp4", host="mp4upload")],
++        player=player, library=FakeLibrary(), quality="best", auto_next=False,
++    )
++    anime = make_anime()
++    await svc.play_and_track(anime, 2.0)
++    assert player.contexts, "player was never launched"
++    ctx = player.contexts[0]
++    assert isinstance(ctx, PlaybackContext)
++    assert ctx.anime_id == anime.id
++    assert ctx.episode == 2.0
++    assert ctx.provider == "p"
++
++
++async def test_forget_clears_progress_and_history(tmp_path):
++    from datetime import datetime, timezone
++
++    from anime_sh.app.library import LibraryService
++    from anime_sh.domain.models import WatchProgress
++    from anime_sh.infra.db.database import Database
++    from anime_sh.infra.db.library import SqliteLibrary
++
++    db = Database(tmp_path / "anime.db", migrations_dir="migrations")
++    lib = SqliteLibrary(db)
++    keep, gone = AnimeId(anilist=1), AnimeId(anilist=2)
++    for aid in (keep, gone):
++        await lib.save_progress(WatchProgress(aid, 1.0, 100, 1400, datetime.now(timezone.utc)))
++        await lib.add_history(aid, 1.0, provider="p", seconds_watched=100)
++    removed = await LibraryService(lib).forget(gone)
++    assert removed == (1, 1)
++    assert await lib.get_progress(gone, 1.0) is None
++    assert await lib.get_progress(keep, 1.0) is not None
++    assert [h.anime.id.anilist for h in await lib.list_history(limit=10)] == [1]
++    await db.close()
+diff --git a/tests/unit/test_zoko_resolver.py b/tests/unit/test_zoko_resolver.py
+index 3b2a8d2..7fc934a 100644
+--- a/tests/unit/test_zoko_resolver.py
++++ b/tests/unit/test_zoko_resolver.py
+@@ -139,3 +139,88 @@ async def test_resolve_raises_when_the_payload_carries_no_stream():
+     resolver = ZokoResolver(http=_Http(_page(encode(config, b"otaku-embed-v1"))))
+     with pytest.raises(ResolverError, match="no stream URL"):
+         await resolver.resolve(_candidate())
++
++
++# -- which subtitle tracks a dub gets ---------------------------------------- #
++class _SubtitleHttp(_Http):
++    """Serves the embed page, then a subtitle file per URL."""
++
++    def __init__(self, page: str, files: dict[str, str]):
++        super().__init__(page)
++        self.files = files
++        self.subtitle_headers: dict | None = None
++
++    async def get_text(self, url, *, params=None, headers=None):
++        if url in self.files:
++            self.subtitle_headers = headers
++            return self.files[url]
++        return await super().get_text(url, params=params, headers=headers)
++
++
++def _vtt(cues: int) -> str:
++    return "WEBVTT\n\n" + "\n\n".join(
++        f"00:00:{i % 60:02d}.000 --> 00:00:{i % 60:02d}.900\nline {i}" for i in range(cues)
++    )
++
++
++def _dub_candidate() -> StreamCandidate:
++    return StreamCandidate(
++        host="ZokoAnime", url="https://zokoanime.video/stream/mal/52991/2/dub", audio=Audio.DUB
++    )
++
++
++def _config(*tracks) -> dict:
++    return dict(CONFIG, subtitles=[
++        {"lang": "en", "label": label, "src": url} for label, url in tracks
++    ])
++
++
++async def test_a_short_english_dub_track_is_marked_as_signs():
++    url = "https://x/en.vtt"
++    http = _SubtitleHttp(_page(encode(_config(("English", url)), b"otaku-embed-v1")), {url: _vtt(55)})
++    (stream,) = await ZokoResolver(http=http).resolve(_dub_candidate())
++    assert stream.subtitles[0].forced is True
++    assert http.subtitle_headers == {"Referer": "https://zokoanime.video/"}
++
++
++async def test_a_full_english_dub_track_stays_unmarked():
++    url = "https://x/en.vtt"
++    http = _SubtitleHttp(_page(encode(_config(("English", url)), b"otaku-embed-v1")), {url: _vtt(300)})
++    (stream,) = await ZokoResolver(http=http).resolve(_dub_candidate())
++    assert stream.subtitles[0].forced is False
++
++
++async def test_an_empty_english_dub_track_is_dropped():
++    url = "https://x/en.vtt"
++    http = _SubtitleHttp(_page(encode(_config(("English", url)), b"otaku-embed-v1")), {url: "WEBVTT\n"})
++    (stream,) = await ZokoResolver(http=http).resolve(_dub_candidate())
++    assert stream.subtitles == ()
++
++
++async def test_an_unreadable_dub_track_stays_unmarked():
++    from anime_sh.infra.http import HttpError
++
++    class Failing(_Http):
++        async def get_text(self, url, *, params=None, headers=None):
++            if url.endswith(".vtt"):
++                raise HttpError("403")
++            return self.page
++
++    http = Failing(_page(encode(_config(("English", "https://x/en.vtt")), b"otaku-embed-v1")))
++    (stream,) = await ZokoResolver(http=http).resolve(_dub_candidate())
++    assert stream.subtitles[0].forced is False
++
++
++async def test_sub_playback_does_not_fetch_the_subtitle_files():
++    url = "https://x/en.vtt"
++    http = _SubtitleHttp(_page(encode(_config(("English", url)), b"otaku-embed-v1")), {url: _vtt(55)})
++    await ZokoResolver(http=http).resolve(_candidate())
++    assert http.subtitle_headers is None
++
++
++async def test_the_label_decides_the_language_because_every_lang_says_en():
++    """Seen on real payloads: Arabic, French and German all carry lang "en"."""
++    config = _config(("Arabic", "https://x/ar.vtt"), ("English", "https://x/en.vtt"))
++    resolver = ZokoResolver(http=_Http(_page(encode(config, b"otaku-embed-v1"))))
++    (stream,) = await resolver.resolve(_candidate())
++    assert [s.lang for s in stream.subtitles] == ["Arabic", "en"]

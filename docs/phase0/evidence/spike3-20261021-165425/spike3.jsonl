@@ -1,0 +1,7 @@
+{"t": 1792581866.264, "what": "server", "port": 55467, "pid": 17448}
+{"t": 1792581866.28, "what": "edge.started", "pid": 24072}
+{"t": 1792581867.824, "what": "edge.page", "ok": true, "load_s": 1.6, "origin": "http://127.0.0.1:55467", "requests": [["GET", "/launch"], ["GET", "/"], ["GET", "/assets/index-CKZzbBVE.js"], ["GET", "/api/health"], ["GET", "/favicon.ico"], ["POST", "/api/ui-probe"]], "denied": []}
+{"t": 1792581882.965, "what": "play.state", "state": "playing", "kinds": ["resolving", "resolving", "status", "launching", "launched", "seek", "status", "playing", "progress"]}
+{"t": 1792581898.71, "what": "play.done", "state": "done"}
+{"t": 1792581919.312, "what": "edge.closed", "graceful": false, "had": 14, "forced": 11}
+{"t": 1792581921.93, "what": "after", "server_alive": false, "mpv_alive": false, "edge_left": 0}

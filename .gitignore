@@ -1,0 +1,33 @@
+# --- Toolchains, runtimes, downloaded binaries (reproducible via Setup-*.ps1) ---
+/tools/
+/vendor/
+/envs/
+/cache/
+/tmp/
+/build/
+/downloads/
+/logs/
+# --- User data: DB, history, browser profile, release keystore. NEVER commit. ---
+/data/
+# --- Nested upstream repos (our changes are tracked as /patches/*.patch) ---
+/apps/anime-sh/
+/apps/MovieBox-Tui/
+# --- Language build output ---
+node_modules/
+/web/dist/
+__pycache__/
+*.pyc
+.venv/
+.gradle/
+.kotlin/
+/android/app/build/
+/android/local.properties
+# generated native bridge (built by scripts/Build-MovieBoxBridge-Android.ps1)
+/android/app/src/main/jniLibs/
+# --- Test scratch / spike scratch ---
+/tests/results/
+/spikes/phase0/bin/
+/spikes/phase0/state/
+*.log
+/spikes/phase0/moviebox-bridge/target/
+target/

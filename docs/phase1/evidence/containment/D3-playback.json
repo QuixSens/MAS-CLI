@@ -1,0 +1,37 @@
+{
+ "window": [
+  1792585779.3684077,
+  1792585816.0260835
+ ],
+ "seconds": 36.7,
+ "fs": {
+  "added": [],
+  "modified": [
+   [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+    40552
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1",
+    1306
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1",
+    16384
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bde9a21p6.output",
+    388
+   ]
+  ],
+  "removed": []
+ },
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement"
+  ],
+  "removed": []
+ }
+}

@@ -1,0 +1,581 @@
+{
+ "when": "2026-10-26 22:42:49",
+ "homepages": {
+  "ee3 (login required)": {
+   "http": 200,
+   "ms": 2130,
+   "bytes": 3331,
+   "cloudflare_challenge": false
+  },
+  "ee3 alt": {
+   "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain ",
+   "ms": 217
+  }
+ },
+ "titles": [
+  {
+   "title": "Oppenheimer",
+   "year": 2023,
+   "kind": "control",
+   "fsharetv": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 404,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "http": 200,
+    "ms": 2390,
+    "bytes": 2072,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 1290,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 3618,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 1418,
+    "bytes": 588,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 759,
+    "bytes": 5486,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 155,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 755,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 145,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Dune: Part Two",
+   "year": 2024,
+   "kind": "control",
+   "fsharetv": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 255,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 296,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 645,
+    "bytes": 6989,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 6905,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 908,
+    "bytes": 322,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 345,
+    "bytes": 5483,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 6,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 846,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 36,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Dangal",
+   "year": 2016,
+   "kind": "hindi",
+   "fsharetv": {
+    "http": 200,
+    "ms": 893,
+    "bytes": 55747,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "http": 200,
+    "ms": 1570,
+    "bytes": 2072,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 816,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 2254,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 1085,
+    "bytes": 290,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 569,
+    "bytes": 5486,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 5,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 717,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 6,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "3 Idiots",
+   "year": 2009,
+   "kind": "hindi",
+   "fsharetv": {
+    "http": 200,
+    "ms": 865,
+    "bytes": 82220,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 301,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 696,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 7286,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 933,
+    "bytes": 292,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 255,
+    "bytes": 5483,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 3,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 675,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 20,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Chhichhore",
+   "year": 2019,
+   "kind": "hindi",
+   "fsharetv": {
+    "http": 200,
+    "ms": 732,
+    "bytes": 54745,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 1544,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 642,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 6656,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 1501,
+    "bytes": 178,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 597,
+    "bytes": 5486,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 5,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 556,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 26,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Masaan",
+   "year": 2015,
+   "kind": "hindi",
+   "fsharetv": {
+    "http": 200,
+    "ms": 670,
+    "bytes": 54733,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "http": 200,
+    "ms": 2311,
+    "bytes": 2072,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 765,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 5016,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 916,
+    "bytes": 289,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 254,
+    "bytes": 5483,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 4,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 757,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 4,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Laapataa Ladies",
+   "year": 2024,
+   "kind": "hindi",
+   "fsharetv": {
+    "http": 200,
+    "ms": 757,
+    "bytes": 78283,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "http": 200,
+    "ms": 1239,
+    "bytes": 2072,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 713,
+    "bytes": 6989,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 2837,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 788,
+    "bytes": 310,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 585,
+    "bytes": 5486,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 35,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 773,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 4,
+    "audio_buttons": 0
+   }
+  },
+  {
+   "title": "Sholay",
+   "year": 1975,
+   "kind": "hindi",
+   "fsharetv": {
+    "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
+    "ms": 280,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "mp4hydra": {
+    "http": 200,
+    "ms": 1801,
+    "bytes": 2072,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "soapertv": {
+    "http": 200,
+    "ms": 817,
+    "bytes": 6990,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "tugaflix": {
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1032)>",
+    "ms": 6402,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "hdrezka": {
+    "http": 200,
+    "ms": 700,
+    "bytes": 296,
+    "cloudflare_challenge": false,
+    "n_items": 0,
+    "match": false,
+    "sample": []
+   },
+   "ridomovies": {
+    "http": 403,
+    "ms": 541,
+    "bytes": 5486,
+    "cloudflare_challenge": true,
+    "parse": "not JSON"
+   },
+   "autoembed": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 4,
+    "file_entries": 0,
+    "labels": []
+   },
+   "vidsrcsu": {
+    "http": 200,
+    "ms": 684,
+    "bytes": 3606,
+    "cloudflare_challenge": false
+   },
+   "warezcdn": {
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>",
+    "ms": 5,
+    "audio_buttons": 0
+   }
+  }
+ ]
+}

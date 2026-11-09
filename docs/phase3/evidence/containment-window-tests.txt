@@ -1,0 +1,18 @@
+killing the MovieBox bridge (pid 16936): 3 requests in a row timed out
+MovieBox bridge generation 1 exited with code 1
+bridge 2: {'kind': 'bad_request', 'message': 'request line too long'}
+.MovieBox bridge generation 1 exited with code 3
+MovieBox bridge generation 2 exited with code 3
+.........MovieBox bridge generation 1 exited with code 3
+.killing the MovieBox bridge (pid 18128): test
+MovieBox bridge generation 2 exited with code 1
+......
+----------------------------------------------------------------------
+Ran 17 tests in 144.368s
+
+OK
+moviebox_movie passed 
+moviebox_episode passed 
+moviebox_dash not_executed no DASH release among 10 homepage movies: ['Moana [Hindi]', 'Prahaar: The Untold Story of Ujjwal Nikam [Hindi][CAM]', 'Nayi Naveli [Hindi][CAM]', 'Masterplan [Hindi]', 'Colony [Hindi]', 'The Vvaan: Force of the Forrest [Hindi][CAM]', 'Doraemon: Nobita and the New Castle of the Undersea Devil [Hindi]', 'Mandaadi [Hindi]', 'Khalifa [Hindi]', 'Spider-Man: Brand New Day[Hindi]']
+fourkhdhub_movie passed 
+artwork passed 

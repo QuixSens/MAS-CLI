@@ -1,0 +1,35 @@
+{
+ "window": [
+  1792585314.5505,
+  1792585480.0034974
+ ],
+ "seconds": 165.5,
+ "fs": {
+  "added": [],
+  "modified": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG2",
+    65536
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bl8m33f9j.output",
+    448
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-storage.json",
+    416
+   ]
+  ],
+  "removed": []
+ },
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": []
+ }
+}

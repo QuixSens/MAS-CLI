@@ -1,0 +1,766 @@
+{
+  "run_at": "2026-10-21 20:51:09",
+  "counts": {
+    "unit": {
+      "passed": 57
+    },
+    "integration": {
+      "passed": 16
+    },
+    "web": {
+      "passed": 34
+    }
+  },
+  "log": "D:\\Scripts\\MAS-CLI\\tests\\results\\test-log-20261021-204558.txt",
+  "tests": [
+    {
+      "test": "tests.unit.test_anime_scoped_sync.ScopedSyncBack.test_only_the_named_episode",
+      "status": "passed",
+      "seconds": 0.08,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_anime_scoped_sync.ScopedSyncBack.test_stands_back_while_anime_sh_runs",
+      "status": "passed",
+      "seconds": 0.11,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_anime_goes_to_anime_sh",
+      "status": "passed",
+      "seconds": 0.02,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_completed_title_restarts",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_detach_is_passed_through",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_from_start",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_list",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_local_file_resumes_in_mpv",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_missing_file",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_moviebox_points_to_the_tui",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_play_detach_same_command_and_flags",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_play_records_launcher_cli",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_resume_plan_matches_cli_routes",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_cli_resume.ResumeCli.test_unknown_media",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_anime_sh_newest_wins_both_ways",
+      "status": "passed",
+      "seconds": 0.06,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_backup_restore_replay_export",
+      "status": "passed",
+      "seconds": 0.1,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_episode_only_removal_keeps_the_rest",
+      "status": "passed",
+      "seconds": 0.09,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_history_remove_whole_show_and_app_copy",
+      "status": "passed",
+      "seconds": 0.14,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_moviebox_inbox_written_only_when_newer",
+      "status": "passed",
+      "seconds": 0.07,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_shows_removed_in_anime_sh_are_forgotten_but_not_a_wiped_database",
+      "status": "passed",
+      "seconds": 0.19,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.AppsAndBackup.test_watchlist",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Identity.test_ambiguous_same_name_different_content",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Identity.test_app_identity_beats_url",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Identity.test_moviebox_identity_and_meta",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Identity.test_provisional_fix_merge_split_preserve_sessions",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_accidental_open_does_not_move_resume",
+      "status": "passed",
+      "seconds": 0.08,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_crash_recovers_last_checkpoint_without_inventing_time",
+      "status": "passed",
+      "seconds": 0.04,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_full_session_and_idempotency",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_malformed_line_is_recorded_not_dropped_silently",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_partial_final_line_waits",
+      "status": "passed",
+      "seconds": 0.02,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_pause_seek_speed_accounting",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_rewatch_kept_separately",
+      "status": "passed",
+      "seconds": 0.06,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_ingest.Ingestion.test_two_instances_do_not_mix",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_clock_rounds_to_nearest_second",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_credits_skip_still_completes",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_resume_policy",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_seek_to_end_is_not_completion",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_stop_at_30_89_90_100",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_two_sittings_complete_on_second",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Completion.test_unknown_duration_never_completes",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Intervals.test_bad_values_are_ignored",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Intervals.test_merge_overlap_and_adjacency",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Intervals.test_rewatch_does_not_double_count",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Intervals.test_seek_gap_is_not_bridged",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_fansub_anime",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_folder_context",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_movie_with_year",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_nothing_to_parse",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_remake_years_stay_distinct",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_sxxeyy",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_unicode_title",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Names.test_year_in_title_is_kept",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Urls.test_clean_url_is_replayable",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Urls.test_locator_kinds",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Urls.test_redact_text",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Urls.test_signed_path_segment_redacted",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.unit.test_model.Urls.test_tokens_removed",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "unit"
+    },
+    {
+      "test": "tests.integration.test_anime_sh.AnimeShPlayback.test_anime_sh_playback_is_identified_and_recorded_once",
+      "status": "passed",
+      "seconds": 11.67,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_anime_sh.AnimeShPlayback.test_canonical_progress_reaches_anime_sh_resume",
+      "status": "passed",
+      "seconds": 11.75,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_cli.Cli.test_commands",
+      "status": "passed",
+      "seconds": 4.28,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_moviebox.MovieBoxPlayback.test_episode_crash_newer_canonical_progress_flows_back",
+      "status": "passed",
+      "seconds": 9.31,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_moviebox.MovieBoxPlayback.test_movie_recorded_once_with_moviebox_identity",
+      "status": "passed",
+      "seconds": 12.39,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Accounting.test_02_pause_is_excluded",
+      "status": "passed",
+      "seconds": 14.18,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Accounting.test_03_seeks_are_not_counted",
+      "status": "passed",
+      "seconds": 15.17,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Accounting.test_04_speed_changes",
+      "status": "passed",
+      "seconds": 10.09,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Accounting.test_05_resume_to_the_nearest_second",
+      "status": "passed",
+      "seconds": 4.18,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Completion.test_06_stop_at_30_89_90_and_eof",
+      "status": "passed",
+      "seconds": 39.4,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.LaunchPaths.test_01_direct_and_wrapper_produce_the_same_records",
+      "status": "passed",
+      "seconds": 24.34,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Recovery.test_07_kill_recovers_last_durable_checkpoint",
+      "status": "passed",
+      "seconds": 8.2,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Recovery.test_08_concurrent_players_do_not_interfere",
+      "status": "passed",
+      "seconds": 13.41,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Streams.test_09_http_stream_with_token_is_tracked_and_redacted",
+      "status": "passed",
+      "seconds": 12.79,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Streams.test_10_unidentifiable_file_becomes_provisional",
+      "status": "passed",
+      "seconds": 15.16,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.integration.test_mpv_playback.Switching.test_11_playlist_media_switch_creates_separate_sessions",
+      "status": "passed",
+      "seconds": 7.2,
+      "detail": "",
+      "suite": "integration"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_1_discovery",
+      "status": "passed",
+      "seconds": 0.24,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_2_proxy_intro_skip_and_auto_next",
+      "status": "passed",
+      "seconds": 22.09,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_3_scoped_write_back_resume_and_start_over",
+      "status": "passed",
+      "seconds": 10.51,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_4_library_route_into_anime_sh",
+      "status": "passed",
+      "seconds": 2.19,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_5_two_jobs_at_once",
+      "status": "passed",
+      "seconds": 13.35,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeEndToEnd.test_6_no_duplicates_anywhere",
+      "status": "passed",
+      "seconds": 0.02,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeRequests.test_image_proxy_only_serves_registered_allowed_urls",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeRequests.test_not_installed",
+      "status": "passed",
+      "seconds": 0.02,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_anime.AnimeRequests.test_validation",
+      "status": "passed",
+      "seconds": 0.11,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_diagnostics",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_history_numbers_are_the_trackers",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_home_uses_tracker_data",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_reads_never_write",
+      "status": "passed",
+      "seconds": 0.04,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_sessions_stats_search_media",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_api.Api.test_writes_go_through_the_library_only",
+      "status": "passed",
+      "seconds": 0.2,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_playback.WebLocalPlayback.test_play_resume_start_over",
+      "status": "passed",
+      "seconds": 33.8,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_headers",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_host_header",
+      "status": "passed",
+      "seconds": 0.09,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_launch_next_is_an_internal_route_only",
+      "status": "passed",
+      "seconds": 0.06,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_launch_token_single_use_and_expiry",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_launcher_endpoints",
+      "status": "passed",
+      "seconds": 0.03,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_session_expiry",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_session_required",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_state_changing_requests",
+      "status": "passed",
+      "seconds": 0.08,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.Envelope.test_static_traversal",
+      "status": "passed",
+      "seconds": 0.07,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.LocalFolders.test_listing_and_play_paths",
+      "status": "passed",
+      "seconds": 0.08,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.LocalFolders.test_removed_folder_revokes_listed_files",
+      "status": "passed",
+      "seconds": 0.04,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.LocalFolders.test_root_validation",
+      "status": "passed",
+      "seconds": 0.1,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.PlayRequests.test_paths_are_never_accepted",
+      "status": "passed",
+      "seconds": 0.05,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.PlayRequests.test_recorded_executable_is_refused",
+      "status": "passed",
+      "seconds": 0.04,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.PlayRequests.test_shape",
+      "status": "passed",
+      "seconds": 0.14,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.PlayRequests.test_unknown_and_unplayable_media",
+      "status": "passed",
+      "seconds": 0.02,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_security.PlayRequests.test_valid_request_reaches_launch_with_fixed_arguments",
+      "status": "passed",
+      "seconds": 0.01,
+      "detail": "",
+      "suite": "web"
+    },
+    {
+      "test": "tests.web.test_web_server.Server.test_start_bind_single_instance_stop",
+      "status": "passed",
+      "seconds": 10.63,
+      "detail": "",
+      "suite": "web"
+    }
+  ]
+}

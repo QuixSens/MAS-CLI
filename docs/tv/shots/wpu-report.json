@@ -1,0 +1,4525 @@
+{
+ "keys_pressed": 300,
+ "screenshots": 42,
+ "failures": [],
+ "notes": [
+  "[navbar] items left to right: ['Home', 'Movies & Series', 'Anime', 'Continue', 'Watchlist', 'History', 'Stats', 'Search', 'Settings']",
+  "[home] smallest visible text 15px; below 14.5px: 0",
+  "[home] controls not reached by the sweep (6): ['A:Beta Test Show', 'BUTTON:Resume 02:00', 'BUTTON:Start over', 'BUTTON:Resume Alpha Test Show E1', 'A:NH\\n7.1\\nNight Harbor\\nMovie \u00b7 20', 'A:History']",
+  "[discover] smallest visible text 15.2px; below 14.5px: 0",
+  "[discover] controls not reached by the sweep (3): ['BUTTON:All', 'BUTTON:Movies', 'A:NH\\n7.1\\nNight Harbor\\nMovie \u00b7 20']",
+  "[discover] smallest visible text 15.2px; below 14.5px: 0",
+  "[discover] controls not reached by the sweep (2): ['BUTTON:1\\nNot watched', 'SELECT:None (or built-in)\\nEnglish']",
+  "[anime] smallest visible text 15.2px; below 14.5px: 0",
+  "[anime] smallest visible text 15.2px; below 14.5px: 0",
+  "[anime] controls not reached by the sweep (7): ['BUTTON:More', 'BUTTON:Resume episode 1 \u00b7 05:00', 'BUTTON:Start over', 'BUTTON:Add to watchlist', 'BUTTON:Sub', 'BUTTON:Dub', 'SELECT:Best available source\\nfakeprov']",
+  "[history] smallest visible text 15px; below 14.5px: 0",
+  "[history] controls not reached by the sweep (1): ['BUTTON:Titles']",
+  "[continue] smallest visible text 15.2px; below 14.5px: 0",
+  "[watchlist] smallest visible text 15.8px; below 14.5px: 0",
+  "[stats] smallest visible text 15.8px; below 14.5px: 0",
+  "[settings] smallest visible text 15.8px; below 14.5px: 0"
+ ],
+ "steps": [
+  {
+   "scene": "navbar",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Anime",
+   "rect": [
+    317,
+    9,
+    394,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Movies & Series",
+   "rect": [
+    164,
+    9,
+    317,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Home",
+   "rect": [
+    91,
+    9,
+    164,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Home",
+   "rect": [
+    91,
+    9,
+    164,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Movies & Series",
+   "rect": [
+    164,
+    9,
+    317,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Anime",
+   "rect": [
+    317,
+    9,
+    394,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Continue",
+   "rect": [
+    395,
+    9,
+    493,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Watchlist",
+   "rect": [
+    494,
+    9,
+    593,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "History",
+   "rect": [
+    595,
+    9,
+    677,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Stats",
+   "rect": [
+    680,
+    9,
+    742,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Search",
+   "rect": [
+    745,
+    9,
+    823,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Settings",
+   "rect": [
+    825,
+    9,
+    915,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Settings",
+   "rect": [
+    825,
+    9,
+    915,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Search",
+   "rect": [
+    745,
+    9,
+    823,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Stats",
+   "rect": [
+    680,
+    9,
+    742,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "History",
+   "rect": [
+    595,
+    9,
+    677,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "navbar",
+   "key": "Enter",
+   "tag": "A",
+   "text": "History",
+   "rect": [
+    595,
+    9,
+    677,
+    55
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Mark completed",
+   "rect": [
+    599,
+    265,
+    798,
+    312
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark completed",
+   "rect": [
+    599,
+    265,
+    798,
+    312
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Start over",
+   "rect": [
+    441,
+    265,
+    597,
+    316
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume 02:00",
+   "rect": [
+    247,
+    265,
+    443,
+    316
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume 02:00",
+   "rect": [
+    247,
+    265,
+    443,
+    316
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Details",
+   "rect": [
+    250,
+    325,
+    351,
+    376
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Details",
+   "rect": [
+    250,
+    325,
+    351,
+    376
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Details",
+   "rect": [
+    250,
+    325,
+    351,
+    376
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "See all",
+   "rect": [
+    275,
+    429,
+    353,
+    470
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "See all",
+   "rect": [
+    275,
+    429,
+    353,
+    470
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "See all",
+   "rect": [
+    275,
+    429,
+    353,
+    470
+   ],
+   "scrollY": 0,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Resume Hundred Seconds (2022)",
+   "rect": [
+    334,
+    255,
+    410,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Resume Short Clip (2020)",
+   "rect": [
+    556,
+    255,
+    632,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Resume Short Clip (2020)",
+   "rect": [
+    556,
+    255,
+    632,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Hundred Seconds (2022)",
+   "rect": [
+    334,
+    255,
+    410,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Alpha Test Show E1",
+   "rect": [
+    112,
+    255,
+    188,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Alpha Test Show E1",
+   "rect": [
+    112,
+    255,
+    188,
+    331
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    368,
+    252,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    270,
+    368,
+    474,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    492,
+    368,
+    696,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    492,
+    368,
+    696,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    270,
+    368,
+    474,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    368,
+    252,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    368,
+    252,
+    395
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    398,
+    439,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    380,
+    398,
+    561,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    602,
+    398,
+    783,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    602,
+    398,
+    783,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    380,
+    398,
+    561,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    398,
+    439,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    398,
+    439,
+    445
+   ],
+   "scrollY": 251,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Browse",
+   "rect": [
+    266,
+    272,
+    350,
+    313
+   ],
+   "scrollY": 464,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Browse",
+   "rect": [
+    266,
+    272,
+    350,
+    313
+   ],
+   "scrollY": 464,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Browse",
+   "rect": [
+    266,
+    272,
+    350,
+    313
+   ],
+   "scrollY": 464,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019",
+   "rect": [
+    196,
+    161,
+    326,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019",
+   "rect": [
+    196,
+    161,
+    326,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    161,
+    178,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    161,
+    178,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "TT Frame The Test Movie (2021) Watched Local file 3 h ago",
+   "rect": [
+    48,
+    143,
+    178,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "CL Frame clip Started Local file 3 h ago",
+   "rect": [
+    196,
+    143,
+    326,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "CL Frame clip Started Local file 3 h ago",
+   "rect": [
+    196,
+    143,
+    326,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "TT Frame The Test Movie (2021) Watched Local file 3 h ago",
+   "rect": [
+    48,
+    143,
+    178,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "TT Frame The Test Movie (2021) Watched Local file 3 h ago",
+   "rect": [
+    48,
+    143,
+    178,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Manage",
+   "rect": [
+    172,
+    272,
+    264,
+    313
+   ],
+   "scrollY": 1226,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Manage",
+   "rect": [
+    172,
+    272,
+    264,
+    313
+   ],
+   "scrollY": 1226,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Manage",
+   "rect": [
+    172,
+    272,
+    264,
+    313
+   ],
+   "scrollY": 1226,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    272,
+    272,
+    313
+   ],
+   "scrollY": 1515,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    272,
+    272,
+    313
+   ],
+   "scrollY": 1515,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    272,
+    272,
+    313
+   ],
+   "scrollY": 1515,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    254,
+    272,
+    295
+   ],
+   "scrollY": 1533,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    254,
+    272,
+    295
+   ],
+   "scrollY": 1533,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    254,
+    272,
+    295
+   ],
+   "scrollY": 1533,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Statistics",
+   "rect": [
+    175,
+    254,
+    272,
+    295
+   ],
+   "scrollY": 1533,
+   "hash": "#/home",
+   "moved": false
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Movies & Series",
+   "rect": [
+    164,
+    9,
+    317,
+    55
+   ],
+   "scrollY": 1533,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Manage",
+   "rect": [
+    172,
+    272,
+    264,
+    313
+   ],
+   "scrollY": 1226,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "CL Frame clip Started Local file 3 h ago",
+   "rect": [
+    196,
+    143,
+    326,
+    443
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "History",
+   "rect": [
+    262,
+    86,
+    346,
+    127
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Anime",
+   "rect": [
+    317,
+    9,
+    394,
+    55
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Movies & Series",
+   "rect": [
+    164,
+    9,
+    317,
+    55
+   ],
+   "scrollY": 1013,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Browse",
+   "rect": [
+    266,
+    272,
+    350,
+    313
+   ],
+   "scrollY": 464,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019",
+   "rect": [
+    196,
+    161,
+    326,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    161,
+    178,
+    425
+   ],
+   "scrollY": 632,
+   "hash": "#/home",
+   "moved": true
+  },
+  {
+   "scene": "home",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Add to watchlist",
+   "rect": [
+    365,
+    290,
+    576,
+    340
+   ],
+   "scrollY": 0,
+   "hash": "#/title?p=moviebox&s=9000000000000000001",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "MovieBox",
+   "rect": [
+    170,
+    150,
+    288,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "4KHDHub",
+   "rect": [
+    285,
+    150,
+    403,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "HDHub4u",
+   "rect": [
+    400,
+    150,
+    518,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "MoviesDrive",
+   "rect": [
+    514,
+    150,
+    651,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Movies4u",
+   "rect": [
+    648,
+    150,
+    763,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "DudeFilms",
+   "rect": [
+    761,
+    150,
+    882,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "DudeFilms",
+   "rect": [
+    761,
+    150,
+    882,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies4u",
+   "rect": [
+    648,
+    150,
+    763,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "MoviesDrive",
+   "rect": [
+    514,
+    150,
+    651,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "HDHub4u",
+   "rect": [
+    400,
+    150,
+    518,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "4KHDHub",
+   "rect": [
+    285,
+    150,
+    403,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "MovieBox",
+   "rect": [
+    170,
+    150,
+    288,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All sources",
+   "rect": [
+    50,
+    150,
+    173,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All sources",
+   "rect": [
+    50,
+    150,
+    173,
+    195
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "KMMovies",
+   "rect": [
+    50,
+    196,
+    171,
+    240
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "KMMovies",
+   "rect": [
+    50,
+    196,
+    171,
+    240
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "KMMovies",
+   "rect": [
+    50,
+    196,
+    171,
+    240
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "Search All sources\u2026",
+   "rect": [
+    93,
+    271,
+    895,
+    302
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "Search All sources\u2026",
+   "rect": [
+    93,
+    271,
+    895,
+    302
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "Search All sources\u2026",
+   "rect": [
+    93,
+    271,
+    895,
+    302
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    422,
+    346,
+    507,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    422,
+    346,
+    507,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies",
+   "rect": [
+    328,
+    346,
+    423,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All",
+   "rect": [
+    269,
+    346,
+    328,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All",
+   "rect": [
+    269,
+    346,
+    328,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019",
+   "rect": [
+    195,
+    160,
+    325,
+    425
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019",
+   "rect": [
+    195,
+    160,
+    325,
+    425
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    160,
+    179,
+    425
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    160,
+    179,
+    425
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    439,
+    165,
+    490
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    439,
+    165,
+    490
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    439,
+    165,
+    490
+   ],
+   "scrollY": 250,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    394,
+    165,
+    445
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    394,
+    165,
+    445
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    394,
+    165,
+    445
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    45,
+    394,
+    165,
+    445
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "NH 7.1 Night Harbor Movie \u00b7 2021",
+   "rect": [
+    48,
+    115,
+    179,
+    380
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Home",
+   "rect": [
+    91,
+    9,
+    164,
+    55
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Movies & Series",
+   "rect": [
+    164,
+    9,
+    317,
+    55
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Anime",
+   "rect": [
+    317,
+    9,
+    394,
+    55
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Continue",
+   "rect": [
+    395,
+    9,
+    493,
+    55
+   ],
+   "scrollY": 295,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "INPUT",
+   "text": "Search All sources\u2026",
+   "rect": [
+    93,
+    271,
+    895,
+    302
+   ],
+   "scrollY": 0,
+   "hash": "#/discover",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "lantern",
+   "rect": [
+    93,
+    271,
+    895,
+    302
+   ],
+   "scrollY": 0,
+   "hash": "#/discover?q=lantern",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    446,
+    346,
+    530,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover?q=lantern",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies",
+   "rect": [
+    352,
+    346,
+    447,
+    390
+   ],
+   "scrollY": 0,
+   "hash": "#/discover?q=lantern",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "LS Lantern Street 1 season \u00b7 2019 MovieBox",
+   "rect": [
+    48,
+    149,
+    179,
+    444
+   ],
+   "scrollY": 261,
+   "hash": "#/discover?q=lantern",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Add to watchlist",
+   "rect": [
+    507,
+    290,
+    718,
+    340
+   ],
+   "scrollY": 0,
+   "hash": "#/title?p=moviebox&s=9000000000000000002",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Start watching S01E01",
+   "rect": [
+    246,
+    290,
+    508,
+    340
+   ],
+   "scrollY": 0,
+   "hash": "#/title?p=moviebox&s=9000000000000000002",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "SELECT",
+   "text": "Season 1 (2)",
+   "rect": [
+    160,
+    393,
+    324,
+    443
+   ],
+   "scrollY": 0,
+   "hash": "#/title?p=moviebox&s=9000000000000000002",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "2 Not watched",
+   "rect": [
+    190,
+    246,
+    332,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "2 Not watched",
+   "rect": [
+    190,
+    246,
+    332,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "SELECT",
+   "text": "None (or built-in) English",
+   "rect": [
+    326,
+    401,
+    538,
+    451
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "Enter",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "SELECT",
+   "text": "None (or built-in) English",
+   "rect": [
+    326,
+    92,
+    538,
+    142
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Continue",
+   "rect": [
+    395,
+    9,
+    493,
+    55
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "BUTTON",
+   "text": "Start watching S01E02",
+   "rect": [
+    245,
+    267,
+    511,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "SELECT",
+   "text": "Season 1 (2)",
+   "rect": [
+    160,
+    370,
+    324,
+    420
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowUp",
+   "tag": "BUTTON",
+   "text": "Start watching S01E02",
+   "rect": [
+    245,
+    267,
+    511,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Add to watchlist",
+   "rect": [
+    509,
+    267,
+    720,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Add to watchlist",
+   "rect": [
+    509,
+    267,
+    720,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Start watching S01E02",
+   "rect": [
+    245,
+    267,
+    511,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Start watching S01E02",
+   "rect": [
+    245,
+    267,
+    511,
+    317
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "SELECT",
+   "text": "Season 1 (2)",
+   "rect": [
+    160,
+    370,
+    324,
+    420
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "SELECT",
+   "text": "Season 1 (2)",
+   "rect": [
+    160,
+    370,
+    324,
+    420
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "SELECT",
+   "text": "Season 1 (2)",
+   "rect": [
+    160,
+    370,
+    324,
+    420
+   ],
+   "scrollY": 23,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "2 Not watched",
+   "rect": [
+    190,
+    246,
+    332,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "2 Not watched",
+   "rect": [
+    190,
+    246,
+    332,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "1 Not watched",
+   "rect": [
+    44,
+    246,
+    186,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "1 Not watched",
+   "rect": [
+    44,
+    246,
+    186,
+    338
+   ],
+   "scrollY": 209,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": true
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "discover",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "v4",
+   "rect": [
+    54,
+    262,
+    911,
+    347
+   ],
+   "scrollY": 518,
+   "hash": "#/title?p=moviebox&s=9000000000000000002&e=s1e2",
+   "moved": false
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "BT 70% Beta Test Show Episode 3 \u00b7 in 5 h",
+   "rect": [
+    196,
+    150,
+    326,
+    435
+   ],
+   "scrollY": 130,
+   "hash": "#/anime",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "AT 70% Alpha Test Show Episode 3 \u00b7 in 5 h",
+   "rect": [
+    48,
+    150,
+    178,
+    435
+   ],
+   "scrollY": 130,
+   "hash": "#/anime",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    237,
+    280,
+    309,
+    323
+   ],
+   "scrollY": 0,
+   "hash": "#/anime/9001",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Resume episode 1 \u00b7 05:00",
+   "rect": [
+    245,
+    340,
+    535,
+    391
+   ],
+   "scrollY": 0,
+   "hash": "#/anime/9001",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Add to watchlist",
+   "rect": [
+    247,
+    400,
+    458,
+    451
+   ],
+   "scrollY": 0,
+   "hash": "#/anime/9001",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Dub",
+   "rect": [
+    236,
+    270,
+    307,
+    315
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Dub",
+   "rect": [
+    236,
+    270,
+    307,
+    315
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowRight",
+   "tag": "SELECT",
+   "text": "Best available source fakeprov \u00b7 Alpha Test Show (2 ep)",
+   "rect": [
+    315,
+    267,
+    657,
+    318
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Dub",
+   "rect": [
+    236,
+    270,
+    307,
+    315
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Sub",
+   "rect": [
+    168,
+    270,
+    236,
+    315
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "2 Watched",
+   "rect": [
+    190,
+    331,
+    332,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "1 05:00 of 23:20",
+   "rect": [
+    44,
+    331,
+    186,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "2 Watched",
+   "rect": [
+    190,
+    331,
+    332,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "2 Watched",
+   "rect": [
+    190,
+    331,
+    332,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": false
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "1 05:00 of 23:20",
+   "rect": [
+    44,
+    331,
+    186,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "1 05:00 of 23:20",
+   "rect": [
+    44,
+    331,
+    186,
+    433
+   ],
+   "scrollY": 238,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": false
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Retry",
+   "rect": [
+    789,
+    386,
+    898,
+    433
+   ],
+   "scrollY": 400,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": true
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Retry",
+   "rect": [
+    789,
+    386,
+    898,
+    433
+   ],
+   "scrollY": 400,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": false
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Retry",
+   "rect": [
+    789,
+    386,
+    898,
+    433
+   ],
+   "scrollY": 400,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": false
+  },
+  {
+   "scene": "anime",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Retry",
+   "rect": [
+    789,
+    386,
+    898,
+    433
+   ],
+   "scrollY": 400,
+   "hash": "#/anime/9001?audio=dub",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Sessions",
+   "rect": [
+    130,
+    160,
+    234,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Beta Test Show",
+   "rect": [
+    145,
+    307,
+    893,
+    339
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    467,
+    419,
+    599,
+    466
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Cancel",
+   "rect": [
+    443,
+    382,
+    602,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    613,
+    382,
+    772,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    613,
+    382,
+    772,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "INPUT",
+   "text": "on",
+   "rect": [
+    203,
+    327,
+    229,
+    353
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "on",
+   "rect": [
+    203,
+    327,
+    229,
+    353
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "on",
+   "rect": [
+    203,
+    327,
+    229,
+    353
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "INPUT",
+   "text": "on",
+   "rect": [
+    203,
+    327,
+    229,
+    353
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Cancel",
+   "rect": [
+    443,
+    382,
+    602,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    467,
+    419,
+    599,
+    466
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Cancel",
+   "rect": [
+    443,
+    382,
+    602,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Escape",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    467,
+    419,
+    599,
+    466
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Cancel",
+   "rect": [
+    443,
+    382,
+    602,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    613,
+    382,
+    772,
+    433
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    145,
+    277,
+    893,
+    308
+   ],
+   "scrollY": 213,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "BUTTON",
+   "text": "Remove",
+   "rect": [
+    248,
+    206,
+    379,
+    253
+   ],
+   "scrollY": 213,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    145,
+    94,
+    893,
+    126
+   ],
+   "scrollY": 213,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "A",
+   "text": "Watchlist",
+   "rect": [
+    494,
+    9,
+    593,
+    55
+   ],
+   "scrollY": 213,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowUp",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    495,
+    160,
+    580,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies",
+   "rect": [
+    401,
+    160,
+    496,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Anime",
+   "rect": [
+    313,
+    160,
+    402,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All",
+   "rect": [
+    254,
+    160,
+    313,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Sessions",
+   "rect": [
+    130,
+    160,
+    234,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "Sessions",
+   "rect": [
+    130,
+    160,
+    234,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "All",
+   "rect": [
+    254,
+    160,
+    313,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Anime",
+   "rect": [
+    313,
+    160,
+    402,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Movies",
+   "rect": [
+    401,
+    160,
+    496,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    495,
+    160,
+    580,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Videos",
+   "rect": [
+    579,
+    160,
+    671,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Videos",
+   "rect": [
+    579,
+    160,
+    671,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Series",
+   "rect": [
+    495,
+    160,
+    580,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies",
+   "rect": [
+    401,
+    160,
+    496,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Anime",
+   "rect": [
+    313,
+    160,
+    402,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "All",
+   "rect": [
+    254,
+    160,
+    313,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Sessions",
+   "rect": [
+    130,
+    160,
+    234,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Titles",
+   "rect": [
+    51,
+    160,
+    131,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Titles",
+   "rect": [
+    51,
+    160,
+    131,
+    205
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Alpha Test Show E2",
+   "rect": [
+    253,
+    296,
+    399,
+    319
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Alpha Test Show E2",
+   "rect": [
+    253,
+    296,
+    399,
+    319
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show E2",
+   "rect": [
+    253,
+    296,
+    399,
+    319
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Alpha Test Show E1",
+   "rect": [
+    253,
+    349,
+    397,
+    372
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Alpha Test Show E1",
+   "rect": [
+    253,
+    349,
+    397,
+    372
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show E1",
+   "rect": [
+    253,
+    349,
+    397,
+    372
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    253,
+    399,
+    440,
+    422
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    253,
+    399,
+    440,
+    422
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    253,
+    399,
+    440,
+    422
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "The Test Movie (2021)",
+   "rect": [
+    253,
+    449,
+    416,
+    472
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "The Test Movie (2021)",
+   "rect": [
+    253,
+    449,
+    416,
+    472
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "The Test Movie (2021)",
+   "rect": [
+    253,
+    449,
+    416,
+    472
+   ],
+   "scrollY": 0,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    253,
+    356,
+    379,
+    379
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    253,
+    356,
+    379,
+    379
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    253,
+    356,
+    379,
+    379
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "clip",
+   "rect": [
+    253,
+    406,
+    279,
+    429
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": true
+  },
+  {
+   "scene": "history",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "clip",
+   "rect": [
+    253,
+    406,
+    279,
+    429
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "clip",
+   "rect": [
+    253,
+    406,
+    279,
+    429
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "history",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "clip",
+   "rect": [
+    253,
+    406,
+    279,
+    429
+   ],
+   "scrollY": 146,
+   "hash": "#/history",
+   "moved": false
+  },
+  {
+   "scene": "search",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Movies & Series",
+   "rect": [
+    659,
+    91,
+    823,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/search",
+   "moved": false
+  },
+  {
+   "scene": "search",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "Search your library\u2026",
+   "rect": [
+    94,
+    179,
+    895,
+    210
+   ],
+   "scrollY": 0,
+   "hash": "#/search",
+   "moved": true
+  },
+  {
+   "scene": "search",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "AT Alpha Test Show Anime \u00b7 series \u00b7 2 sessions",
+   "rect": [
+    48,
+    279,
+    912,
+    381
+   ],
+   "scrollY": 0,
+   "hash": "#/search",
+   "moved": true
+  },
+  {
+   "scene": "search",
+   "key": "Enter",
+   "tag": "BUTTON",
+   "text": "More",
+   "rect": [
+    237,
+    280,
+    309,
+    323
+   ],
+   "scrollY": 0,
+   "hash": "#/anime/9001",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Resume Hundred Seconds (2022)",
+   "rect": [
+    332,
+    175,
+    408,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Resume Short Clip (2020)",
+   "rect": [
+    552,
+    175,
+    628,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Resume Short Clip (2020)",
+   "rect": [
+    552,
+    175,
+    628,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Hundred Seconds (2022)",
+   "rect": [
+    332,
+    175,
+    408,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Alpha Test Show E1",
+   "rect": [
+    111,
+    175,
+    187,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Resume Alpha Test Show E1",
+   "rect": [
+    111,
+    175,
+    187,
+    251
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    288,
+    251,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    269,
+    288,
+    471,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    489,
+    288,
+    692,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020)",
+   "rect": [
+    489,
+    288,
+    692,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Hundred Seconds (2022)",
+   "rect": [
+    269,
+    288,
+    471,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    288,
+    251,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show",
+   "rect": [
+    48,
+    288,
+    251,
+    315
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    318,
+    439,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    379,
+    318,
+    559,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    599,
+    318,
+    780,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    599,
+    318,
+    780,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    379,
+    318,
+    559,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    318,
+    439,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": true
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    318,
+    439,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "continue",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Mark watched",
+   "rect": [
+    259,
+    318,
+    439,
+    365
+   ],
+   "scrollY": 0,
+   "hash": "#/continue",
+   "moved": false
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    202,
+    778,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    202,
+    778,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": false
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    202,
+    485,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    202,
+    485,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": false
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    85,
+    485,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    85,
+    778,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    85,
+    778,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": false
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    85,
+    485,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowLeft",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    85,
+    485,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": false
+  },
+  {
+   "scene": "watchlist",
+   "key": "ArrowDown",
+   "tag": "INPUT",
+   "text": "e.g. Perfect Blue",
+   "rect": [
+    65,
+    85,
+    485,
+    137
+   ],
+   "scrollY": 117,
+   "hash": "#/watchlist",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "30 days",
+   "rect": [
+    642,
+    91,
+    740,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Year",
+   "rect": [
+    740,
+    91,
+    811,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "All time",
+   "rect": [
+    810,
+    91,
+    910,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "All time",
+   "rect": [
+    810,
+    91,
+    910,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Year",
+   "rect": [
+    740,
+    91,
+    811,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "30 days",
+   "rect": [
+    642,
+    91,
+    740,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "7 days",
+   "rect": [
+    555,
+    91,
+    643,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "7 days",
+   "rect": [
+    555,
+    91,
+    643,
+    135
+   ],
+   "scrollY": 0,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Alpha Test Show \u00b7 Anime",
+   "rect": [
+    69,
+    280,
+    343,
+    305
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Alpha Test Show \u00b7 Anime",
+   "rect": [
+    69,
+    280,
+    343,
+    305
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Alpha Test Show \u00b7 Anime",
+   "rect": [
+    69,
+    280,
+    343,
+    305
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "The Test Movie (2021) \u00b7 Local file",
+   "rect": [
+    69,
+    317,
+    343,
+    342
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "The Test Movie (2021) \u00b7 Local file",
+   "rect": [
+    69,
+    317,
+    343,
+    342
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "The Test Movie (2021) \u00b7 Local file",
+   "rect": [
+    69,
+    317,
+    343,
+    342
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Hundred Seconds (2022) \u00b7 Local file",
+   "rect": [
+    69,
+    354,
+    343,
+    379
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Hundred Seconds (2022) \u00b7 Local file",
+   "rect": [
+    69,
+    354,
+    343,
+    379
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Hundred Seconds (2022) \u00b7 Local file",
+   "rect": [
+    69,
+    354,
+    343,
+    379
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "Short Clip (2020) \u00b7 Local file",
+   "rect": [
+    69,
+    391,
+    343,
+    416
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "Short Clip (2020) \u00b7 Local file",
+   "rect": [
+    69,
+    391,
+    343,
+    416
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "Short Clip (2020) \u00b7 Local file",
+   "rect": [
+    69,
+    391,
+    343,
+    416
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    428,
+    343,
+    453
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    428,
+    343,
+    453
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    428,
+    343,
+    453
+   ],
+   "scrollY": 487,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    400,
+    343,
+    425
+   ],
+   "scrollY": 515,
+   "hash": "#/stats",
+   "moved": true
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowRight",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    400,
+    343,
+    425
+   ],
+   "scrollY": 515,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowLeft",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    400,
+    343,
+    425
+   ],
+   "scrollY": 515,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "stats",
+   "key": "ArrowDown",
+   "tag": "A",
+   "text": "clip \u00b7 Local file",
+   "rect": [
+    69,
+    400,
+    343,
+    425
+   ],
+   "scrollY": 515,
+   "hash": "#/stats",
+   "moved": false
+  },
+  {
+   "scene": "settings",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Refresh",
+   "rect": [
+    778,
+    86,
+    916,
+    136
+   ],
+   "scrollY": 0,
+   "hash": "#/settings",
+   "moved": false
+  },
+  {
+   "scene": "settings",
+   "key": "ArrowLeft",
+   "tag": "BUTTON",
+   "text": "Refresh",
+   "rect": [
+    778,
+    86,
+    916,
+    136
+   ],
+   "scrollY": 0,
+   "hash": "#/settings",
+   "moved": false
+  },
+  {
+   "scene": "settings",
+   "key": "ArrowDown",
+   "tag": "BUTTON",
+   "text": "Refresh",
+   "rect": [
+    778,
+    86,
+    916,
+    136
+   ],
+   "scrollY": 0,
+   "hash": "#/settings",
+   "moved": false
+  },
+  {
+   "scene": "watchlist-add",
+   "key": "ArrowRight",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    202,
+    778,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist-add",
+   "key": "ArrowRight",
+   "tag": "BUTTON",
+   "text": "Add",
+   "rect": [
+    786,
+    205,
+    898,
+    256
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": true
+  },
+  {
+   "scene": "watchlist-add",
+   "key": "Enter",
+   "tag": "INPUT",
+   "text": "",
+   "rect": [
+    497,
+    202,
+    778,
+    254
+   ],
+   "scrollY": 0,
+   "hash": "#/watchlist",
+   "moved": true
+  }
+ ]
+}

@@ -1,0 +1,176 @@
+{
+  "_comment": "Pinned third-party artifacts. Setup-WatchTracker.ps1 downloads each into tmp\\downloads, verifies the SHA-256 below, and extracts it into ROOT. Hashes come from the publisher: GitHub release-asset digests (mpv, ffmpeg, python, yt-dlp, llvm-mingw) and the signed Rust channel manifest (static.rust-lang.org/dist/channel-rust-stable.toml, 2026-10-15).",
+  "sources": [
+    {
+      "id": "anime-sh",
+      "repo": "https://github.com/Anime123450/anime-sh",
+      "commit": "25213b6592fd32cdd5040d430a199be9cfa9c27a",
+      "dest": "apps/anime-sh",
+      "patch": "patches/anime-sh--watchtracker.patch",
+      "license": "MIT"
+    },
+    {
+      "id": "MovieBox-Tui",
+      "repo": "https://github.com/mesamirh/MovieBox-Tui",
+      "commit": "431ab051cfdf34953b11b602b46618380d2a653d",
+      "dest": "apps/MovieBox-Tui",
+      "patch": "patches/MovieBox-Tui--watchtracker.patch",
+      "license": "MIT OR Apache-2.0"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "mpv",
+      "group": "core",
+      "version": "20261005-git-c152964208",
+      "publisher": "shinchiro/mpv-winbuild-cmake (linked from mpv.io/installation)",
+      "license": "GPL-2.0-or-later (mpv), bundled libraries per their own licenses",
+      "url": "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261005/mpv-x86_64-20261005-git-c152964208.7z",
+      "sha256": "ec0e549ce107332f9b0f04f81f2ab7ce1eb23fcab63e65b939bae9dc59dcb3a5",
+      "kind": "archive",
+      "dest": "vendor/mpv",
+      "strip": 0
+    },
+    {
+      "id": "python",
+      "group": "core",
+      "version": "cpython-3.13.16+20261003",
+      "publisher": "astral-sh/python-build-standalone",
+      "license": "PSF-2.0 (CPython) and bundled library licenses",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.13.16%2B20261003-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "sha256": "ec43f1a85c29f147d7ae2d13218c52c70b24a983a82ab22d6c607c0593060e10",
+      "kind": "archive",
+      "dest": "vendor/python",
+      "strip": 1
+    },
+    {
+      "id": "yt-dlp",
+      "group": "streams",
+      "version": "2026.08.19",
+      "publisher": "yt-dlp/yt-dlp",
+      "license": "Unlicense",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp.exe",
+      "sha256": "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a",
+      "kind": "file",
+      "dest": "vendor/mpv/yt-dlp.exe"
+    },
+    {
+      "id": "ffmpeg",
+      "group": "ffmpeg",
+      "version": "git-a35c87999 (shinchiro 20261005)",
+      "publisher": "shinchiro/mpv-winbuild-cmake",
+      "license": "GPL-3.0-or-later build of FFmpeg",
+      "url": "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261005/ffmpeg-x86_64-git-a35c87999.7z",
+      "sha256": "062a9ea3e438808ad2dd214003c8cb366488bc7476fb6d48842cb049f1dba06f",
+      "kind": "archive",
+      "dest": "vendor/ffmpeg",
+      "strip": 0
+    },
+    {
+      "id": "rustc",
+      "group": "rust",
+      "version": "1.99.1 (58cf8f9c3 2026-10-13)",
+      "publisher": "rust-lang (static.rust-lang.org)",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://static.rust-lang.org/dist/2026-10-15/rustc-1.99.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "00eb55f0c1fd330a0f7b82d288b32648b867bd523e55039d69c5914804dd7ad5",
+      "kind": "rust-component",
+      "dest": "tools/rust"
+    },
+    {
+      "id": "cargo",
+      "group": "rust",
+      "version": "0.100.0 (5f94df478 2026-08-27)",
+      "publisher": "rust-lang (static.rust-lang.org)",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://static.rust-lang.org/dist/2026-10-15/cargo-1.99.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "44753601667a1b201c9e2e4233d8311e2e7d3321273d6041a07e3d4e7966025b",
+      "kind": "rust-component",
+      "dest": "tools/rust"
+    },
+    {
+      "id": "rust-std",
+      "group": "rust",
+      "version": "1.99.1",
+      "publisher": "rust-lang (static.rust-lang.org)",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://static.rust-lang.org/dist/2026-10-15/rust-std-1.99.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "8ddc26705e13c46530c898524b0d2657b7d416a25e8d9ffe369a97b23a619bf6",
+      "kind": "rust-component",
+      "dest": "tools/rust"
+    },
+    {
+      "id": "rust-mingw",
+      "group": "rust",
+      "version": "1.99.1",
+      "publisher": "rust-lang (static.rust-lang.org)",
+      "license": "MIT OR Apache-2.0 (and mingw-w64 runtime licenses)",
+      "url": "https://static.rust-lang.org/dist/2026-10-15/rust-mingw-1.99.1-x86_64-pc-windows-gnullvm.tar.xz",
+      "sha256": "98d26260b8581f37309aba228d9613c2f27dff6c23f3eb9e1082577c662596eb",
+      "kind": "rust-component",
+      "dest": "tools/rust"
+    },
+    {
+      "id": "llvm-mingw",
+      "group": "rust",
+      "version": "20261006 (ucrt, x86_64 host)",
+      "publisher": "mstorsjo/llvm-mingw",
+      "license": "Apache-2.0 WITH LLVM-exception, mingw-w64 licenses",
+      "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-x86_64.zip",
+      "sha256": "317492c456aa27ee607a5919f1d2d38dcdc1112516a24d0bf4b00d078f52d17a",
+      "kind": "archive",
+      "dest": "tools/llvm-mingw",
+      "strip": 1
+    },
+    {
+      "id": "rust-std-armv7-linux-androideabi",
+      "group": "android",
+      "version": "1.99.1",
+      "publisher": "rust-lang (static.rust-lang.org)",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://static.rust-lang.org/dist/2026-10-15/rust-std-1.99.1-armv7-linux-androideabi.tar.xz",
+      "sha256": "8c5c8d2bb1faf551ab21de3c9f9f930bfc7e610222e08bfae43b9438413fe300",
+      "kind": "rust-component",
+      "dest": "tools/rust",
+      "_why": "The user's TV (Sony Bravia 4K VH22, MediaTek MT5895) runs 32-bit armeabi-v7a only"
+    },
+    {
+      "id": "python311-build",
+      "group": "android",
+      "version": "3.11.18 (python-build-standalone 20261026)",
+      "publisher": "astral-sh/python-build-standalone",
+      "license": "PSF-2.0 (and bundled library licenses)",
+      "_why": "Chaquopy's buildPython must match the app's Python (3.11, the newest with 32-bit Android ABIs); build machine only",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.11.18%2B20261026-x86_64-pc-windows-msvc-install_only.tar.gz",
+      "sha256": "75cb501dc11c7b55c6b447c58e4910bce5b1f609f1017328b4f3a858dfaf5428",
+      "kind": "archive",
+      "dest": "tools/python311",
+      "strip": 1
+    },
+    {
+      "id": "jdk21",
+      "group": "android",
+      "version": "21.0.13+9 (Eclipse Temurin)",
+      "publisher": "Eclipse Adoptium",
+      "license": "GPL-2.0 WITH Classpath-exception-2.0",
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+      "sha256": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+      "kind": "archive",
+      "dest": "tools/android/jdk",
+      "strip": 1
+    },
+    {
+      "id": "android-cmdline-tools",
+      "group": "android",
+      "version": "23.0 (build 16111833)",
+      "publisher": "Google (dl.google.com/android/repository)",
+      "license": "Android SDK License (free; accepted by sdkmanager --licenses)",
+      "_why": "Google publishes SHA-1 57d04f2d75eb8e8fffc5000a987e5de4b5a63e9d (repository2-3.xml); verified 2026-11-08, SHA-256 computed from that file",
+      "url": "https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip",
+      "sha256": "e5885e2e59038c0778a85fc19f01de7ce7c567c105553f7617b936b1e0e87b2b",
+      "kind": "archive",
+      "dest": "tools/android/sdk/cmdline-tools/latest",
+      "strip": 1
+    }
+  ]
+}

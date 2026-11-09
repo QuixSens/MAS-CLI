@@ -1,0 +1,35 @@
+# Python requirements for the Android TV app (Chaquopy, Python 3.11, armeabi-v7a).
+# Gradle: chaquopy { defaultConfig { pip { install("-r", "python-requirements.txt") } } }
+# All packages below are pure Python (py3-none-any wheels) - no native code, nothing to build.
+# Verified 2026-11-08 by installing exactly this set into envs\android-py311 (Python 3.11.18) and booting
+# watchweb.android_host (tests\unit\test_android_boot.py). Hashes (SHA-256 of the PyPI wheels, same as
+# config\web-requirements.txt / config\web-test-requirements.txt) are in the trailing comments.
+#
+# NOT listed on purpose: pydantic, pydantic-core, pydantic-settings (pydantic-core has no Android build)
+# -> android\python-shims\pydantic and \pydantic_settings go on the Python source path instead
+# (they must come before site-packages; nothing else may install real pydantic).
+# anime_sh itself is app source (copy of envs\anime-sh\anime_sh, not a pip package).
+#
+# --- website (config\web-requirements.txt) ---
+anyio==4.15.1  # sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101
+click==8.5.0  # sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360
+h11==0.16.0  # sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
+idna==3.20  # sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+starlette==1.9.0  # sha256:fd3f159936e882d06c1108f84688f7cda2cf85fc6a592a50edbd175e882c2ddc
+typing-extensions==4.16.0  # sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+uvicorn==0.54.0  # sha256:505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf
+# --- anime-sh runtime (what anime_sh.cli.container.build_container imports) ---
+httpx==0.28.1  # sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad
+httpcore==1.0.9  # sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55
+certifi==2026.10.19  # sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b
+aiosqlite==0.22.1  # sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb
+platformdirs==4.12.1  # sha256:7f251621befae78b2cb74616f9fc99d3fa3db0afba5035987731f8dcd430337d
+#
+# --- NOT needed at runtime (verified: build_container + all services work with none of them imported) ---
+# anime-sh declares typer / rich (CLI: anime_sh.cli.main only) and textual / textual-image / pillow (TUI, cover
+# art in the terminal, `anime doctor`). The website never imports them; do not install on the TV.
+#   typer>=0.12  rich>=13.7  textual>=8  textual-image>=0.7  colorama  shellingham  markdown-it-py  pygments ...
+#   pillow  - only anime_sh.tui / anime_sh.cli.doctor; Chaquopy has cp311 armeabi-v7a wheels if ever wanted:
+#   (use the version in the Chaquopy package repo, not PyPI latest). Optional.
+#   curl-cffi - optional impersonation transport (anime_sh.infra.http.client imports it lazily, falls back
+#   to httpx); has no Chaquopy wheel -> leave out.

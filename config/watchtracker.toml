@@ -1,0 +1,29 @@
+# Portable watch tracker settings. Delete a line to get the built-in default.
+
+[tracking]
+# Fraction of the duration that natural playback must reach for a title to
+# count as watched when you stop before the end.
+completion_threshold = 0.90
+# Fraction of the duration that must actually have been played (seeks excluded,
+# summed over the sessions since the last completion) before either the
+# threshold or a natural end-of-file can mark a title watched.
+min_completion_coverage = 0.50
+# What resuming a title you completed does: "restart" from 0:00, or "keep"
+# the last position.
+resume_completed = "restart"
+# A session shorter than this (active seconds, no seeks) does not move the
+# resume position - an accidental open does not lose your place.
+min_resume_session_seconds = 3.0
+# Titles stopped before this many seconds are not listed as resumable.
+resumable_min_seconds = 30.0
+
+[ingest]
+# How often the background ingester looks for new player events (seconds).
+poll_interval = 0.25
+# Archived spool files older than this are deleted (days, 0 keeps them).
+spool_retention_days = 90
+
+[apps]
+# Write newer canonical progress back into the apps before launching them.
+sync_anime_sh = true
+sync_moviebox = true

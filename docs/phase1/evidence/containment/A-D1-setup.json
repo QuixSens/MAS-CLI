@@ -1,0 +1,109 @@
+{
+ "window_s": 61.9,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 5,
+   "modified": 0,
+   "removed": 1,
+   "bytes_added": 2618,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe",
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bfbe3bbj2.output",
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-259.tmp",
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-261.tmp"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\npm-cache",
+   "added": 2,
+   "modified": 0,
+   "removed": 2,
+   "bytes_added": 17318,
+   "in_control": false,
+   "open_by": [
+    "node.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\npm-cache\\_logs\\2026-10-21T12_25_10_872Z-debug-0.log",
+    "C:\\Users\\Prince\\AppData\\Local\\npm-cache\\_logs\\2026-10-21T12_25_13_986Z-debug-0.log"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Microsoft",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [
+    "mpv.exe",
+    "msedge.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [],
+  "modified": [],
+  "removed": [],
+  "modified_not_in_control": []
+ },
+ "tracked_processes": [
+  [
+   "cmd.exe",
+   "C:\\Windows\\System32\\cmd.exe"
+  ],
+  [
+   "conhost.exe",
+   "C:\\Windows\\System32\\conhost.exe"
+  ],
+  [
+   "identity_helper.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\155.0.4283.62\\identity_helper.exe"
+  ],
+  [
+   "mpv.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe"
+  ],
+  [
+   "msedge.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  ],
+  [
+   "node.exe",
+   "D:\\Softwares\\NodeJS\\node.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe"
+  ],
+  [
+   "pythonw.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe"
+  ]
+ ]
+}

@@ -1,0 +1,109 @@
+{"t": 1792580569.128, "what": "setup", "run": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249", "seeded": {"auto_update": false, "default_player": "mpv", "download_dir": "D:\\Scripts\\MAS-CLI\\downloads\\moviebox"}, "mpv": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "data_dir": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249\\data\\apps\\moviebox\\data", "config_dir": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249\\data\\apps\\moviebox\\config"}
+{"t": 1792580569.952, "what": "bridge.version", "bridge": "0.0.1", "exe": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\bin\\moviebox-bridge.exe", "pid": 2448}
+{"t": 1792580573.315, "what": "search", "q": "The Odyssey", "n": 10, "ms": 3363, "top": [["The Odyssey", "2026", "movie", "2413592258760133680"], ["The Odyssey", "2026", "movie", "6335851466744896"], ["The Odyssey", "2026", "movie", "1138310903650209408"], ["The Odyssey [Hindi]", "2016", "movie", "4539367680146637736"], ["The Odyssey", "1997", "series", "2858641313510084392"]]}
+{"t": 1792580573.824, "what": "movie.details", "title": "The Odyssey", "year": "2026", "duration": "2h 52m", "seasons": 0}
+{"t": 1792580575.008, "what": "movie.A.releases", "ms": 1184, "n": 3, "releases": [["r1", "1080p", 1080, 824720, "https://bcdn.hakunaymatata.com"], ["r2", "480p", 480, 824720, "https://bcdn.hakunaymatata.com"], ["r3", "360p", 360, 824720, "https://bcdn.hakunaymatata.com"]]}
+{"t": 1792580575.129, "what": "movie.A.play", "ms": 121, "host": "https://bcdn.hakunaymatata.com", "identity": {"episode": 0, "provider": "moviebox", "season": 0, "subject_id": "2413592258760133680"}, "pid": 13580, "player": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "resume_seconds": null, "source_label": "", "state_file": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249\\data\\apps\\moviebox\\data\\playback\\moviebox_2413592258760133680_0_0.json", "title": "The Odyssey", "via_sidecar": null}
+{"t": 1792580603.368, "what": "movie.A.playing", "time_pos": 0.533333, "after_s": 28.4}
+{"t": 1792580603.403, "what": "movie.A.checkpoint", "mpv_pos": 0.533333, "db_pos": 0.033333, "cp_count": 1}
+{"t": 1792580604.445, "what": "movie.A.checkpoint", "mpv_pos": 1.566667, "db_pos": 1.566667, "cp_count": 3}
+{"t": 1792580605.474, "what": "movie.A.checkpoint", "mpv_pos": 2.6, "db_pos": 2.566667, "cp_count": 4}
+{"t": 1792580606.5, "what": "movie.A.checkpoint", "mpv_pos": 3.633333, "db_pos": 3.566667, "cp_count": 5}
+{"t": 1792580607.527, "what": "movie.A.checkpoint", "mpv_pos": 4.666667, "db_pos": 4.566667, "cp_count": 6}
+{"t": 1792580608.549, "what": "movie.A.checkpoint", "mpv_pos": 5.7, "db_pos": 5.566667, "cp_count": 7}
+{"t": 1792580609.578, "what": "movie.A.checkpoint", "mpv_pos": 6.7, "db_pos": 6.566667, "cp_count": 8}
+{"t": 1792580610.608, "what": "movie.A.checkpoint", "mpv_pos": 7.733333, "db_pos": 7.566667, "cp_count": 9}
+{"t": 1792580611.627, "what": "movie.A.checkpoint", "mpv_pos": 8.766667, "db_pos": 8.566667, "cp_count": 10}
+{"t": 1792580612.652, "what": "movie.A.checkpoint", "mpv_pos": 9.8, "db_pos": 9.566667, "cp_count": 11}
+{"t": 1792580613.68, "what": "movie.A.checkpoint", "mpv_pos": 10.8, "db_pos": 10.566667, "cp_count": 12}
+{"t": 1792580614.696, "what": "movie.A.checkpoint", "mpv_pos": 11.833333, "db_pos": 11.566667, "cp_count": 13}
+{"t": 1792580615.714, "what": "movie.A.checkpoint", "mpv_pos": 12.866667, "db_pos": 12.566667, "cp_count": 14}
+{"t": 1792580616.74, "what": "movie.A.checkpoint", "mpv_pos": 13.9, "db_pos": 13.566667, "cp_count": 15}
+{"t": 1792580617.763, "what": "movie.A.checkpoint", "mpv_pos": 14.9, "db_pos": 14.566667, "cp_count": 16}
+{"t": 1792580618.8, "what": "movie.A.checkpoint", "mpv_pos": 15.933333, "db_pos": 15.566667, "cp_count": 17}
+{"t": 1792580619.82, "what": "movie.A.checkpoint", "mpv_pos": 16.966667, "db_pos": 16.566667, "cp_count": 18}
+{"t": 1792580620.875, "what": "movie.A.checkpoint", "mpv_pos": 18.0, "db_pos": 17.566667, "cp_count": 19}
+{"t": 1792580621.896, "what": "movie.A.checkpoint", "mpv_pos": 19.033333, "db_pos": 18.566667, "cp_count": 20}
+{"t": 1792580622.946, "what": "movie.A.checkpoint", "mpv_pos": 20.066667, "db_pos": 19.566667, "cp_count": 21}
+{"t": 1792580623.96, "what": "movie.A.checkpoint", "mpv_pos": 21.1, "db_pos": 20.566667, "cp_count": 22}
+{"t": 1792580624.979, "what": "movie.A.checkpoint", "mpv_pos": 22.133333, "db_pos": 21.566667, "cp_count": 23}
+{"t": 1792580626.002, "what": "movie.A.checkpoint", "mpv_pos": 23.133333, "db_pos": 22.566667, "cp_count": 24}
+{"t": 1792580627.04, "what": "movie.A.checkpoint", "mpv_pos": 24.166667, "db_pos": 23.566667, "cp_count": 25}
+{"t": 1792580628.062, "what": "movie.A.checkpoint", "mpv_pos": 25.2, "db_pos": 24.566667, "cp_count": 26}
+{"t": 1792580629.109, "what": "movie.A.checkpoint", "mpv_pos": 26.233333, "db_pos": 25.566667, "cp_count": 27}
+{"t": 1792580630.136, "what": "movie.A.checkpoint", "mpv_pos": 27.266667, "db_pos": 26.566667, "cp_count": 28}
+{"t": 1792580631.162, "what": "movie.A.checkpoint", "mpv_pos": 28.3, "db_pos": 27.566667, "cp_count": 29}
+{"t": 1792580632.181, "what": "movie.A.checkpoint", "mpv_pos": 29.333333, "db_pos": 28.566667, "cp_count": 30}
+{"t": 1792580633.207, "what": "movie.A.checkpoint", "mpv_pos": 30.366667, "db_pos": 29.6, "cp_count": 31}
+{"t": 1792580635.014, "what": "movie.A.quit", "pos_at_quit": 31.366667, "mpv_exited": true}
+{"t": 1792580635.035, "what": "movie.A.db", "sessions": [{"id": "20261021T110255Z-13580-d226949a-b1c3cc", "source_app": "moviebox", "launcher": "moviebox", "state": "ended", "end_reason": "quit", "start_position": 0.0, "last_position": 31.366667, "duration": 9932.533333, "active_seconds": 31.318424, "media_seconds": 31.366667, "seek_count": 0, "completed": 0, "is_rewatch": 0, "started_at": 1792580575160, "last_position_at": 1792580634221, "cp_count": 33, "cp_gap_max_ms": 1009, "media_id": 1, "identity_key": "moviebox:moviebox:2413592258760133680", "kind": "movie", "category": "film", "title": "The Odyssey", "parent_id": null}], "progress": {"id": 1, "identity_key": "moviebox:moviebox:2413592258760133680", "kind": "movie", "title": "The Odyssey", "media_id": 1, "resume_position": 31.366667, "resume_at": 1792580634221, "resume_source": "session", "resume_session_id": "20261021T110255Z-13580-d226949a-b1c3cc", "duration": 9932.533333, "latest_completed": 0, "watched": 0, "completion_count": 0, "first_completed_at": null, "last_completed_at": null, "coverage_seconds": 31.366667, "coverage_json": "[[0.0, 31.37]]", "total_active_seconds": 31.318424, "total_media_seconds": 31.366667, "session_count": 1, "last_watched_at": 1792580634221, "updated_at": 1792580635008}}
+{"t": 1792580635.039, "what": "movie.A.moviebox_history", "items": [{"completed": false, "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg", "duration_seconds": 9933, "episode": 0, "progress_seconds": 31, "provider": "moviebox", "release_year": "2026", "season": 0, "stream_filename": "The Odyssey_360P", "stype": 1, "subject_id": "2413592258760133680", "timestamp": 1792580634, "title": "The Odyssey"}]}
+{"t": 1792580637.922, "what": "movie.B.releases", "ms": 2882, "n": 3, "releases": [["r4", "1080p", 1080, 824720, "https://bcdn.hakunaymatata.com"], ["r5", "480p", 480, 824720, "https://bcdn.hakunaymatata.com"], ["r6", "360p", 360, 824720, "https://bcdn.hakunaymatata.com"]]}
+{"t": 1792580637.94, "what": "movie.B.play", "ms": 18, "host": "https://bcdn.hakunaymatata.com", "identity": {"episode": 0, "provider": "moviebox", "season": 0, "subject_id": "2413592258760133680"}, "pid": 24924, "player": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "resume_seconds": 31, "source_label": "", "state_file": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249\\data\\apps\\moviebox\\data\\playback\\moviebox_2413592258760133680_0_0.json", "title": "The Odyssey", "via_sidecar": null}
+{"t": 1792580638.081, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580639.084, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580640.087, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580641.089, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580642.093, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580643.095, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580644.099, "what": "movie.B.checkpoint", "mpv_pos": null, "db_pos": 31.366667, "cp_count": 33}
+{"t": 1792580645.099, "what": "movie.B.playing", "time_pos": 31.366667, "after_s": 7.2}
+{"t": 1792580645.124, "what": "movie.B.checkpoint", "mpv_pos": 31.366667, "db_pos": 31.3, "cp_count": 2}
+{"t": 1792580646.139, "what": "movie.B.checkpoint", "mpv_pos": 32.4, "db_pos": 32.3, "cp_count": 3}
+{"t": 1792580647.161, "what": "movie.B.checkpoint", "mpv_pos": 33.4, "db_pos": 33.3, "cp_count": 4}
+{"t": 1792580648.179, "what": "movie.B.checkpoint", "mpv_pos": 34.433333, "db_pos": 34.266667, "cp_count": 5}
+{"t": 1792580649.205, "what": "movie.B.checkpoint", "mpv_pos": 35.433333, "db_pos": 35.3, "cp_count": 6}
+{"t": 1792580650.236, "what": "movie.B.checkpoint", "mpv_pos": 36.466667, "db_pos": 36.3, "cp_count": 7}
+{"t": 1792580651.255, "what": "movie.B.checkpoint", "mpv_pos": 37.5, "db_pos": 37.3, "cp_count": 8}
+{"t": 1792580652.284, "what": "movie.B.checkpoint", "mpv_pos": 38.533333, "db_pos": 38.3, "cp_count": 9}
+{"t": 1792580653.302, "what": "movie.B.checkpoint", "mpv_pos": 39.533333, "db_pos": 39.3, "cp_count": 10}
+{"t": 1792580654.332, "what": "movie.B.checkpoint", "mpv_pos": 40.566667, "db_pos": 40.3, "cp_count": 11}
+{"t": 1792580655.369, "what": "movie.B.checkpoint", "mpv_pos": 41.6, "db_pos": 41.3, "cp_count": 12}
+{"t": 1792580656.414, "what": "movie.B.checkpoint", "mpv_pos": 42.633333, "db_pos": 42.266667, "cp_count": 13}
+{"t": 1792580658.149, "what": "movie.B.quit", "pos_at_quit": 43.666667, "mpv_exited": true}
+{"t": 1792580658.167, "what": "movie.B.db", "sessions": [{"id": "20261021T110255Z-13580-d226949a-b1c3cc", "source_app": "moviebox", "launcher": "moviebox", "state": "ended", "end_reason": "quit", "start_position": 0.0, "last_position": 31.366667, "duration": 9932.533333, "active_seconds": 31.318424, "media_seconds": 31.366667, "seek_count": 0, "completed": 0, "is_rewatch": 0, "started_at": 1792580575160, "last_position_at": 1792580634221, "cp_count": 33, "cp_gap_max_ms": 1009, "media_id": 1, "identity_key": "moviebox:moviebox:2413592258760133680", "kind": "movie", "category": "film", "title": "The Odyssey", "parent_id": null}, {"id": "20261021T110357Z-24924-acb6f181-4f54ce", "source_app": "moviebox", "launcher": "moviebox", "state": "ended", "end_reason": "quit", "start_position": 31.0, "last_position": 43.666667, "duration": 9932.533333, "active_seconds": 12.647136, "media_seconds": 12.666667, "seek_count": 0, "completed": 0, "is_rewatch": 0, "started_at": 1792580637941, "last_position_at": 1792580657404, "cp_count": 15, "cp_gap_max_ms": 1001, "media_id": 1, "identity_key": "moviebox:moviebox:2413592258760133680", "kind": "movie", "category": "film", "title": "The Odyssey", "parent_id": null}], "progress": {"id": 1, "identity_key": "moviebox:moviebox:2413592258760133680", "kind": "movie", "title": "The Odyssey", "media_id": 1, "resume_position": 43.666667, "resume_at": 1792580657404, "resume_source": "session", "resume_session_id": "20261021T110357Z-24924-acb6f181-4f54ce", "duration": 9932.533333, "latest_completed": 0, "watched": 0, "completion_count": 0, "first_completed_at": null, "last_completed_at": null, "coverage_seconds": 43.666667, "coverage_json": "[[0.0, 43.67]]", "total_active_seconds": 43.965559999999996, "total_media_seconds": 44.033333999999996, "session_count": 2, "last_watched_at": 1792580657404, "updated_at": 1792580658144}}
+{"t": 1792580658.171, "what": "movie.B.moviebox_history", "items": [{"completed": false, "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg", "duration_seconds": 9933, "episode": 0, "progress_seconds": 44, "provider": "moviebox", "release_year": "2026", "season": 0, "stream_filename": "The Odyssey_360P", "stype": 1, "subject_id": "2413592258760133680", "timestamp": 1792580657, "title": "The Odyssey"}]}
+{"t": 1792580658.2, "what": "movie.sync_after_B", "import_report": {"history_items": 1, "imported": 0, "skipped_older_or_same": 1}, "sync_back_dry": {"candidates": 1, "updated": 0, "skipped_app_newer": 1, "skipped_pending": 0, "skipped_not_in_app": 0, "dry_run": true, "items": []}}
+{"t": 1792580658.255, "what": "movie.stale", "import_report": {"history_items": 1, "imported": 0, "skipped_older_or_same": 1}, "canonical_resume": 43.666667, "sync_back": {"candidates": 1, "updated": 1, "skipped_app_newer": 0, "skipped_pending": 0, "skipped_not_in_app": 0, "dry_run": false, "items": ["The Odyssey s0e0 -> 44s"]}, "inbox_before_reconcile": ["moviebox_2413592258760133680_0_0.json"], "moviebox_history_after": [{"completed": false, "cover_url": "https://pbcdn.aoneroom.com/image/2026/10/15/84af36af854730d4d0936d8c84879b03.jpg", "duration_seconds": 9933, "episode": 0, "progress_seconds": 44, "provider": "moviebox", "release_year": "2026", "season": 0, "stream_filename": "The Odyssey_360P", "stype": 1, "subject_id": "2413592258760133680", "timestamp": 1792580657, "title": "The Odyssey"}], "inbox_after_reconcile": []}
+{"t": 1792580659.456, "what": "search", "q": "The Night Manager", "n": 10, "ms": 1201, "top": [["The Night Manager [Hindi] S1-S2", "2016", "series", "8022479500279775376"], ["The Night Manager [Hindi]", "2023", "series", "3543367375544354352"], ["The Night Manager S1-S2", "2016", "series", "225459289534647448"], ["The Night Manager", "2023", "series", "7486375926063058672"], ["The Night Manager", "2026", "series", "9134654658202454632"]]}
+{"t": 1792580659.838, "what": "series.details", "title": "The Night Manager [Hindi]", "seasons": [[1, 6], [2, 6]]}
+{"t": 1792580661.061, "what": "series.A.releases", "ms": 1222, "n": 2, "releases": [["r7", "1080p", 1080, 824720, "https://bcdn.hakunaymatata.com"], ["r8", "480p", 480, 824720, "https://bcdn.hakunaymatata.com"]]}
+{"t": 1792580661.072, "what": "series.A.play", "ms": 11, "host": "https://bcdn.hakunaymatata.com", "identity": {"episode": 1, "provider": "moviebox", "season": 1, "subject_id": "8022479500279775376"}, "pid": 28452, "player": "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe", "resume_seconds": null, "source_label": "", "state_file": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike1-20261021-163249\\data\\apps\\moviebox\\data\\playback\\moviebox_8022479500279775376_1_1.json", "title": "The Night Manager", "via_sidecar": null}
+{"t": 1792580661.193, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580662.211, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580663.212, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580664.215, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580665.22, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580666.223, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580667.229, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580668.231, "what": "series.A.checkpoint", "mpv_pos": null, "db_pos": 43.666667, "cp_count": 15}
+{"t": 1792580669.352, "what": "series.A.playing", "time_pos": 0.0, "after_s": 8.3}
+{"t": 1792580669.367, "what": "series.A.checkpoint", "mpv_pos": 0.0, "db_pos": null, "cp_count": 0}
+{"t": 1792580670.384, "what": "series.A.checkpoint", "mpv_pos": 0.92, "db_pos": 0.72, "cp_count": 2}
+{"t": 1792580671.414, "what": "series.A.checkpoint", "mpv_pos": 1.92, "db_pos": 1.72, "cp_count": 3}
+{"t": 1792580672.449, "what": "series.A.checkpoint", "mpv_pos": 2.96, "db_pos": 2.68, "cp_count": 4}
+{"t": 1792580673.473, "what": "series.A.checkpoint", "mpv_pos": 4.0, "db_pos": 3.68, "cp_count": 5}
+{"t": 1792580674.492, "what": "series.A.checkpoint", "mpv_pos": 5.04, "db_pos": 4.68, "cp_count": 6}
+{"t": 1792580675.521, "what": "series.A.checkpoint", "mpv_pos": 6.04, "db_pos": 5.68, "cp_count": 7}
+{"t": 1792580676.548, "what": "series.A.checkpoint", "mpv_pos": 7.08, "db_pos": 6.68, "cp_count": 8}
+{"t": 1792580677.584, "what": "series.A.checkpoint", "mpv_pos": 8.08, "db_pos": 7.72, "cp_count": 9}
+{"t": 1792580678.633, "what": "series.A.checkpoint", "mpv_pos": 9.12, "db_pos": 8.72, "cp_count": 10}
+{"t": 1792580679.65, "what": "series.A.checkpoint", "mpv_pos": 10.2, "db_pos": 9.72, "cp_count": 11}
+{"t": 1792580680.676, "what": "series.A.checkpoint", "mpv_pos": 11.2, "db_pos": 10.72, "cp_count": 12}
+{"t": 1792580681.702, "what": "series.A.checkpoint", "mpv_pos": 12.24, "db_pos": 11.72, "cp_count": 13}
+{"t": 1792580682.721, "what": "series.A.checkpoint", "mpv_pos": 13.28, "db_pos": 12.72, "cp_count": 14}
+{"t": 1792580683.748, "what": "series.A.checkpoint", "mpv_pos": 14.28, "db_pos": 13.72, "cp_count": 15}
+{"t": 1792580684.777, "what": "series.A.checkpoint", "mpv_pos": 15.28, "db_pos": 14.72, "cp_count": 16}
+{"t": 1792580685.803, "what": "series.A.checkpoint", "mpv_pos": 16.32, "db_pos": 15.72, "cp_count": 17}
+{"t": 1792580686.82, "what": "series.A.checkpoint", "mpv_pos": 17.36, "db_pos": 16.72, "cp_count": 18}
+{"t": 1792580687.838, "what": "series.A.checkpoint", "mpv_pos": 18.36, "db_pos": 17.72, "cp_count": 19}
+{"t": 1792580688.88, "what": "series.A.checkpoint", "mpv_pos": 19.4, "db_pos": 18.72, "cp_count": 20}
+{"t": 1792580689.913, "what": "series.A.checkpoint", "mpv_pos": 20.44, "db_pos": 19.72, "cp_count": 21}
+{"t": 1792580690.929, "what": "series.A.checkpoint", "mpv_pos": 21.48, "db_pos": 20.72, "cp_count": 22}
+{"t": 1792580691.959, "what": "series.A.checkpoint", "mpv_pos": 22.48, "db_pos": 21.72, "cp_count": 23}
+{"t": 1792580692.991, "what": "series.A.checkpoint", "mpv_pos": 23.52, "db_pos": 22.72, "cp_count": 24}
+{"t": 1792580694.036, "what": "series.A.checkpoint", "mpv_pos": 24.52, "db_pos": 23.72, "cp_count": 25}
+{"t": 1792580695.778, "what": "series.A.quit", "pos_at_quit": 25.6, "mpv_exited": true}
+{"t": 1792580695.828, "what": "series.A.db", "sessions": [{"id": "20261021T110421Z-28452-b647d3b7-a05d71", "source_app": "moviebox", "launcher": "moviebox", "state": "ended", "end_reason": "quit", "start_position": 0.0, "last_position": 25.6, "duration": 3489.68, "active_seconds": 25.576322, "media_seconds": 25.6, "seek_count": 0, "completed": 0, "is_rewatch": 0, "started_at": 1792580661079, "last_position_at": 1792580695027, "cp_count": 27, "cp_gap_max_ms": 1002, "media_id": 3, "identity_key": "moviebox:moviebox:8022479500279775376:s1e1", "kind": "episode", "category": "tv", "title": "The Night Manager", "parent_id": 2}], "parent": {"id": 2, "kind": "series", "category": "tv", "identity_key": "moviebox:moviebox:8022479500279775376", "title": "The Night Manager"}, "moviebox_history": [{"completed": false, "cover_url": "https://pbcdn.aoneroom.com/image/2026/01/27/a77533d1bb0290585e4d5700def36788.jpg", "duration_seconds": 3490, "episode": 1, "progress_seconds": 26, "provider": "moviebox", "release_year": "2016", "season": 1, "stream_filename": null, "stype": 2, "subject_id": "8022479500279775376", "timestamp": 1792580695, "title": "The Night Manager"}], "import_report": {"history_items": 2, "imported": 0, "skipped_older_or_same": 2}}
+{"t": 1792580695.847, "what": "counts", "media": 3, "playback_session": 3, "completion": 0, "imported_progress": 0, "ingest_error": 0, "player_instance": 3}
+{"t": 1792580695.881, "what": "bridge.closed", "exit": 0}

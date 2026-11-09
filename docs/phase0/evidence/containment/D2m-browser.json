@@ -1,0 +1,318 @@
+{
+ "window": [
+  1792582072.9735522,
+  1792582233.4560287
+ ],
+ "seconds": 160.5,
+ "fs": {
+  "added": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\INetCache\\IE\\A4KR4JAG\\V1Profile[1].json",
+    "f",
+    4182
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bmnmjczz3.output",
+    "f",
+    613
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-77.tmp",
+    "f",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-79.tmp",
+    "f",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-81.tmp",
+    "f",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd2",
+    "f",
+    2455656
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd3",
+    "f",
+    839420
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd4",
+    "f",
+    1264112
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd5",
+    "f",
+    1367136
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd6",
+    "f",
+    1457752
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd7",
+    "f",
+    1780360
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd8",
+    "f",
+    4431536
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dd9",
+    "f",
+    5830256
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dda",
+    "f",
+    8035872
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001ddb",
+    "f",
+    4850024
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001ddc",
+    "f",
+    1673388
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001ddd",
+    "f",
+    3437392
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dde",
+    "f",
+    5001364
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001ddf",
+    "f",
+    2779956
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001de0",
+    "f",
+    2028144
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001de1",
+    "f",
+    2378576
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005265.log",
+    "f",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005267.ldb",
+    "f",
+    1683265
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\26805aab7738c014.customDestinations-ms",
+    "f",
+    4318
+   ]
+  ],
+  "modified": [
+   [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+    40552
+   ],
+   [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl",
+    3625527
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Credentials\\F11F95DC195C10BB6DF76D3E184F84EF",
+    4864
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\AT\\r_74DB6FURNR2TGPBK\\c_Q1JJ95IJFFRNT2GU.bin",
+    16486
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\Accounts\\r_74DB6FURNR2TGPBK.bin",
+    2646
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\ID\\r_74DB6FURNR2TGPBK\\c_Q1JJ95IJFFRNT2GU.bin",
+    2262
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\accounts\\3d09705aefedb947",
+    2781
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_avatar",
+    275877
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_avatar_metadata",
+    1520
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_substrate_profile",
+    4182
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_substrate_profile_metadata",
+    1581
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\3127b3dafd53e06a89a497ffab70ca9cf3ce3f0a.tbres",
+    16650
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\b5a9340341570e0792ced73f27e8f9babdd00972.tbres",
+    19034
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive",
+    2104
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\WebCache\\V01.chk",
+    8192
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1",
+    82944
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\MANIFEST-000001",
+    439936
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Cookies",
+    655360
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Cookies-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Network Persistent State",
+    110228
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Preferences",
+    219309
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-storage.json",
+    416
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\ccba5a5986c77e43.customDestinations-ms",
+    4318
+   ]
+  ],
+  "removed": [
+   "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bjw046bgh.output",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_0000f9",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_0000fb",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001454",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001455",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00148f",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001490",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001492",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001513",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00152b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001653",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001654",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001655",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001656",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001657",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001658",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001659",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165a",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165c",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165d",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165e",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00165f",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001660",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001661",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001662",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001663",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001664",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001665",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001666",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001667",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001668",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001669",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00166a",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00166b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001673",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001674",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001757",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001758",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001759",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00175a",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00175b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_00175c",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d67",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d68",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d69",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d6a",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d6b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d6c",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d6e",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d6f",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d70",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d73",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d74",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d75",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d76",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d77",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d78",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d79",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d7a",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001d7b",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005258.ldb",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005260.ldb",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005261.log",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Local Storage\\leveldb\\005262.ldb"
+  ]
+ },
+ "reg": {
+  "added": [
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties\\198274"
+  ],
+  "modified": [
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Microsoft\\AuthCookies\\Live\\Default\\CAW",
+   "HKCU\\Software\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs",
+   "HKCU\\Software\\Microsoft\\Edge\\PrefsEnclave",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\InterruptState",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\KeyCache\\00037FFE3929E57F",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\UserExtendedProperties\\princekirtipatel12@gmail.com",
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\\JumplistData",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties"
+  ],
+  "removed": []
+ }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "watch-tracker-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Watch Tracker website frontend. Built into web/dist and served by src/watchweb (no dev server needed at runtime).",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0"
+  }
+}

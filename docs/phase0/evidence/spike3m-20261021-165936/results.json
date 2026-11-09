@@ -1,0 +1,54 @@
+{
+  "edge_args": [
+    "--user-data-dir=D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike3m-20261021-165936\\edge-profile",
+    "--app=http://127.0.0.1:52046/launch?t=Zf9ycer8V-QeoDcmqtgibOoIH28pFs4tXJQ3B6y9LPc",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--profile-directory=WatchTracker",
+    "--disable-background-mode"
+  ],
+  "ui_probe": {
+    "t": 1792582177.893,
+    "what": "ui.probe",
+    "origin": "http://127.0.0.1:52046",
+    "body": {
+      "loaded_at": 1792582177890,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0"
+    }
+  },
+  "page_load_s": 1.0,
+  "browser_requests": [
+    [
+      "GET",
+      "/launch"
+    ],
+    [
+      "GET",
+      "/"
+    ],
+    [
+      "GET",
+      "/assets/index-CKZzbBVE.js"
+    ],
+    [
+      "GET",
+      "/api/health"
+    ],
+    [
+      "GET",
+      "/favicon.ico"
+    ],
+    [
+      "POST",
+      "/api/ui-probe"
+    ]
+  ],
+  "denied": [],
+  "edge_processes_while_open": 13,
+  "edge_graceful_close": false,
+  "after": {
+    "server_alive": false,
+    "mpv_alive": null,
+    "edge_left": 0
+  }
+}

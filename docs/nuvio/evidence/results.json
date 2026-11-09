@@ -1,0 +1,2664 @@
+{
+ "started": "2026-10-26 20:29:38",
+ "titles": [
+  {
+   "title": "Maharaj",
+   "year": 2024,
+   "imdb": "tt14199380",
+   "wikidata": null,
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Maharaj [Hindi]",
+      "year": "2024",
+      "type": "movie",
+      "id": "3676703226499400248"
+     },
+     {
+      "title": "Maharaj",
+      "year": "2024",
+      "type": "movie",
+      "id": "6209232659680739976"
+     }
+    ],
+    "ms": 1867
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 788
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt14199380": {
+      "n_results": 0,
+      "matches": []
+     },
+     "Maharaj": {
+      "n_results": 3,
+      "matches": [
+       {
+        "title": "Maharaj (2024) Netflix WEB-DL {Hindi DD5.1} Full Movie 480p [450MB] | 720p [1.1GB] | 1080p [2.6GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "dd5.1",
+         "hindi",
+         "web-dl"
+        ],
+        "imdb_id": "tt4501268"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "error"
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Vikram Vedha",
+   "year": 2022,
+   "imdb": "tt13131350",
+   "wikidata": {
+    "qid": "Q110550806",
+    "label": "Vikram Vedha",
+    "tmdb": [
+     "851783"
+    ],
+    "years": [
+     "2022"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 9,
+    "matches": [
+     {
+      "title": "Vikram Vedha",
+      "year": "2022",
+      "type": "movie",
+      "id": "1595506964505708656"
+     },
+     {
+      "title": "Vikram Vedha",
+      "year": "2022",
+      "type": "movie",
+      "id": "7937705488941566504"
+     },
+     {
+      "title": "Vikram Vedha [Tamil]",
+      "year": "2023",
+      "type": "movie",
+      "id": "8684164841961129496"
+     },
+     {
+      "title": "Vikram Vedha [Bengali]",
+      "year": "2022",
+      "type": "movie",
+      "id": "5118834239542363784"
+     }
+    ],
+    "ms": 506
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 424
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt13131350": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Vikram Vedha (2022) Hindi ORG. Full Movie WEB-DL 480p [500MB] | 720p [1.2GB] | 1080p [3GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "hindi",
+         "web-dl"
+        ],
+        "imdb_id": "tt13131350"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Vikram Vedha",
+   "year": 2017,
+   "imdb": "tt6148156",
+   "wikidata": {
+    "qid": "Q27963176",
+    "label": "Vikram Vedha",
+    "tmdb": [
+     "432139"
+    ],
+    "years": [
+     "2017"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 9,
+    "matches": [
+     {
+      "title": "Vikram Vedha [Hindi]",
+      "year": "2017",
+      "type": "movie",
+      "id": "559778939338645280"
+     },
+     {
+      "title": "Vikram Vedha",
+      "year": "2017",
+      "type": "movie",
+      "id": "5550309058206387632"
+     }
+    ],
+    "ms": 468
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 415
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt6148156": {
+      "n_results": 1,
+      "matches": []
+     },
+     "Vikram Vedha": {
+      "n_results": 1,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Maharaja",
+   "year": 2024,
+   "imdb": "tt26548265",
+   "wikidata": {
+    "qid": "Q126595889",
+    "label": "Maharaja",
+    "tmdb": [
+     "1118224"
+    ],
+    "years": [
+     "2024"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Maharaja [Hindi]",
+      "year": "2023",
+      "type": "movie",
+      "id": "720038772041286912"
+     },
+     {
+      "title": "Maharaja",
+      "year": "2024",
+      "type": "movie",
+      "id": "5648604130714208952"
+     }
+    ],
+    "ms": 359
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 410
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt26548265": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "MahaRaja (2024) Hindi ORG. DD5.1 NF WEB-DL 480p [450MB] | 720p [1.4GB] | 1080p [3GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "dd5.1",
+         "hindi",
+         "web-dl"
+        ],
+        "imdb_id": "tt26548265"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 3,
+    "matches": [
+     {
+      "title": "Maharaja 2024 Dual Audio Hindi-Tamil 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "dual audio",
+       "hindi",
+       "tamil"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Dangal",
+   "year": 2016,
+   "imdb": "tt5074352",
+   "wikidata": {
+    "qid": "Q20762668",
+    "label": "Dangal",
+    "tmdb": [
+     "360814"
+    ],
+    "years": [
+     "2016",
+     "2017"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Dangal [Hindi]",
+      "year": "2016",
+      "type": "movie",
+      "id": "6536680219003552816"
+     },
+     {
+      "title": "Dangal [Telugu]",
+      "year": "2016",
+      "type": "movie",
+      "id": "7266579246502887792"
+     },
+     {
+      "title": "Dangal[Hindi]",
+      "year": "2016",
+      "type": "movie",
+      "id": "9157745299497050120"
+     },
+     {
+      "title": "Dangal",
+      "year": "2016",
+      "type": "movie",
+      "id": "4714113318162777928"
+     }
+    ],
+    "ms": 397
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 405
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt5074352": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Dangal (2016) BluRay [Hindi DD5.1] 480p 720p 1080p Dual Audio [x264/ESubs] | Full Movie",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "bluray",
+         "dd5.1",
+         "dual audio",
+         "esubs",
+         "hindi",
+         "x264"
+        ],
+        "imdb_id": "tt5074352"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Dangal 2016 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "3 Idiots",
+   "year": 2009,
+   "imdb": "tt1187043",
+   "wikidata": {
+    "qid": "Q229633",
+    "label": "3 Idiots",
+    "tmdb": [
+     "20453"
+    ],
+    "years": [
+     "2009",
+     "2013"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "3 Idiots [Hindi]",
+      "year": "2009",
+      "type": "movie",
+      "id": "588327501055886320"
+     },
+     {
+      "title": "3 Idiots",
+      "year": "2009",
+      "type": "movie",
+      "id": "4887629165308043272"
+     }
+    ],
+    "ms": 661
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 18,
+    "matches": [],
+    "ms": 476
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt1187043": {
+      "n_results": 1,
+      "matches": []
+     },
+     "3 Idiots": {
+      "n_results": 15,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 2,
+    "matches": [
+     {
+      "title": "3 Idiots 2009 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Sholay",
+   "year": 1975,
+   "imdb": "tt0073707",
+   "wikidata": {
+    "qid": "Q949228",
+    "label": "Sholay",
+    "tmdb": [
+     "12259"
+    ],
+    "years": [
+     "1975"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Sholay [Hindi]",
+      "year": "1975",
+      "type": "movie",
+      "id": "3396486915724560032"
+     },
+     {
+      "title": "Sholay",
+      "year": "1975",
+      "type": "movie",
+      "id": "7246090239771824120"
+     }
+    ],
+    "ms": 464
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 391
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": null
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt0073707": {
+      "n_results": 2,
+      "matches": []
+     },
+     "Sholay": {
+      "n_results": 0,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 1,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Pyaasa",
+   "year": 1957,
+   "imdb": "tt0050825",
+   "wikidata": {
+    "qid": "Q747936",
+    "label": "Paths of Glory",
+    "tmdb": [
+     "975"
+    ],
+    "years": [
+     "1957",
+     "1958",
+     "1959"
+    ]
+   },
+   "moviebox": {
+    "status": "not_found",
+    "n_results": 5,
+    "matches": [],
+    "ms": 476
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 431
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt0050825": {
+      "n_results": 0,
+      "matches": []
+     },
+     "Pyaasa": {
+      "n_results": 0,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Jaane Bhi Do Yaaro",
+   "year": 1983,
+   "imdb": "tt0085743",
+   "wikidata": {
+    "qid": "Q3071387",
+    "label": "Jaane Bhi Do Yaaro",
+    "tmdb": [
+     "25499"
+    ],
+    "years": [
+     "1983"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Jaane Bhi Do Yaaro [Hindi]",
+      "year": "1983",
+      "type": "movie",
+      "id": "4162820527142355336"
+     }
+    ],
+    "ms": 504
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 4,
+    "matches": [],
+    "ms": 414
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": null
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt0085743": {
+      "n_results": 3,
+      "matches": []
+     },
+     "Jaane Bhi Do Yaaro": {
+      "n_results": 4,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Andaz Apna Apna",
+   "year": 1994,
+   "imdb": "tt0109206",
+   "wikidata": {
+    "qid": "Q2762808",
+    "label": "Bandit Queen",
+    "tmdb": [
+     "14785"
+    ],
+    "years": [
+     "1994",
+     "1995"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Andaz Apna Apna [Hindi]",
+      "year": "1994",
+      "type": "movie",
+      "id": "150580293899018600"
+     },
+     {
+      "title": "Andaz Apna Apna",
+      "year": "1994",
+      "type": "movie",
+      "id": "4265634529089572640"
+     }
+    ],
+    "ms": 442
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 3,
+    "matches": [],
+    "ms": 408
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt0109206": {
+      "n_results": 1,
+      "matches": []
+     },
+     "Andaz Apna Apna": {
+      "n_results": 1,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Kabhi Khushi Kabhie Gham",
+   "year": 2001,
+   "imdb": "tt0248126",
+   "wikidata": {
+    "qid": "Q466443",
+    "label": "Sometimes Happiness Sometimes Sadness...",
+    "tmdb": [
+     "10757"
+    ],
+    "years": [
+     "2001",
+     "2003"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Kabhi Khushi Kabhie Gham...",
+      "year": "2001",
+      "type": "movie",
+      "id": "4542007771847348016"
+     }
+    ],
+    "ms": 481
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 10,
+    "matches": [],
+    "ms": 412
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt0248126": {
+      "n_results": 1,
+      "matches": []
+     },
+     "Kabhi Khushi Kabhie Gham": {
+      "n_results": 1,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Kabhi Khushi Kabhie Gham 2001 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Gangs of Wasseypur",
+   "year": 2012,
+   "imdb": "tt1954470",
+   "wikidata": {
+    "qid": "Q2690472",
+    "label": "Gangs of Wasseypur – Part 1",
+    "tmdb": [
+     "117691"
+    ],
+    "years": [
+     "2012"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 7,
+    "matches": [
+     {
+      "title": "Gangs of Wasseypur [Hindi]",
+      "year": "2012",
+      "type": "movie",
+      "id": "3173907416794760240"
+     }
+    ],
+    "ms": 621
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 2,
+    "matches": [],
+    "ms": 435
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt1954470": {
+      "n_results": 4,
+      "matches": []
+     },
+     "Gangs of Wasseypur": {
+      "n_results": 2,
+      "matches": [
+       {
+        "title": "Gangs of Wasseypur Part – 2 (2012) Hindi Full Movie BluRay 480p [400MB] | 720p [1.3GB] | 1080p [4.6GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "bluray",
+         "hindi"
+        ],
+        "imdb_id": ""
+       },
+       {
+        "title": "Gangs of Wasseypur Part 1 (2012) Hindi Full Movie 480p [450MB] | 720p [1GB] | 1080p [4.6GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "hindi"
+        ],
+        "imdb_id": ""
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Gangs of Wasseypur – Part 1 2012 Hindi 720p",
+      "tags": [
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "The Lunchbox",
+   "year": 2013,
+   "imdb": "tt2350496",
+   "wikidata": {
+    "qid": "Q13423399",
+    "label": "The Lunchbox",
+    "tmdb": [
+     "191714"
+    ],
+    "years": [
+     "2013"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "The Lunchbox [Hindi]",
+      "year": "2013",
+      "type": "movie",
+      "id": "2518519321802989344"
+     }
+    ],
+    "ms": 511
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 18,
+    "matches": [],
+    "ms": 511
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt2350496": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "The Lunchbox (2013) BluRay [Hindi DD5.1] 480p | 720p | 1080p [x264/ESubs] | Full Movie",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "bluray",
+         "dd5.1",
+         "esubs",
+         "hindi",
+         "x264"
+        ],
+        "imdb_id": "tt2350496"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "The Lunchbox 2013 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Masaan",
+   "year": 2015,
+   "imdb": "tt4635372",
+   "wikidata": {
+    "qid": "Q19824662",
+    "label": "Masaan",
+    "tmdb": [
+     "336203"
+    ],
+    "years": [
+     "2015"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 15,
+    "matches": [
+     {
+      "title": "Masaan",
+      "year": "2015",
+      "type": "movie",
+      "id": "3791642853668013896"
+     },
+     {
+      "title": "Masaan",
+      "year": "2015",
+      "type": "movie",
+      "id": "6009685673421194064"
+     }
+    ],
+    "ms": 474
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 416
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt4635372": {
+      "n_results": 4,
+      "matches": []
+     },
+     "Masaan": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Masaan (2015) Hindi Full Movie 480p [300MB] | 720p [930MB] | 1080p [3GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "hindi"
+        ],
+        "imdb_id": ""
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Masaan 2015 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Tumbbad",
+   "year": 2018,
+   "imdb": "tt8239946",
+   "wikidata": {
+    "qid": "Q56279881",
+    "label": "Tumbbad",
+    "tmdb": [
+     "538858"
+    ],
+    "years": [
+     "2018",
+     "2024"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 15,
+    "matches": [
+     {
+      "title": "Tumbbad [Hindi]",
+      "year": "2018",
+      "type": "movie",
+      "id": "6737475042512701184"
+     },
+     {
+      "title": "Tumbbad",
+      "year": "2018",
+      "type": "movie",
+      "id": "2869259905037389232"
+     },
+     {
+      "title": "Tumbbad",
+      "year": "2018",
+      "type": "movie",
+      "id": "7068411804812460664"
+     }
+    ],
+    "ms": 359
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 419
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt8239946": {
+      "n_results": 1,
+      "matches": []
+     },
+     "Tumbbad": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Tumbbad (2018) BluRay Hindi Full Movie 480p [300MB] | 720p [900MB] | 1080p [1.5GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "bluray",
+         "hindi"
+        ],
+        "imdb_id": ""
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Tumbbad 2018 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Chhichhore",
+   "year": 2019,
+   "imdb": "tt9052870",
+   "wikidata": {
+    "qid": "Q59725641",
+    "label": "Chhichhore",
+    "tmdb": [
+     "596650"
+    ],
+    "years": [
+     "2019"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Chhichhore [Hindi]",
+      "year": "2019",
+      "type": "movie",
+      "id": "4610641322393880224"
+     },
+     {
+      "title": "Chhichhore",
+      "year": "2019",
+      "type": "movie",
+      "id": "7014434300271939160"
+     },
+     {
+      "title": "Chhichhore",
+      "year": "2019",
+      "type": "movie",
+      "id": "4384745715185205392"
+     },
+     {
+      "title": "Chhichhore",
+      "year": "2019",
+      "type": "movie",
+      "id": "3803753074452318728"
+     },
+     {
+      "title": "Chhichhore",
+      "year": "2019",
+      "type": "movie",
+      "id": "9172043830277950512"
+     }
+    ],
+    "ms": 429
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 451
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt9052870": {
+      "n_results": 1,
+      "matches": []
+     },
+     "Chhichhore": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Chhichhore (2019) Hindi Full Movie 480p [400MB] | 720p [1GB] | 1080p [4GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "hindi"
+        ],
+        "imdb_id": ""
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Chhichhore 2019 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Sardar Udham",
+   "year": 2021,
+   "imdb": "tt10280296",
+   "wikidata": {
+    "qid": "Q64152707",
+    "label": "Sardar Udham",
+    "tmdb": [
+     "598826"
+    ],
+    "years": [
+     "2020"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 9,
+    "matches": [
+     {
+      "title": "Sardar Udham [Hindi]",
+      "year": "2021",
+      "type": "movie",
+      "id": "7898183425906410544"
+     },
+     {
+      "title": "Sardar Udham",
+      "year": "2021",
+      "type": "movie",
+      "id": "5550003009574292832"
+     }
+    ],
+    "ms": 476
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 414
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "not_found",
+    "by_query": {
+     "tt10280296": {
+      "n_results": 0,
+      "matches": []
+     },
+     "Sardar Udham": {
+      "n_results": 5,
+      "matches": []
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Laapataa Ladies",
+   "year": 2024,
+   "imdb": "tt23289160",
+   "wikidata": {
+    "qid": "Q115053037",
+    "label": "Godzilla Minus One",
+    "tmdb": [
+     "940721"
+    ],
+    "years": [
+     "2023",
+     "2024"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Laapataa Ladies [Hindi]",
+      "year": "2024",
+      "type": "movie",
+      "id": "7528427243262329600"
+     },
+     {
+      "title": "Lost Ladies",
+      "year": "2024",
+      "type": "movie",
+      "id": "6513908786657641808"
+     }
+    ],
+    "ms": 851
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 4,
+    "matches": [],
+    "ms": 428
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt23289160": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Godzilla Minus One (2023) Netflix-BluRay Dual Audio {Hindi-English} 480p [430MB] | 720p [1.2GB] | 1080p [2.6GB] | 2160p",
+        "tags": [
+         "1080p",
+         "2160p",
+         "480p",
+         "720p",
+         "bluray",
+         "dual audio",
+         "english",
+         "hindi"
+        ],
+        "imdb_id": "tt23289160"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  },
+  {
+   "title": "Stree 2",
+   "year": 2024,
+   "imdb": "tt27744786",
+   "wikidata": {
+    "qid": "Q124364758",
+    "label": "Shaitaan",
+    "tmdb": [
+     "1187619"
+    ],
+    "years": []
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 8,
+    "matches": [
+     {
+      "title": "Stree 2 [Hindi]",
+      "year": "2024",
+      "type": "movie",
+      "id": "2896659220479311920"
+     }
+    ],
+    "ms": 384
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 11,
+    "matches": [],
+    "ms": 424
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt27744786": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Shaitaan (2024) Netflix WEB-DL {Hindi DD5.1} Full Movie 480p [450MB] | 720p [1.1GB] | 1080p [3GB]",
+        "tags": [
+         "1080p",
+         "480p",
+         "720p",
+         "dd5.1",
+         "hindi",
+         "web-dl"
+        ],
+        "imdb_id": "tt27744786"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 20,
+    "matches": [
+     {
+      "title": "Stree 2 2024 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 10,
+    "matches": []
+   }
+  },
+  {
+   "title": "Chhaava",
+   "year": 2025,
+   "imdb": "tt15433956",
+   "wikidata": {
+    "qid": "Q108940313",
+    "label": "Hanu Man",
+    "tmdb": [
+     "869760"
+    ],
+    "years": [
+     "2024"
+    ]
+   },
+   "moviebox": {
+    "status": "found",
+    "n_results": 10,
+    "matches": [
+     {
+      "title": "Chhaava [Hindi]",
+      "year": "2025",
+      "type": "movie",
+      "id": "2008833411208675616"
+     },
+     {
+      "title": "Chhaava",
+      "year": "2025",
+      "type": "movie",
+      "id": "5023190649525388768"
+     },
+     {
+      "title": "Shivrayancha Chhava [Marathi]",
+      "year": "2024",
+      "type": "movie",
+      "id": "4519173319446463848"
+     }
+    ],
+    "ms": 333
+   },
+   "fourkhdhub": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": [],
+    "ms": 414
+   },
+   "hdhub4u": {
+    "status": "error",
+    "http": 522
+   },
+   "moviesdrive": {
+    "status": "found",
+    "by_query": {
+     "tt15433956": {
+      "n_results": 1,
+      "matches": [
+       {
+        "title": "Hanu Man (2024) Hindi DD5.1 Full Movie WEB-DL 480p [350MB] | 720p [1GB] | 1080p [2.7GB] |  2160p 4K [17.4GB]",
+        "tags": [
+         "1080p",
+         "2160p",
+         "480p",
+         "4k",
+         "720p",
+         "dd5.1",
+         "hindi",
+         "web-dl"
+        ],
+        "imdb_id": "tt15433956"
+       }
+      ]
+     }
+    }
+   },
+   "hindmoviez": {
+    "status": "found",
+    "n_results": 1,
+    "matches": [
+     {
+      "title": "Chhaava 2025 Hindi 480p 720p 1080p",
+      "tags": [
+       "1080p",
+       "480p",
+       "720p",
+       "hindi"
+      ]
+     }
+    ]
+   },
+   "uhdmovies": {
+    "status": "not_found",
+    "n_results": 0,
+    "matches": []
+   }
+  }
+ ],
+ "bridge_version": {
+  "id": 1,
+  "ok": true,
+  "result": {
+   "bridge": "1.0.0",
+   "pid": 26320,
+   "providers": [
+    "moviebox",
+    "fourkhdhub"
+   ],
+   "test_catalog": false,
+   "test_ops": false
+  }
+ },
+ "requests": [
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt14199380",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt14199380",
+   "ms": 736,
+   "bytes": 71,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Maharaj&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Maharaj&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20476,
+   "bytes": 7262,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt14199380&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt14199380&page=1",
+   "ms": 1068,
+   "bytes": 213,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Maharaj&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Maharaj&page=1",
+   "ms": 627,
+   "bytes": 3418,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Maharaj",
+   "error": "IncompleteRead: IncompleteRead(28344 bytes read)",
+   "ms": 4252
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Maharaj",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Maharaj",
+   "ms": 1410,
+   "bytes": 58015,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt13131350",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt13131350",
+   "ms": 643,
+   "bytes": 849,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q110550806.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q110550806.json",
+   "ms": 969,
+   "bytes": 43857,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Vikram%20Vedha&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Vikram%20Vedha&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20490,
+   "bytes": 7262,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt13131350&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt13131350&page=1",
+   "ms": 843,
+   "bytes": 1032,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Vikram+Vedha",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Vikram+Vedha",
+   "ms": 1002,
+   "bytes": 144131,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Vikram+Vedha",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Vikram+Vedha",
+   "ms": 1510,
+   "bytes": 58074,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt6148156",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt6148156",
+   "ms": 608,
+   "bytes": 831,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q27963176.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q27963176.json",
+   "ms": 1272,
+   "bytes": 36449,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Vikram%20Vedha&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Vikram%20Vedha&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20150,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt6148156&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt6148156&page=1",
+   "ms": 729,
+   "bytes": 1079,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Vikram%20Vedha&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Vikram%20Vedha&page=1",
+   "ms": 574,
+   "bytes": 1238,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Vikram+Vedha",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Vikram+Vedha",
+   "ms": 5617,
+   "bytes": 144131,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Vikram+Vedha",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Vikram+Vedha",
+   "ms": 1484,
+   "bytes": 58074,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt26548265",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt26548265",
+   "ms": 603,
+   "bytes": 807,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q126595889.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q126595889.json",
+   "ms": 750,
+   "bytes": 31586,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Maharaja&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Maharaja&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20082,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt26548265&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt26548265&page=1",
+   "ms": 555,
+   "bytes": 1112,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Maharaja",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Maharaja",
+   "ms": 5426,
+   "bytes": 152521,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Maharaja",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Maharaja",
+   "ms": 1164,
+   "bytes": 58026,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt5074352",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt5074352",
+   "ms": 635,
+   "bytes": 823,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q20762668.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q20762668.json",
+   "ms": 1856,
+   "bytes": 82375,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Dangal&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Dangal&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 19844,
+   "bytes": 7269,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt5074352&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt5074352&page=1",
+   "ms": 545,
+   "bytes": 1012,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Dangal",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Dangal",
+   "ms": 407,
+   "bytes": 147118,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Dangal",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Dangal",
+   "ms": 1179,
+   "bytes": 58004,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt1187043",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt1187043",
+   "ms": 673,
+   "bytes": 653,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q229633.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q229633.json",
+   "ms": 1635,
+   "bytes": 109913,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=3%20Idiots&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=3%20Idiots&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20206,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt1187043&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt1187043&page=1",
+   "ms": 553,
+   "bytes": 1194,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=3%20Idiots&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=3%20Idiots&page=1",
+   "ms": 1026,
+   "bytes": 16260,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=3+Idiots",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=3+Idiots",
+   "ms": 4763,
+   "bytes": 149477,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=3+Idiots",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/3+Idiots",
+   "ms": 1175,
+   "bytes": 58030,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0073707",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0073707",
+   "ms": 618,
+   "bytes": 705,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q949228.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q949228.json",
+   "ms": 1810,
+   "bytes": 126810,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Sholay&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "error": "TimeoutError: The read operation timed out",
+   "ms": 20451
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt0073707&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt0073707&page=1",
+   "ms": 636,
+   "bytes": 2031,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Sholay&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Sholay&page=1",
+   "ms": 595,
+   "bytes": 205,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Sholay",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Sholay",
+   "ms": 3144,
+   "bytes": 147027,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Sholay",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Sholay",
+   "ms": 960,
+   "bytes": 58004,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0050825",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0050825",
+   "ms": 619,
+   "bytes": 543,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q747936.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q747936.json",
+   "ms": 1269,
+   "bytes": 167717,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Pyaasa&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Pyaasa&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20256,
+   "bytes": 7269,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt0050825&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt0050825&page=1",
+   "ms": 595,
+   "bytes": 211,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Pyaasa&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Pyaasa&page=1",
+   "ms": 723,
+   "bytes": 205,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Pyaasa",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Pyaasa",
+   "ms": 3813,
+   "bytes": 144055,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Pyaasa",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Pyaasa",
+   "ms": 1258,
+   "bytes": 58005,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0085743",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0085743",
+   "ms": 522,
+   "bytes": 647,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q3071387.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q3071387.json",
+   "ms": 1063,
+   "bytes": 40498,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Jaane%20Bhi%20Do%20Yaaro&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "error": "TimeoutError: The read operation timed out",
+   "ms": 20542
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt0085743&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt0085743&page=1",
+   "ms": 740,
+   "bytes": 2967,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Jaane%20Bhi%20Do%20Yaaro&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Jaane%20Bhi%20Do%20Yaaro&page=1",
+   "ms": 560,
+   "bytes": 4390,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Jaane+Bhi+Do+Yaaro",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Jaane+Bhi+Do+Yaaro",
+   "ms": 8560,
+   "bytes": 144211,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Jaane+Bhi+Do+Yaaro",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Jaane+Bhi+Do+Yaaro",
+   "ms": 1912,
+   "bytes": 58148,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0109206",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0109206",
+   "ms": 1681,
+   "bytes": 719,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q2762808.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q2762808.json",
+   "ms": 872,
+   "bytes": 71605,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Andaz%20Apna%20Apna&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Andaz%20Apna%20Apna&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20100,
+   "bytes": 7263,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt0109206&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt0109206&page=1",
+   "ms": 3400,
+   "bytes": 1112,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Andaz%20Apna%20Apna&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Andaz%20Apna%20Apna&page=1",
+   "ms": 976,
+   "bytes": 1204,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Andaz+Apna+Apna",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Andaz+Apna+Apna",
+   "ms": 4559,
+   "bytes": 144171,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Andaz+Apna+Apna",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Andaz+Apna+Apna",
+   "ms": 2405,
+   "bytes": 58111,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0248126",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt0248126",
+   "ms": 672,
+   "bytes": 457,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q466443.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q466443.json",
+   "ms": 1430,
+   "bytes": 108172,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Kabhi%20Khushi%20Kabhie%20Gham&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Kabhi%20Khushi%20Kabhie%20Gham&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20178,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt0248126&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt0248126&page=1",
+   "ms": 611,
+   "bytes": 1160,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Kabhi%20Khushi%20Kabhie%20Gham&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Kabhi%20Khushi%20Kabhie%20Gham&page=1",
+   "ms": 580,
+   "bytes": 1333,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Kabhi+Khushi+Kabhie+Gham",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Kabhi+Khushi+Kabhie+Gham",
+   "ms": 3869,
+   "bytes": 147594,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Kabhi+Khushi+Kabhie+Gham",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Kabhi+Khushi+Kabhie+Gham",
+   "ms": 2702,
+   "bytes": 58214,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt1954470",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt1954470",
+   "ms": 657,
+   "bytes": 710,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q2690472.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q2690472.json",
+   "ms": 1580,
+   "bytes": 42044,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Gangs%20of%20Wasseypur&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Gangs%20of%20Wasseypur&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20071,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt1954470&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt1954470&page=1",
+   "ms": 606,
+   "bytes": 3893,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Gangs%20of%20Wasseypur&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Gangs%20of%20Wasseypur&page=1",
+   "ms": 629,
+   "bytes": 2493,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Gangs+of+Wasseypur",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Gangs+of+Wasseypur",
+   "ms": 3706,
+   "bytes": 147234,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Gangs+of+Wasseypur",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Gangs+of+Wasseypur",
+   "ms": 1660,
+   "bytes": 58144,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt2350496",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt2350496",
+   "ms": 1069,
+   "bytes": 655,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q13423399.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q13423399.json",
+   "ms": 2824,
+   "bytes": 94212,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=The%20Lunchbox&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=The%20Lunchbox&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 19928,
+   "bytes": 7269,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt2350496&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt2350496&page=1",
+   "ms": 692,
+   "bytes": 1102,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=The+Lunchbox",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=The+Lunchbox",
+   "ms": 4399,
+   "bytes": 147476,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=The+Lunchbox",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/The+Lunchbox",
+   "ms": 2312,
+   "bytes": 58074,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt4635372",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt4635372",
+   "ms": 859,
+   "bytes": 796,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q19824662.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q19824662.json",
+   "ms": 2827,
+   "bytes": 53800,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Masaan&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Masaan&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20162,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt4635372&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt4635372&page=1",
+   "ms": 881,
+   "bytes": 3773,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Masaan&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Masaan&page=1",
+   "ms": 900,
+   "bytes": 1156,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Masaan",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Masaan",
+   "ms": 3156,
+   "bytes": 147046,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Masaan",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Masaan",
+   "ms": 1415,
+   "bytes": 58005,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt8239946",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt8239946",
+   "ms": 678,
+   "bytes": 748,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q56279881.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q56279881.json",
+   "ms": 1054,
+   "bytes": 93560,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Tumbbad&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Tumbbad&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 21829,
+   "bytes": 7263,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt8239946&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt8239946&page=1",
+   "ms": 670,
+   "bytes": 1119,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Tumbbad&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Tumbbad&page=1",
+   "ms": 581,
+   "bytes": 1199,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Tumbbad",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Tumbbad",
+   "ms": 3751,
+   "bytes": 147054,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Tumbbad",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Tumbbad",
+   "ms": 1490,
+   "bytes": 58015,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt9052870",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt9052870",
+   "ms": 708,
+   "bytes": 768,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q59725641.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q59725641.json",
+   "ms": 1270,
+   "bytes": 46415,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Chhichhore&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Chhichhore&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 21263,
+   "bytes": 7263,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt9052870&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt9052870&page=1",
+   "ms": 611,
+   "bytes": 1065,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Chhichhore&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Chhichhore&page=1",
+   "ms": 581,
+   "bytes": 1200,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Chhichhore",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Chhichhore",
+   "ms": 4394,
+   "bytes": 147317,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Chhichhore",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Chhichhore",
+   "ms": 1568,
+   "bytes": 58049,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt10280296",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt10280296",
+   "ms": 645,
+   "bytes": 630,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q64152707.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q64152707.json",
+   "ms": 933,
+   "bytes": 27130,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Sardar%20Udham&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Sardar%20Udham&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20282,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt10280296&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt10280296&page=1",
+   "ms": 600,
+   "bytes": 213,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=Sardar%20Udham&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=Sardar%20Udham&page=1",
+   "ms": 611,
+   "bytes": 5451,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Sardar+Udham",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Sardar+Udham",
+   "ms": 3872,
+   "bytes": 144131,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Sardar+Udham",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Sardar+Udham",
+   "ms": 1331,
+   "bytes": 58074,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt23289160",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt23289160",
+   "ms": 1691,
+   "bytes": 461,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q115053037.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q115053037.json",
+   "ms": 2117,
+   "bytes": 184519,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Laapataa%20Ladies&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Laapataa%20Ladies&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 21721,
+   "bytes": 7263,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt23289160&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt23289160&page=1",
+   "ms": 1029,
+   "bytes": 1175,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Laapataa+Ladies",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Laapataa+Ladies",
+   "ms": 2834,
+   "bytes": 144167,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Laapataa+Ladies",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Laapataa+Ladies",
+   "ms": 1543,
+   "bytes": 58107,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt27744786",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt27744786",
+   "ms": 625,
+   "bytes": 562,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q124364758.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q124364758.json",
+   "ms": 925,
+   "bytes": 21378,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Stree%202&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Stree%202&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20011,
+   "bytes": 7269,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt27744786&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt27744786&page=1",
+   "ms": 601,
+   "bytes": 1078,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Stree+2",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Stree+2",
+   "ms": 4480,
+   "bytes": 200053,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Stree+2",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Stree+2",
+   "ms": 1216,
+   "bytes": 79447,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt15433956",
+   "status": 200,
+   "final": "https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement%3AP345%3Dtt15433956",
+   "ms": 622,
+   "bytes": 702,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://www.wikidata.org/wiki/Special:EntityData/Q108940313.json",
+   "status": 200,
+   "final": "https://www.wikidata.org/wiki/Special:EntityData/Q108940313.json",
+   "ms": 1445,
+   "bytes": 31325,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://search.hdhub4u.glass/collections/post/documents/search?q=Chhaava&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "status": 522,
+   "final": "https://search.hdhub4u.glass/collections/post/documents/search?q=Chhaava&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=2026-10-26",
+   "ms": 20300,
+   "bytes": 7266,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://new4.moviesdrive.beer/search.php?q=tt15433956&page=1",
+   "status": 200,
+   "final": "https://new4.moviesdrive.beer/search.php?q=tt15433956&page=1",
+   "ms": 989,
+   "bytes": 1140,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://hindmovie.tax/?s=Chhaava",
+   "status": 200,
+   "final": "https://hindmovie.tax/?s=Chhaava",
+   "ms": 4180,
+   "bytes": 147040,
+   "cloudflare_challenge": false
+  },
+  {
+   "url": "https://uhdmovies.beauty/?s=Chhaava",
+   "status": 200,
+   "final": "https://uhdmovies.beauty/search/Chhaava",
+   "ms": 1546,
+   "bytes": 58015,
+   "cloudflare_challenge": false
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "window_s": 129.0,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Vivaldi",
+   "added": 13,
+   "modified": 5,
+   "removed": 71,
+   "bytes_added": 27008492,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dc9",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dca",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dcb"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 2,
+   "modified": 0,
+   "removed": 1,
+   "bytes_added": 1835,
+   "in_control": true,
+   "open_by": [
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bjw046bgh.output",
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\python-languageserver-cancellation\\4c12a8f2ece8cd8b6f0e9a38569d0ebc212a39a994\\cancellation-bg-75.tmp"
+   ]
+  },
+  {
+   "group": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [
+    "mpv.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Microsoft",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement"
+  ],
+  "removed": [],
+  "modified_not_in_control": [
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement"
+  ]
+ },
+ "tracked_processes": [
+  [
+   "conhost.exe",
+   "C:\\Windows\\System32\\conhost.exe"
+  ],
+  [
+   "moviebox-bridge.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\bin\\moviebox-bridge.exe"
+  ],
+  [
+   "mpv.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe"
+  ],
+  [
+   "tasklist.exe",
+   "C:\\Windows\\System32\\tasklist.exe"
+  ]
+ ]
+}

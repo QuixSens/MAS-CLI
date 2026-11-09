@@ -1,0 +1,432 @@
+{
+ "window": [
+  1792585541.8538573,
+  1792585607.02799
+ ],
+ "seconds": 65.2,
+ "fs": {
+  "added": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\BrowserMetrics\\BrowserMetrics-6AD8AF7A-5D44.pma",
+    "f",
+    4194304
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\blob_storage\\9f479f99-36a4-453d-94df-8b8972b8f110",
+    "d",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\INetCache\\IE\\A4KR4JAG\\V1Profile[4].json",
+    "f",
+    4182
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bvc66mcvb.output",
+    "f",
+    1129
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\80182230b97cefdc.customDestinations-ms",
+    "f",
+    4142
+   ]
+  ],
+  "modified": [
+   [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+    40552
+   ],
+   [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl",
+    12184210
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\093b3e646db17152138eb591651ba989cc28a19a4dd12063ea15263d198bd237",
+    9217553
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1",
+    1306
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Credentials\\F11F95DC195C10BB6DF76D3E184F84EF",
+    4864
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Crashpad\\settings.dat",
+    288
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Last Browser",
+    120
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Last Version",
+    13
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Local State",
+    1513358
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\BookmarkMergedSurfaceOrdering",
+    6
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Cache\\Cache_Data\\data_0",
+    598016
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Cache\\Cache_Data\\data_1",
+    7872512
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Cache\\No_Vary_Search\\journal.baj",
+    4
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\ClientCertificates\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\ClientCertificates\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\DawnGraphiteCache\\data_1",
+    270336
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\DawnWebGPUCache\\data_0",
+    45056
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\DawnWebGPUCache\\data_1",
+    270336
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\DualEngine\\SiteList-Consumer.json",
+    2
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\DualEngine\\SiteList-Enterprise.json",
+    2
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\EdgeCoupons\\coupons_data.db\\LOG",
+    352
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\EdgeCoupons\\coupons_data.db\\LOG.old",
+    352
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\EdgePushStorageWithConnectTokenAndKey\\LOG",
+    372
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\EdgePushStorageWithConnectTokenAndKey\\LOG.old",
+    372
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Extension State\\LOG",
+    329
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Extension State\\LOG.old",
+    329
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\GPUCache\\data_0",
+    45056
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\GPUCache\\data_1",
+    270336
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Local Storage\\leveldb\\LOG",
+    342
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Local Storage\\leveldb\\LOG.old",
+    342
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Network\\Cookies",
+    294912
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Network\\Cookies-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Network\\SCT Auditing Pending Reports",
+    2
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Network\\Sdch Dictionaries",
+    40
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\PersistentOriginTrials\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\PersistentOriginTrials\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Preferences",
+    139485
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Secure Preferences",
+    159300
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Service Worker\\Database\\LOG",
+    344
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Service Worker\\Database\\LOG.old",
+    344
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Session Storage\\000003.log",
+    49
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Session Storage\\CURRENT",
+    16
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Session Storage\\LOCK",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Session Storage\\LOG",
+    287
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Session Storage\\MANIFEST-000001",
+    41
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Site Characteristics Database\\LOG",
+    356
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Site Characteristics Database\\LOG.old",
+    356
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Sync Data\\LevelDB\\000544.log",
+    242437
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Sync Data\\LevelDB\\LOG",
+    334
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\Sync Data\\LevelDB\\LOG.old",
+    334
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\WebStorage\\QuotaManager",
+    49152
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\WebStorage\\QuotaManager-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\commerce_subscription_db\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\commerce_subscription_db\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\discount_infos_db\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\discount_infos_db\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\discounts_db\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\discounts_db\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\load_statistics.db-shm",
+    32768
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\parcel_tracking_db\\LOG",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\parcel_tracking_db\\LOG.old",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\000021.log",
+    348876
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\LOG",
+    329
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\LOG.old",
+    329
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\metadata\\000003.log",
+    18176
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\metadata\\LOG",
+    346
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\shared_proto_db\\metadata\\LOG.old",
+    346
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\ShaderCache\\data_0",
+    45056
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\ShaderCache\\data_1",
+    270336
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Variations",
+    85
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\AT\\r_74DB6FURNR2TGPBK\\c_Q1JJ95IJFFRNT2GU.bin",
+    16486
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\Accounts\\r_74DB6FURNR2TGPBK.bin",
+    2646
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\IdentityCache\\1\\UD\\u_67DPHJ1NQ1KOOK6H\\e_C2GK9UTC67FSUCG3\\ID\\r_74DB6FURNR2TGPBK\\c_Q1JJ95IJFFRNT2GU.bin",
+    2310
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\accounts\\3d09705aefedb947",
+    2781
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_avatar",
+    275877
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_avatar_metadata",
+    1520
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_substrate_profile",
+    4182
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\OneAuth\\blobs\\3d09705aefedb947_substrate_profile_metadata",
+    1580
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\3127b3dafd53e06a89a497ffab70ca9cf3ce3f0a.tbres",
+    16602
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\5a2a7058cf8d1e56c20e6b19a7c48eb2386d141b.tbres",
+    2278
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\8ae9f0c30ea1668425d0f7d6255d597ead710776.tbres",
+    2278
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\TokenBroker\\Cache\\b5a9340341570e0792ced73f27e8f9babdd00972.tbres",
+    19082
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive",
+    2104
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\WebCache\\V01.chk",
+    8192
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG2",
+    82944
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-config.json",
+    10791
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\ccba5a5986c77e43.customDestinations-ms",
+    4142
+   ]
+  ],
+  "removed": [
+   "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\blob_storage\\ee326325-5075-4d97-ac8e-16137d26c927",
+   "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bfbe3bbj2.output"
+  ]
+ },
+ "reg": {
+  "added": [
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties\\264122"
+  ],
+  "modified": [
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Microsoft\\AuthCookies\\Live\\Default\\CAW",
+   "HKCU\\Software\\Microsoft\\Edge",
+   "HKCU\\Software\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PrefsEnclave",
+   "HKCU\\Software\\Microsoft\\Edge\\StabilityMetrics",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\InterruptState",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\KeyCache\\00037FFE3929E57F",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\UserExtendedProperties\\princekirtipatel12@gmail.com",
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers\\HandlerAppIdCache",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\\JumplistData",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties"
+  ],
+  "removed": [
+   "HKCU\\Software\\Microsoft\\Edge\\msEmxSecurityInsightProvider"
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+1
+00:00:00,500 --> 00:00:30,000
+Lantern Street subtitle line
+
+2
+00:00:30,500 --> 00:01:00,000
+Second line

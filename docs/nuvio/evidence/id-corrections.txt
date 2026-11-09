@@ -1,0 +1,8 @@
+2026-10-26: Wikidata-verified IMDb ids for titles whose hand-entered ids were wrong, and the MoviesDrive re-probe with them.
+Pyaasa 1957           wrong tt0050825 (= Paths of Glory)        -> tt0050870 (Q2066234)   MoviesDrive: not found
+Andaz Apna Apna 1994  wrong tt0109206 (= Bandit Queen)          -> tt0109117 (Q283481)    MoviesDrive: not found
+Laapataa Ladies 2024  wrong tt23289160 (= Godzilla Minus One)   -> tt21626284 (Q124714626) MoviesDrive: "Laapataa Ladies (2024) Netflix WEB-DL {Hindi DD5.1} ... 480p | 720p | 10.."
+Stree 2 2024          wrong tt27744786 (= Shaitaan)             -> tt27510174 (Q124254266) MoviesDrive: "Stree 2: Sarkate Ka Aatank (2024) AMZN WEB-DL {Hindi ORG. DD5.1} ... 480p 720p .."
+Chhaava 2025          wrong tt15433956 (= Hanu Man)             -> tt27922706 (Q127012906) MoviesDrive: "Chhaava (2025) DS4K WEB-DL [Hindi DD5.1] 4K 1080p 720p & 480p [x264/10Bit-HEVC]"
+Maharaj 2024          tt14199380 not on Wikidata; not resolved   MoviesDrive (title search): "Maharaj (2024) Netflix WEB-DL {Hindi DD5.1} ... 1080p" (post imdb_id tt4501268, wrong)
+results.json still contains the first-pass (wrong-id) MoviesDrive answers for these titles; NUVIO-AUDIT.md table D uses the corrected ones.

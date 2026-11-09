@@ -1,0 +1,145 @@
+{
+ "window_s": 135.5,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\npm-cache",
+   "added": 432,
+   "modified": 72,
+   "removed": 5,
+   "bytes_added": 150595195,
+   "in_control": false,
+   "open_by": [
+    "node.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\npm-cache\\_cacache\\content-v2\\sha512\\00\\71",
+    "C:\\Users\\Prince\\AppData\\Local\\npm-cache\\_cacache\\content-v2\\sha512\\00\\71\\334ce44c6e2effeda5e9ef0eca679f8309475278bb09cf482b63cc47a5cf431dd61bd2f42ee83a897e6dad3b0de00c4c4d80f8272535f133ab326051da08",
+    "C:\\Users\\Prince\\AppData\\Local\\npm-cache\\_cacache\\content-v2\\sha512\\03\\01"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Vivaldi",
+   "added": 17,
+   "modified": 7,
+   "removed": 46,
+   "bytes_added": 25639401,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001da9",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001daa",
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Cache\\Cache_Data\\f_001dab"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\skills\\synced",
+   "added": 0,
+   "modified": 2,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\skills\\synced\\e572233d-0aff-4c07-a640-d3391c5745ef_a1b85065-3f58-4e59-8f83-0618e86d44d3\\.last-complete-round",
+    "C:\\Users\\Prince\\.claude\\skills\\synced\\e572233d-0aff-4c07-a640-d3391c5745ef_a1b85065-3f58-4e59-8f83-0618e86d44d3\\manifest.json"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 1,
+   "modified": 0,
+   "removed": 1,
+   "bytes_added": 951,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\b01trnk7q.output"
+   ]
+  },
+  {
+   "group": "C:\\ProgramData\\Microsoft\\EdgeUpdate\\Log\\MicrosoftEdgeUpdate.log",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\ProgramData\\Microsoft\\EdgeUpdate\\Log\\MicrosoftEdgeUpdate.log"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Microsoft",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\PowerShell\\StartupProfileData-NonInteractive"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Packages",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": [],
+  "modified_not_in_control": []
+ },
+ "tracked_processes": [
+  [
+   "cmd.exe",
+   "C:\\Windows\\System32\\cmd.exe"
+  ],
+  [
+   "conhost.exe",
+   "C:\\Windows\\System32\\conhost.exe"
+  ],
+  [
+   "esbuild.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\frontend\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+  ],
+  [
+   "node.exe",
+   "D:\\Softwares\\NodeJS\\node.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe"
+  ]
+ ]
+}

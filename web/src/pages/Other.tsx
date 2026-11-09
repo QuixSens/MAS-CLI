@@ -1,0 +1,56 @@
+import type { Diagnostics } from "../api";
+import { ErrorState, Loading, Notice } from "../components/Bits";
+import { Icon } from "../components/Icon";
+import { dateTime, relative } from "../format";
+import { useApi } from "../hooks";
+import { isTv } from "../tv/tv";
+
+export function SettingsPage() {
+  const { data, error, loading, reload } = useApi<Diagnostics>("/diagnostics");
+  if (error) return <ErrorState error={error} retry={reload} />;
+  if (loading && !data) return <Loading rows={4} />;
+  if (!data) return null;
+  const d = data.daemon;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Settings & diagnostics</h1>
+          <p>The website only reads and presents what the tracker records. Tracking itself runs in mpv and the background tracker, with or without this page open.</p>
+        </div>
+        <button className="btn" onClick={reload}><Icon name="refresh" size={15} />Refresh</button>
+      </div>
+      <div className="tiles">
+        <div className="tile">
+          <span className="tile-label">Background tracker</span>
+          <span className="tile-value" style={{ fontSize: 20, display: "flex", alignItems: "center", gap: 10 }}>
+            <i className={`dot ${d.running ? "on" : "idle"}`} />{d.running ? "Running" : "Idle"}</span>
+          <span className="tile-sub">{d.running ? `pid ${d.pid}, heartbeat ${Math.round(d.heartbeat_age_s ?? 0)} s ago` : "Starts automatically whenever mpv plays"}</span>
+        </div>
+        <div className="tile"><span className="tile-label">Titles</span><span className="tile-value">{data.counts.media}</span><span className="tile-sub">{data.counts.playback_session} sessions</span></div>
+        <div className="tile"><span className="tile-label">Last session</span><span className="tile-value" style={{ fontSize: 20 }}>{relative(data.last_session_at)}</span><span className="tile-sub">{dateTime(data.last_session_at)}</span></div>
+        <div className="tile"><span className="tile-label">Needs attention</span><span className="tile-value">{data.pending + data.counts.ingest_error}</span>
+          <span className="tile-sub">{data.pending} identity question(s) · {data.counts.ingest_error} ingest error(s)</span></div>
+      </div>
+      {!data.mpv_present && !isTv() && <Notice tone="warn">The bundled mpv is missing ({data.mpv}). Run .\Setup-WatchTracker.ps1.</Notice>}
+      {(data.pending > 0 || data.counts.ingest_error > 0) && <Notice>See them with <code>.\watch.ps1 pending</code> and <code>.\watch.ps1 doctor</code>.</Notice>}
+      <section className="panel" style={{ padding: "16px 18px" }}>
+        <h2 style={{ marginBottom: 12 }}>This installation</h2>
+        <dl className="kv">
+          <dt>Website</dt><dd>version {data.version}, http://{data.server.bind}:{data.server.port} (pid {data.server.pid}, up {Math.round(data.server.uptime_s / 60)} min)</dd>
+          <dt>Database</dt><dd className="mono">{data.paths.database} (schema v{data.schema_version})</dd>
+          <dt>Player</dt><dd className="mono">{isTv() ? "Built-in TV player (Media3 ExoPlayer)" : data.mpv}</dd>
+          <dt>Website settings</dt><dd className="mono">{data.paths.settings}</dd>
+          <dt>Logs</dt><dd className="mono">{data.paths.logs}</dd>
+        </dl>
+      </section>
+      <section className="panel" style={{ padding: "16px 18px" }}>
+        <h2 style={{ marginBottom: 12 }}>Credits</h2>
+        <p className="muted">This product uses the TMDB API but is not endorsed or certified by TMDB. Anime data comes
+          from AniList, Kitsu and MyAnimeList, and film identities from Wikidata.</p>
+      </section>
+      <Notice>Tracking settings (completion threshold, resume rules) live in <code>config\watchtracker.toml</code>.
+        Stop the website with <code>Stop-Web</code>. Anime it is playing closes too, with progress saved; MovieBox and local players stay open and are still tracked.</Notice>
+    </>
+  );
+}

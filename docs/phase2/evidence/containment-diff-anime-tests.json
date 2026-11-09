@@ -1,0 +1,108 @@
+{
+ "window": [
+  1792595607.5519373,
+  1792595718.8338704
+ ],
+ "seconds": 111.3,
+ "fs": {
+  "added": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlBilling.store.4_13437069224009058",
+    "f",
+    49704
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalBin.store.4_13437069224029772",
+    "f",
+    40940
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalware.store.4_13437069224047767",
+    "f",
+    338944
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlSoceng.store.4_13437069224058678",
+    "f",
+    16678244
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlUws.store.4_13437069224038270",
+    "f",
+    110660
+   ]
+  ],
+  "modified": [
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1",
+    16384
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bs2o6fpi4.output",
+    31
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\IndexedDB\\https_www.youtube.com_0.indexeddb.leveldb\\001289.log",
+    2718816
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Cookies",
+    655360
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Cookies-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Network\\Network Persistent State",
+    110970
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\Preferences",
+    219492
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\WebStorage\\QuotaManager",
+    65536
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Default\\WebStorage\\QuotaManager-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlBilling.store",
+    106
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalBin.store",
+    106
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalware.store",
+    106
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlSoceng.store",
+    107
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlUws.store",
+    106
+   ]
+  ],
+  "removed": [
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlBilling.store.4_13437056616275542",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalBin.store.4_13437056616285120",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlMalware.store.4_13437056616298527",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlSoceng.store.4_13437056616304862",
+   "C:\\Users\\Prince\\AppData\\Local\\Vivaldi\\User Data\\Safe Browsing\\UrlUws.store.4_13437056616291141"
+  ]
+ },
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore"
+  ],
+  "removed": []
+ }
+}

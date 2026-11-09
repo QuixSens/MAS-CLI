@@ -1,0 +1,51 @@
+{
+ "window": [
+  1792599878.5447834,
+  1792599984.2150652
+ ],
+ "seconds": 105.7,
+ "fs": {
+  "added": [],
+  "modified": [
+   [
+    "C:\\Users\\Prince\\.docker\\buildx\\current",
+    48
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\Cookies",
+    917504
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Network\\Cookies-journal",
+    0
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Preferences",
+    247190
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\Local State",
+    22773
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG1",
+    32768
+   ],
+   [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\b6v16760b.output",
+    158
+   ]
+  ],
+  "removed": []
+ },
+ "reg": {
+  "added": [],
+  "modified": [
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}"
+  ],
+  "removed": []
+ }
+}

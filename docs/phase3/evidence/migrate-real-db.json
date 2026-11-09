@@ -1,0 +1,211 @@
+{
+  "at": "2026-10-21 21:39:22",
+  "db": "D:\\Scripts\\MAS-CLI\\data\\watch.db",
+  "daemon": {
+    "running": true,
+    "pid": 5232,
+    "started_at": 1792596401962,
+    "heartbeat_age_s": 4.598483562469482,
+    "heartbeat_fresh": true
+  },
+  "before": {
+    "app_sync_log": {
+      "rows": 21,
+      "sha256": "54aa55fd7ee25a8b4759781662b8043fa3cc4ea21780cbd5b98a06d518857ed3"
+    },
+    "completion": {
+      "rows": 9,
+      "sha256": "7005b902f158907622d67452c7cab49d2fb28fd79b31861f34593beedb497352"
+    },
+    "file_fingerprint": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "imported_progress": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ingest_error": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "kv": {
+      "rows": 2,
+      "sha256": "4796fe20f9d6dd1cec2ece38260b39c24a17a049d7280ce5b6d5477688bafafb"
+    },
+    "media": {
+      "rows": 15,
+      "sha256": "a9c353a06c96234d21113d6a780978e4c855f2f9fb675c65433902edd4f59716"
+    },
+    "media_alias": {
+      "rows": 40,
+      "sha256": "f715779ab6d39bdea9770c7485b4d450d289ecc242e542cd1626a7a70d41b93c"
+    },
+    "media_external_id": {
+      "rows": 6,
+      "sha256": "e2700c48601f6cdc0ab4445edd78ec7afea185e5922409127718a34898e373e7"
+    },
+    "media_progress": {
+      "rows": 13,
+      "sha256": "b5fe13065d6d93353ef6c54787c723df6e166c40e293528b996d04dfa8e1d24e"
+    },
+    "media_source": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "media_tag": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pending_reconciliation": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "playback_session": {
+      "rows": 25,
+      "sha256": "1fffd75e6378dafdf8a738b724f3e04346d9d87a7ff696c3c590e3d22d2abe7d"
+    },
+    "player_instance": {
+      "rows": 26,
+      "sha256": "1b4be3ebe2fa1ee48892e73bc2cf4c8ea801cee9e2d0550ae7b9d14208c70afb"
+    },
+    "schema_migrations": {
+      "rows": 1,
+      "sha256": "a65e566033eb28c955b7b394112274255d7c20e34247f0230c4d3b7a0a32aca2"
+    },
+    "session_event": {
+      "rows": 316,
+      "sha256": "1b1e23bd31063002d5e6abf9d42cc2e02539abb17e7e4658ea3d40896d26bb4f"
+    },
+    "session_segment": {
+      "rows": 147,
+      "sha256": "3c6b4b905239efdafa68eebc9b4a6a7073947e6027048600b379dc4103e5b844"
+    },
+    "spool_file": {
+      "rows": 26,
+      "sha256": "784aedc1cb332c78122b8b9c72b531058394b3f9e61dca1f059429099615b856"
+    },
+    "watchlist": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "_schema_version": 1,
+    "_integrity": "ok"
+  },
+  "schema_version_after": 2,
+  "backups_created": [
+    "D:\\Scripts\\MAS-CLI\\data\\backups\\pre-migration-v1-v2-20261021-213922.db"
+  ],
+  "backup": {
+    "schema_version": 1,
+    "integrity": "ok",
+    "identical_to_before": {
+      "app_sync_log": true,
+      "completion": true,
+      "file_fingerprint": true,
+      "imported_progress": true,
+      "ingest_error": true,
+      "kv": true,
+      "media": true,
+      "media_alias": true,
+      "media_external_id": true,
+      "media_progress": true,
+      "media_source": true,
+      "media_tag": true,
+      "pending_reconciliation": true,
+      "playback_session": true,
+      "player_instance": true,
+      "schema_migrations": true,
+      "session_event": true,
+      "session_segment": true,
+      "spool_file": true,
+      "watchlist": true
+    }
+  },
+  "after": {
+    "app_sync_log": {
+      "rows": 21,
+      "sha256": "54aa55fd7ee25a8b4759781662b8043fa3cc4ea21780cbd5b98a06d518857ed3"
+    },
+    "completion": {
+      "rows": 9,
+      "sha256": "7005b902f158907622d67452c7cab49d2fb28fd79b31861f34593beedb497352"
+    },
+    "file_fingerprint": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "imported_progress": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ingest_error": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "kv": {
+      "rows": 2,
+      "sha256": "4796fe20f9d6dd1cec2ece38260b39c24a17a049d7280ce5b6d5477688bafafb"
+    },
+    "media": {
+      "rows": 15,
+      "sha256": "a9c353a06c96234d21113d6a780978e4c855f2f9fb675c65433902edd4f59716"
+    },
+    "media_alias": {
+      "rows": 40,
+      "sha256": "f715779ab6d39bdea9770c7485b4d450d289ecc242e542cd1626a7a70d41b93c"
+    },
+    "media_external_id": {
+      "rows": 6,
+      "sha256": "e2700c48601f6cdc0ab4445edd78ec7afea185e5922409127718a34898e373e7"
+    },
+    "media_progress": {
+      "rows": 13,
+      "sha256": "b5fe13065d6d93353ef6c54787c723df6e166c40e293528b996d04dfa8e1d24e"
+    },
+    "media_source": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "media_tag": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "pending_reconciliation": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "playback_session": {
+      "rows": 25,
+      "sha256": "1fffd75e6378dafdf8a738b724f3e04346d9d87a7ff696c3c590e3d22d2abe7d"
+    },
+    "player_instance": {
+      "rows": 26,
+      "sha256": "1b4be3ebe2fa1ee48892e73bc2cf4c8ea801cee9e2d0550ae7b9d14208c70afb"
+    },
+    "schema_migrations": {
+      "rows": 2,
+      "sha256": "6fed68f0cf438fa60074e8d32a739448d3220b7d36e6592eb5df2fabf4f490a2"
+    },
+    "session_event": {
+      "rows": 316,
+      "sha256": "1b1e23bd31063002d5e6abf9d42cc2e02539abb17e7e4658ea3d40896d26bb4f"
+    },
+    "session_segment": {
+      "rows": 147,
+      "sha256": "3c6b4b905239efdafa68eebc9b4a6a7073947e6027048600b379dc4103e5b844"
+    },
+    "spool_file": {
+      "rows": 26,
+      "sha256": "784aedc1cb332c78122b8b9c72b531058394b3f9e61dca1f059429099615b856"
+    },
+    "watchlist": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "_schema_version": 2,
+    "_integrity": "ok"
+  },
+  "tables_changed_except_schema_migrations": [],
+  "watchlist_new_columns_all_null": true
+}

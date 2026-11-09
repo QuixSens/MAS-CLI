@@ -1,0 +1,213 @@
+{
+ "window_s": 65.2,
+ "groups": [
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Microsoft",
+   "added": 3,
+   "modified": 82,
+   "removed": 1,
+   "bytes_added": 4198486,
+   "in_control": false,
+   "open_by": [
+    "mpv.exe",
+    "msedge.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\BrowserMetrics\\BrowserMetrics-6AD8AF7A-5D44.pma",
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Edge\\User Data\\Profile 5\\blob_storage\\9f479f99-36a4-453d-94df-8b8972b8f110",
+    "C:\\Users\\Prince\\AppData\\Local\\Microsoft\\Windows\\INetCache\\IE\\A4KR4JAG\\V1Profile[4].json"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft",
+   "added": 1,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 4142,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\80182230b97cefdc.customDestinations-ms",
+    "C:\\Users\\Prince\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\CustomDestinations\\ccba5a5986c77e43.customDestinations-ms"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\LocalLow\\Intel",
+   "added": 0,
+   "modified": 2,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [
+    "mpv.exe",
+    "msedge.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\093b3e646db17152138eb591651ba989cc28a19a4dd12063ea15263d198bd237",
+    "C:\\Users\\Prince\\AppData\\LocalLow\\Intel\\ShaderCache\\7037910e6d9cabfa0264fc7c007a7a3693d699893cc0c90e8be256b7e6a1a4a1"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Temp",
+   "added": 1,
+   "modified": 0,
+   "removed": 1,
+   "bytes_added": 1129,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe",
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Temp\\claude\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913\\tasks\\bvc66mcvb.output"
+   ]
+  },
+  {
+   "group": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": false,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\.claude\\projects\\d--Scripts-MAS-CLI\\d3f003f3-2ca2-4c8a-bea8-8a3883630913.jsonl"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Local\\Packages",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Local\\Packages\\MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy\\SystemAppData\\Helium\\User.dat.LOG2"
+   ]
+  },
+  {
+   "group": "C:\\Users\\Prince\\AppData\\Roaming\\Code",
+   "added": 0,
+   "modified": 1,
+   "removed": 0,
+   "bytes_added": 0,
+   "in_control": true,
+   "open_by": [
+    "cmd.exe",
+    "node.exe",
+    "python.exe"
+   ],
+   "examples": [
+    "C:\\Users\\Prince\\AppData\\Roaming\\Code\\User\\globalStorage\\agent-host-config.json"
+   ]
+  }
+ ],
+ "reg": {
+  "added": [
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties\\264122"
+  ],
+  "modified": [
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Microsoft\\AuthCookies\\Live\\Default\\CAW",
+   "HKCU\\Software\\Microsoft\\Edge",
+   "HKCU\\Software\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PrefsEnclave",
+   "HKCU\\Software\\Microsoft\\Edge\\StabilityMetrics",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\InterruptState",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\KeyCache\\00037FFE3929E57F",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\UserExtendedProperties\\princekirtipatel12@gmail.com",
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor",
+   "HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry\\RulesMetadata\\sdxhelper.exe\\ETWMonitor\\{02FD33DF-F746-4A10-93A0-2BC6273BC8E4}",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers\\HandlerAppIdCache",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\\JumplistData",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties"
+  ],
+  "removed": [
+   "HKCU\\Software\\Microsoft\\Edge\\msEmxSecurityInsightProvider"
+  ],
+  "modified_not_in_control": [
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe\\HAM\\AUI\\App\\V1\\LU",
+   "HKCU\\Software\\Microsoft\\AuthCookies\\Live\\Default\\CAW",
+   "HKCU\\Software\\Microsoft\\Edge",
+   "HKCU\\Software\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\Profile 5\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker",
+   "HKCU\\Software\\Microsoft\\Edge\\PreferenceMACs\\WatchTracker\\extensions.settings",
+   "HKCU\\Software\\Microsoft\\Edge\\PrefsEnclave",
+   "HKCU\\Software\\Microsoft\\Edge\\StabilityMetrics",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\InterruptState",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\KeyCache\\00037FFE3929E57F",
+   "HKCU\\Software\\Microsoft\\IdentityCRL\\UserExtendedProperties\\princekirtipatel12@gmail.com",
+   "HKCU\\Software\\Microsoft\\Internet Explorer\\LowRegistry\\Audio\\PolicyConfig\\PropertyStore",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\ApplicationViewManagement",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\4\\DirectLaunchHandlers\\HandlerAppIdCache",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\\JumplistData",
+   "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\WindowProperties"
+  ]
+ },
+ "tracked_processes": [
+  [
+   "cmd.exe",
+   "C:\\Windows\\System32\\cmd.exe"
+  ],
+  [
+   "conhost.exe",
+   "C:\\Windows\\System32\\conhost.exe"
+  ],
+  [
+   "identity_helper.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\155.0.4283.62\\identity_helper.exe"
+  ],
+  [
+   "mpv.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\mpv\\mpv.exe"
+  ],
+  [
+   "msedge.exe",
+   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  ],
+  [
+   "node.exe",
+   "D:\\Softwares\\NodeJS\\node.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\.venv\\Scripts\\python.exe"
+  ],
+  [
+   "python.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\python.exe"
+  ],
+  [
+   "pythonw.exe",
+   "D:\\Scripts\\MAS-CLI\\vendor\\python\\pythonw.exe"
+  ]
+ ]
+}

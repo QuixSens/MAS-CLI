@@ -1,0 +1,50 @@
+{
+  "ui_probe": {
+    "t": 1792581866.805,
+    "what": "ui.probe",
+    "origin": "http://127.0.0.1:55467",
+    "body": {
+      "loaded_at": 1792581866803,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0"
+    }
+  },
+  "page_load_s": 1.6,
+  "browser_requests": [
+    [
+      "GET",
+      "/launch"
+    ],
+    [
+      "GET",
+      "/"
+    ],
+    [
+      "GET",
+      "/assets/index-CKZzbBVE.js"
+    ],
+    [
+      "GET",
+      "/api/health"
+    ],
+    [
+      "GET",
+      "/favicon.ico"
+    ],
+    [
+      "POST",
+      "/api/ui-probe"
+    ]
+  ],
+  "denied": [],
+  "edge_processes_while_open": 13,
+  "play": {
+    "state": "done",
+    "mpv_pid": 25196
+  },
+  "edge_graceful_close": false,
+  "after": {
+    "server_alive": false,
+    "mpv_alive": false,
+    "edge_left": 0
+  }
+}

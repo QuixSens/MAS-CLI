@@ -1,0 +1,63 @@
+{
+  "start": {
+    "rc": 0,
+    "out": "Watch Tracker website: http://127.0.0.1:47615/  (pid 16508)\r\nOpen this link once to sign in (valid for 2 minutes, single use):\r\n  http://127.0.0.1:47615/launch?t=LnUUC5tD7_zHEuq_xCX46-6zWI1NXylvlzhrK0CmbmQ"
+  },
+  "edge_window_titles": [],
+  "edge_processes": 0,
+  "job_started": {
+    "id": "j1",
+    "kind": "local",
+    "target": {
+      "local": {
+        "file_id": "gvlnexlchqbgtdqgjrda3xnb"
+      }
+    },
+    "label": "Night Train (2020).mkv",
+    "start": 0.0,
+    "created_at": 1792585789380,
+    "state": "launching",
+    "pid": 16768,
+    "session_id": null,
+    "exit_code": null,
+    "message": null
+  },
+  "job_final": {
+    "id": "j1",
+    "kind": "local",
+    "target": {
+      "local": {
+        "file_id": "gvlnexlchqbgtdqgjrda3xnb"
+      }
+    },
+    "label": "Night Train (2020).mkv",
+    "start": 0.0,
+    "created_at": 1792585789380,
+    "state": "ended",
+    "pid": 16768,
+    "session_id": "20261021T122949Z-16768-7870676a-063dad",
+    "exit_code": 0,
+    "message": "mpv closed"
+  },
+  "history_after": [
+    [
+      "Night Train (2020)",
+      "watched",
+      11.749457
+    ]
+  ],
+  "sessions_after": [
+    [
+      "web",
+      "eof",
+      11.7
+    ]
+  ],
+  "edge_left_after_close": 0,
+  "stop": [
+    0,
+    "Website stopped. (Players that are open keep playing and are still tracked.)\r\n"
+  ],
+  "tracker_daemon_stopped": true,
+  "seconds": 16.0
+}

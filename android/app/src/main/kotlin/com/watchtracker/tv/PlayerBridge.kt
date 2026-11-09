@@ -1,0 +1,62 @@
+package com.watchtracker.tv
+
+import android.content.Intent
+import android.util.Log
+import com.chaquo.python.Python
+import org.json.JSONObject
+import java.util.concurrent.Executors
+
+/** Python -> Kotlin player commands (contract C1). Called from Python via `jclass`. */
+object PlayerBridge {
+    private const val TAG = "WT-Player"
+
+    @JvmStatic
+    fun open(json: String) {
+        val req = JSONObject(json)
+        Log.i(TAG, "open item=${req.optString("item_id")} url=${req.optString("url").take(120)}")
+        val a = PlayerActivity.current
+        if (a != null) {
+            a.runOnUiThread { a.replace(json) }
+            return
+        }
+        val app = App.instance
+        app.startActivity(
+            Intent(app, PlayerActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(PlayerActivity.EXTRA_REQ, json)
+        )
+    }
+
+    @JvmStatic
+    fun seek(itemId: String, seconds: Double) {
+        PlayerActivity.current?.let { a -> a.runOnUiThread { a.seekTo(itemId, seconds) } }
+    }
+
+    @JvmStatic
+    fun stop(itemId: String) {
+        PlayerActivity.current?.let { a -> a.runOnUiThread { a.stopItem(itemId) } }
+    }
+}
+
+/** Kotlin -> Python events. One thread so ordering is kept and the UI thread never waits for Python. */
+object PyEvents {
+    private const val TAG = "WT-Player"
+    private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "wt-events").apply { isDaemon = true } }
+    @Volatile private var missingLogged = false
+
+    fun emit(ev: JSONObject) {
+        val s = ev.toString()
+        if (BuildConfig.DEBUG && ev.optString("ev") != "tick") Log.d(TAG, "event $s")
+        executor.execute {
+            try {
+                if (!Python.isStarted()) return@execute
+                Python.getInstance().getModule("watchweb.tvplayer").callAttr("on_player_event", s)
+            } catch (t: Throwable) {
+                if (!missingLogged) {
+                    missingLogged = true
+                    Log.w(TAG, "event delivery to Python failed (further failures not logged): $t")
+                }
+            }
+        }
+    }
+}

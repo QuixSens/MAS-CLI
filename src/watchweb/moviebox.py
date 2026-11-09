@@ -1,0 +1,1246 @@
+"""Movies & Series through MovieBox-TUI's own engine (the moviebox-bridge process).
+
+`build\\moviebox-bridge\\moviebox-bridge.exe` is MovieBox-TUI's library -
+providers, 4KHDHub resolver, DASH sidecar proxy, subtitle download, player
+command with its own tracker options - behind JSON lines on stdio
+(src\\moviebox-bridge). Nothing of its provider logic is re-implemented here.
+
+`Bridge` supervises that process: started on first use, every call with a
+timeout, a crash fails only the calls in flight and the next call starts a
+fresh process (within a restart budget), three timeouts in a row restart a
+stuck one, and shutdown closes stdin and waits before killing. The bridge exits
+by itself when the website's end of the pipe closes, so a crashed website never
+leaves it behind. mpv is started detached and keeps playing through all of it.
+
+`VideoService` is what the routes use. The page gets opaque release and subtitle
+ids (never URLs); after a bridge restart they are re-resolved by listing the
+same episode's releases again and matching the file name. Resume positions come
+from the tracker only (`resume_target` of the identity MovieBox itself reports,
+`moviebox:<provider>:<subject>[:s<S>e<E>]`); the session is recorded by the mpv
+script and the ingester, as for every other player. MovieBox's own Lua tracker
+keeps feeding MovieBox's store, so MovieBox-TUI shows the same progress.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+import html
+import itertools
+import json
+import logging
+import os
+import re
+import subprocess
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+
+from watchtracker.works import dubbed, search_title, work_title
+
+from . import release_probe
+from urllib.parse import urlsplit
+
+from .downloads import Downloads
+from .images import POSTER, WIDE
+
+log = logging.getLogger("watchweb.moviebox")
+
+# MovieBox-TUI's providers the website offers; the last five are the "hub" sites (its providers/hubsite).
+PROVIDERS = ("moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies")
+PROVIDER_ERROR = "provider must be one of " + ", ".join(PROVIDERS)
+PROVIDER_LABEL = {"moviebox": "MovieBox", "fourkhdhub": "4KHDHub", "hdhub4u": "HDHub4u", "moviesdrive": "MoviesDrive",
+                  "movies4u": "Movies4u", "dudefilms": "DudeFilms", "kmmovies": "KMMovies"}
+# Search-all: each provider's own answer may take this long (a hub site's first search builds its index).
+SEARCH_ALL_S = 30.0
+MAX_REMEMBERED = 5000
+MAX_ACTIVE = 3
+DEDUPE_S = 4.0
+HOME_TTL_S = 600.0
+# Search-all answers with what is ready after this long; the page asks again for the rest.
+SEARCH_FIRST_S = 5.0
+SEARCH_CACHE_S = 300.0
+SEARCH_FAILED_CACHE_S = 30.0     # a search with a failure in it is worth repeating sooner
+SEARCH_RUNS_KEPT = 30
+# A provider whose search failed this many times running is left out for a while.
+COOL_AFTER_FAILURES = 3
+COOL_FOR_S = 300.0
+# Fallback when a release will not play: how many files to try, and on which errors.
+MAX_RELEASE_ATTEMPTS = 4
+TRY_NEXT_RELEASE = {"no_stream", "provider", "timeout", "unavailable"}
+# A release that would not open is marked down (listed last, skipped by fallbacks) for this long.
+DOWN_FOR_S = 1800.0
+# Other sources' release lists asked for during a fallback, and how long each may take.
+FALLBACK_COPIES = 6
+FALLBACK_LIST_S = 25.0
+CREATE_NO_WINDOW = 0x08000000
+LOG_MAX_BYTES = 5 * 1024 * 1024
+
+# Bridge error kinds -> HTTP status for the page.
+STATUS = {"bad_request": 400, "unsupported": 400, "not_found": 404, "unavailable": 503, "timeout": 504,
+          "provider": 502, "no_stream": 502, "player": 500, "io": 500, "bridge_stopped": 503,
+          "bridge_unavailable": 503}
+
+# 4KHDHub and HDHub4u ids are site paths ("/dune-movie-195/"): relative, no scheme, host or "..".
+_SITE_PATH = re.compile(r"/(?:[A-Za-z0-9_~%-][A-Za-z0-9._~%-]*/){0,5}(?:[A-Za-z0-9_~%-][A-Za-z0-9._~%-]*)?")
+_SUBJECT = {"moviebox": re.compile(r"[0-9]{1,30}"), **{p: _SITE_PATH for p in PROVIDERS[1:]}}
+_KEY = re.compile(r"^moviebox:([^:]+):(.+?)(?::s(\d+)e(\d+))?$")
+
+
+class VideoError(Exception):
+    def __init__(self, message: str, status: int = 502, code: str = "video_error"):
+        super().__init__(message)
+        self.status, self.code = status, code
+
+
+def bridge_error(kind: str, message: str) -> VideoError:
+    return VideoError(message or kind, STATUS.get(kind, 502), kind)
+
+
+def _year(v) -> int | None:
+    s = str(v or "")[:4]
+    return int(s) if s.isdigit() else None
+
+
+YEARS_UNKNOWN = 1000                     # search_all: how far a group with no known year is from any year
+_LATER_SEASON = re.compile(r"\sS0*(?:[2-9]|[1-9]\d)\s*$", re.IGNORECASE)    # "... S8", not "S1" / "S1-S5"
+
+
+def _year_distance(group: dict, year: int | None, kind: str) -> int:
+    """How far a copy's year is from a search_all group that fits it: for a show, from the year it began."""
+    if year is None:
+        return 0
+    if not group["_years"]:
+        return YEARS_UNKNOWN
+    if kind == "movie":
+        return min(abs(y - year) for y in group["_years"])
+    return abs(year - min(group["_years"]))
+
+
+def _years_fit(group: dict, provider: str, year: int | None, kind: str) -> bool:
+    """Films: the same year, one off, or a year missing. Shows: providers disagree (first or last
+    air year, one post per season), so a provider's own years must agree - MovieBox lists a 2008
+    anthology and the 2016 "Stranger Things" under one name - and no copy predates the show."""
+    if year is None:
+        return True
+    if kind == "movie":
+        return not group["_years"] or any(abs(y - year) <= 1 for y in group["_years"])
+    own = group["_pyears"].get(provider)
+    return (not own or any(abs(y - year) <= 1 for y in own)) and (not group["_years"] or min(group["_years"]) <= year + 1)
+
+
+def _text(v):
+    """MovieBox text sometimes arrives HTML-escaped ("humanity&apos;s"); the page shows plain text."""
+    return html.unescape(v) if isinstance(v, str) else v
+
+
+def valid_subject(provider: str, subject) -> str:
+    if provider not in PROVIDERS:
+        raise VideoError(PROVIDER_ERROR, 400, "bad_request")
+    if not isinstance(subject, str) or ".." in subject or not _SUBJECT[provider].fullmatch(subject):
+        raise VideoError("not a title id from this provider", 400, "bad_request")
+    return subject
+
+
+def identity_key(provider: str, subject: str, season: int, episode: int) -> str:
+    """The key the tracker gives what MovieBox reports (identity.resolve_moviebox)."""
+    base = f"moviebox:{provider}:{subject}"
+    return f"{base}:s{season}e{episode}" if season > 0 or episode > 0 else base
+
+
+def parse_key(key: str):
+    m = _KEY.match(key or "")
+    if not m:
+        return None
+    return m.group(1), m.group(2), int(m.group(3) or 0), int(m.group(4) or 0)
+
+
+# ---------------------------------------------------------------------------- process supervision
+
+class Bridge:
+    """One moviebox-bridge process at a time, restarted on demand."""
+
+    def __init__(self, exe, *, env: dict, cwd: str, log_path, max_starts: int = 5, window_s: float = 120.0,
+                 stuck_after: int = 3):
+        self.exe, self.env, self.cwd, self.log_path = str(exe), env, cwd, log_path
+        self.max_starts, self.window_s, self.stuck_after = max_starts, window_s, stuck_after
+        self.generation = 0
+        self.started_at = None
+        self.last_exit = None              # (generation, exit code, when)
+        self.closing = False
+        self._proc = None
+        self._lock = threading.RLock()
+        self._write = threading.Lock()
+        self._pending: dict[int, concurrent.futures.Future] = {}
+        self._ids = itertools.count(1)
+        self._starts: deque = deque()
+        self._timeouts = 0
+
+    # ------------------------------------------------------------ lifecycle
+    @property
+    def pid(self):
+        p = self._proc
+        return p.pid if p is not None and p.poll() is None else None
+
+    def _ensure(self):
+        with self._lock:
+            if self.closing:
+                raise VideoError("the website is shutting down", 503, "bridge_stopped")
+            if self._proc is not None and self._proc.poll() is None:
+                return self._proc
+            now = time.monotonic()
+            while self._starts and now - self._starts[0] > self.window_s:
+                self._starts.popleft()
+            if len(self._starts) >= self.max_starts:
+                raise VideoError(f"the MovieBox bridge stopped {len(self._starts)} times in a row; "
+                                 f"see logs\\moviebox-bridge.log (it is tried again in a minute or two)",
+                                 503, "bridge_unavailable")
+            self._rotate_log()
+            try:
+                proc = subprocess.Popen([self.exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, env=self.env, cwd=self.cwd,
+                                        creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
+            except OSError as e:
+                raise VideoError(f"could not start the MovieBox bridge: {e}", 503, "bridge_unavailable") from None
+            self._starts.append(now)
+            self.generation += 1
+            self.started_at = time.time()
+            self._timeouts = 0
+            self._proc = proc
+            gen = self.generation
+            threading.Thread(target=self._read, args=(proc, gen), name=f"moviebox-bridge-out-{gen}",
+                             daemon=True).start()
+            threading.Thread(target=self._drain_stderr, args=(proc, gen), name=f"moviebox-bridge-err-{gen}",
+                             daemon=True).start()
+            log.info("MovieBox bridge started (generation %s, pid %s)", gen, proc.pid)
+            return proc
+
+    def _rotate_log(self):
+        try:
+            if self.log_path.exists() and self.log_path.stat().st_size > LOG_MAX_BYTES:
+                os.replace(self.log_path, self.log_path.with_suffix(".log.1"))
+        except OSError:
+            pass
+
+    def _read(self, proc, gen):
+        for raw in proc.stdout:
+            try:
+                msg = json.loads(raw)
+            except ValueError:
+                log.warning("bridge %s: unreadable line %r", gen, raw[:200])
+                continue
+            fut = self._pending.pop(msg.get("id"), None) if isinstance(msg.get("id"), int) else None
+            if fut is None:
+                if msg.get("id") is None and not msg.get("ok"):
+                    log.warning("bridge %s: %s", gen, msg.get("error"))
+                continue
+            try:
+                if msg.get("ok"):
+                    fut.set_result(msg.get("result"))
+                else:
+                    e = msg.get("error") or {}
+                    fut.set_exception(bridge_error(str(e.get("kind") or "provider"), str(e.get("message") or "")))
+            except concurrent.futures.InvalidStateError:
+                pass                                    # the caller gave up (timeout) a moment ago
+        code = proc.wait()
+        for pipe in (proc.stdin, proc.stdout):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+        self.last_exit = (gen, code, time.time())
+        with self._lock:
+            if self._proc is proc:
+                self._proc = None
+            stale = [i for i, f in list(self._pending.items()) if getattr(f, "_bridge_gen", None) == gen]
+        if not self.closing:
+            log.warning("MovieBox bridge generation %s exited with code %s", gen, code)
+        for i in stale:
+            fut = self._pending.pop(i, None)
+            try:
+                if fut is not None and not fut.done():
+                    fut.set_exception(VideoError(
+                        "the website is shutting down" if self.closing else
+                        f"the MovieBox bridge stopped (exit {code}); it starts again with the next request - try again",
+                        503, "bridge_stopped"))
+            except concurrent.futures.InvalidStateError:
+                pass
+
+    def _drain_stderr(self, proc, gen):
+        try:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.log_path, "ab") as fh:
+                fh.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} bridge generation {gen} pid {proc.pid}\n".encode())
+                fh.flush()
+                for line in proc.stderr:
+                    fh.write(line)
+                    fh.flush()
+        except (OSError, ValueError):
+            pass
+
+    def kill(self, reason: str):
+        with self._lock:
+            proc = self._proc
+        if proc is not None and proc.poll() is None:
+            log.warning("killing the MovieBox bridge (pid %s): %s", proc.pid, reason)
+            proc.kill()
+
+    def close(self, timeout: float = 5.0):
+        """Ask the bridge to stop, close its stdin, wait, then kill."""
+        with self._lock:
+            self.closing = True
+            proc = self._proc
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            with self._write:
+                proc.stdin.write(b'{"id": 0, "op": "shutdown"}\n')
+                proc.stdin.flush()
+                proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(5)
+
+    # ------------------------------------------------------------ calls
+    def submit(self, op: str, **args) -> concurrent.futures.Future:
+        with self._lock:
+            proc = self._ensure()
+            gen = self.generation
+        rid = next(self._ids)
+        fut: concurrent.futures.Future = concurrent.futures.Future()
+        fut._bridge_gen, fut._bridge_id = gen, rid
+        self._pending[rid] = fut
+        line = (json.dumps({"id": rid, "op": op, **args}) + "\n").encode()
+        try:
+            with self._write:
+                proc.stdin.write(line)
+                proc.stdin.flush()
+        except (OSError, ValueError):
+            self._pending.pop(rid, None)
+            raise VideoError("the MovieBox bridge stopped; try again", 503, "bridge_stopped") from None
+        return fut
+
+    def _timed_out(self, fut, op, timeout):
+        self._pending.pop(getattr(fut, "_bridge_id", None), None)
+        self._timeouts += 1
+        if self._timeouts >= self.stuck_after:
+            self.kill(f"{self._timeouts} requests in a row timed out")
+        return VideoError(f"MovieBox did not answer in {timeout:g} s ({op})", 504, "timeout")
+
+    def call(self, op: str, timeout: float = 45.0, **args):
+        fut = self.submit(op, **args)
+        try:
+            result = fut.result(timeout)
+        except concurrent.futures.TimeoutError:
+            raise self._timed_out(fut, op, timeout) from None
+        self._timeouts = 0
+        return result
+
+    async def acall(self, op: str, timeout: float = 45.0, **args):
+        fut = await asyncio.to_thread(self.submit, op, **args)
+        try:
+            result = await asyncio.wait_for(asyncio.wrap_future(fut), timeout)
+        except asyncio.TimeoutError:
+            raise self._timed_out(fut, op, timeout) from None
+        self._timeouts = 0
+        return result
+
+    def status(self) -> dict:
+        return {"running": self.pid is not None, "pid": self.pid, "generation": self.generation,
+                "starts_in_window": len(self._starts),
+                "last_exit": None if self.last_exit is None else
+                {"generation": self.last_exit[0], "code": self.last_exit[1], "at": int(self.last_exit[2] * 1000)}}
+
+
+# ---------------------------------------------------------------------------- service
+
+@dataclass
+class _Release:
+    provider: str
+    subject: str
+    season: int
+    episode: int
+    filename: str
+    quality: str | None
+    gen: int
+    bridge_id: str
+
+
+@dataclass
+class _Caption:
+    release: str
+    name: str
+    gen: int
+    bridge_id: str
+
+
+# A theatre recording: camera / telesync / telecine copies, whatever the resolution label says.
+_THEATRE = re.compile(r"(?<![a-z])(?:hd-?)?(?:cam(?:rip)?|ts|tc|telesync|telecine|predvd|pre-dvd)(?![a-z])|hq[ ._-]?hdtc"
+                      r"|(?<![a-z])hdtc(?![a-z])|(?<![a-z])hdts(?![a-z])", re.IGNORECASE)
+# How a file was made, best first; the first pattern found names it.
+_TIERS = (("REMUX", 6, re.compile(r"remux", re.I)),
+          ("BluRay", 5, re.compile(r"blu-?ray|bdrip|brrip|(?<![a-z])bd(?:25|50)?(?![a-z])", re.I)),
+          ("WEB-DL", 4, re.compile(r"web-?dl|(?<![a-z])web(?![a-z-]?rip)|amzn|(?<![a-z])nf(?![a-z])|dsnp|hmax|jiohotstar|hotstar|zee5|sonyliv", re.I)),
+          ("WEBRip", 3, re.compile(r"web-?rip", re.I)),
+          ("HDTV", 2, re.compile(r"hdtv|hdrip|dvdrip|(?<![a-z])dvd(?![a-z])|vod-?rip", re.I)))
+
+
+# Where the title ends in a file name: an episode / season mark, a year, a resolution or a release tag.
+_NAME_END = re.compile(r"(?<![a-z0-9])(?:s\d{1,2}(?:e\d{1,3})?|e\d{1,3}|season|episode|ep|(?:19|20)\d\d|\d{3,4}p|4k|uhd"
+                       r"|hevc|x26[45]|h\.?26[45]|web|bluray|hindi|english|dual|multi|hdtc|hdts|cam)(?![a-z0-9])",
+                       re.IGNORECASE)
+
+
+def names_other_title(filename: str | None, title: str | None) -> str | None:
+    """The title a release's file names when it shares no word with the title it is listed under (MovieBox's
+    "The Night Manager" 2023 id serves "Zakhm" files): None when they agree or either says too little."""
+    name = re.sub(r"[._\[\]()]+", " ", filename or "")
+    m = _NAME_END.search(name)
+    head = (name[:m.start()] if m else name).strip(" -–")
+    if not title or len(head) < 3:
+        return None
+    a, b = set(work_title(head).split()), set(work_title(title).split())
+    if not a or not b or a & b:
+        return None
+    return head
+
+
+def grade_release(provider: str, filename: str | None, resolution: int | None, size_bytes: int | None,
+                  title: str | None = None) -> dict:
+    """What a release is worth to the viewer: how it was made (`tier`), whether it is a theatre recording,
+    and `rank` (higher is better) to order every source's releases of one episode together.
+
+    Resolution counts up to 1080p (a 4K remux is not the safe default to stream); then the tier; then the
+    size, the bitrate stand-in (same episode, same resolution: bigger is better). MovieBox's own streams
+    are re-encoded small: they rank as a WEB copy of unknown size whatever their label says."""
+    name = (filename or "").replace("_", " ")
+    theatre = bool(_THEATRE.search(name.replace("camera", "").replace("Camera", "")))
+    label, tier = None, 3
+    for tl, rank, rx in _TIERS:
+        if rx.search(name):
+            label, tier = tl, rank
+            break
+    if theatre:
+        label, tier = "Theatre recording", 0
+    other = names_other_title(filename, title)
+    size = size_bytes if (size_bytes or 0) >= 50e6 else 0
+    if provider == "moviebox":
+        tier, size = min(tier, 2), 0
+    res = resolution or 0
+    return {"tier": label, "theatre": theatre, "other_title": other,
+            "rank": [0 if theatre or other else 1, min(res, 1080), tier, 1 if res > 1080 else 0, int(size // 1_000_000)]}
+
+
+def choose_release(releases: list[dict], preferred_filename: str | None = None) -> dict | None:
+    """For Play from the library: the file MovieBox last played for this episode (unless it is down),
+    else the best graded release (theatre copies and releases that just failed last), else the first."""
+    if not releases:
+        return None
+    if preferred_filename:
+        for r in releases:
+            if r.get("filename") == preferred_filename and not r.get("down"):
+                return r
+
+    def rank(r):
+        g = r.get("rank") or grade_release("", r.get("filename"), r.get("resolution"), r.get("size_bytes"))["rank"]
+        return (not r.get("down"), g)
+    return max(releases, key=rank)
+
+
+def _timing(provider: str, op: str, started: float, result: str) -> None:
+    """One parseable line per provider call: scripts\\provider_timings.py reads them."""
+    log.info("timing provider=%s op=%s ms=%d result=%s", provider, op,
+             round((time.monotonic() - started) * 1000), result)
+
+
+class Cooldowns:
+    """Stops asking a provider that keeps failing, then tries it again after a while.
+    Only failures count: a search with no hits is an answer."""
+
+    def __init__(self, after: int = COOL_AFTER_FAILURES, seconds: float = COOL_FOR_S, clock=time.monotonic):
+        self.after, self.seconds, self.clock = after, seconds, clock
+        self._failures: dict[str, int] = {}
+        self._until: dict[str, float] = {}
+
+    def remaining(self, provider: str) -> float:
+        return max(0.0, self._until.get(provider, 0.0) - self.clock())
+
+    def record(self, provider: str, ok: bool) -> None:
+        if ok:
+            self._failures.pop(provider, None)
+            self._until.pop(provider, None)
+            return
+        self._failures[provider] = self._failures.get(provider, 0) + 1
+        if self._failures[provider] >= self.after:
+            self._until[provider] = self.clock() + self.seconds
+            log.info("provider %s failed %d searches in a row; skipped for %.0f s", provider,
+                     self._failures[provider], self.seconds)
+
+
+class _SearchRun:
+    """One query across the providers. Lives on after its first answer, so that the page can
+    ask again for what was still pending, and a repeat of the query needs no new requests."""
+
+    def __init__(self, query: str):
+        self.query = query
+        self.started = time.monotonic()
+        self.answers: dict[str, tuple] = {}     # provider -> (items, error or None)
+        self.tasks: list[asyncio.Task] = []
+
+    @property
+    def done(self) -> bool:
+        return all(t.done() for t in self.tasks)
+
+    def fresh(self) -> bool:
+        failed = any(err is not None for _, err in self.answers.values())
+        return not self.done or time.monotonic() - self.started < (SEARCH_FAILED_CACHE_S if failed else SEARCH_CACHE_S)
+
+
+class VideoService:
+    # Class default as well as the __init__ argument: code (and test doubles) that builds the service without
+    # __init__ keeps the desktop behaviour (mpv started by the bridge).
+    player_host = None
+
+    def __init__(self, paths, cfg, jobs, images, *, tracker_states, resume_for, bridge_env: dict | None = None,
+                 exe=None, artwork=None, player_host=None):
+        self.player_host = player_host          # the TV's native player (tvplayer); None: mpv started by the bridge
+        self._tv_tasks: set = set()
+        self.paths, self.cfg, self.jobs, self.images = paths, cfg, jobs, images
+        self.artwork = artwork                  # show -> poster index (library rows carry no artwork)
+        self.tracker_states = tracker_states    # (provider, subject, meta) -> {key: state}  (sync)
+        self.resume_for = resume_for            # (identity key, meta) -> start (s) | None   (sync)
+        # WATCHWEB_BRIDGE_EXE (absolute path wins over root): Android's libmoviebox_bridge.so
+        self.exe = exe or paths.root / os.environ.get("WATCHWEB_BRIDGE_EXE", "build/moviebox-bridge/moviebox-bridge.exe")
+        self.available = self.exe.exists()
+        self.reason = None if self.available else \
+            "the MovieBox bridge is not built (build\\moviebox-bridge); run .\\scripts\\Build-MovieBoxBridge.ps1"
+        self.bridge_env = dict(bridge_env or {})   # tests only (set in Python, never from a request)
+        self._bridge: Bridge | None = None
+        self._rel: dict[str, _Release] = {}
+        self._cap: dict[str, _Caption] = {}
+        self._titles: dict[tuple, str] = {}       # (provider, subject) -> title, for job labels
+        # (provider, subject) -> {"title", "year", "series"}: finds other sources' copies of a title never played here
+        self._meta: dict[tuple, dict] = {}
+        self._home: dict[int, tuple[float, dict]] = {}   # page -> (when, catalog page)
+        self._ids = itertools.count(1)
+        self._lock = threading.Lock()
+        self._groups: dict[tuple, list] = {}       # (provider, subject) -> the copies of its search-all group
+        self._group_query: dict[tuple, str] = {}   # (provider, subject) -> the search-all query that grouped it
+        self._searches: dict[str, _SearchRun] = {}
+        self._single_searches: dict[tuple, tuple[float, list]] = {}
+        self.cooldowns = Cooldowns()
+        self.downloads = Downloads(paths.downloads)
+        self._down: dict[tuple, float] = {}       # (provider, filename) -> when it last would not open
+
+    @property
+    def bridge(self) -> Bridge:
+        if not self.available:
+            raise VideoError(self.reason, 503, "video_unavailable")
+        with self._lock:
+            if self._bridge is None:
+                from watchtracker.adapters import moviebox as mb
+                mb.seed_config(self.paths)
+                if not self.bridge_env:          # tests set bridge_env and must not reach the network
+                    mb.refresh_hub_domains(self.paths)
+                env = mb.child_env(self.paths)
+                env.pop("MOVIEBOX_BRIDGE_TEST_OPS", None)
+                env.update(self.bridge_env)
+                self._bridge = Bridge(self.exe, env=env, cwd=str(self.paths.root),
+                                      log_path=self.paths.logs / "moviebox-bridge.log")
+            return self._bridge
+
+    def status(self) -> dict:
+        b = self._bridge
+        return {"available": self.available, "reason": self.reason, "providers": list(PROVIDERS),
+                "bridge": b.status() if b else {"running": False}}
+
+    async def aclose(self):
+        for run in self._searches.values():
+            for t in run.tasks:
+                t.cancel()
+        if self._bridge is not None:
+            await asyncio.to_thread(self._bridge.close)
+
+    def _token(self, prefix: str) -> str:
+        return f"{prefix}{next(self._ids)}"
+
+    # ------------------------------------------------------------ shaping
+    def _remember_poster(self, provider, subject, url):
+        if self.artwork is not None and provider and subject:
+            self.artwork.remember(f"moviebox:{provider}:{subject}", url)
+
+    def catalog_item(self, it: dict, metrics: dict | None = None) -> dict:
+        ident = it.get("id") or {}
+        self._remember_poster(ident.get("provider"), ident.get("value"), it.get("poster_url"))
+        out = {"provider": ident.get("provider"), "subject": ident.get("value"), "title": _text(it.get("title")),
+               "type": it.get("media_type"), "year": it.get("year"), "seasons": it.get("season_count"),
+               "poster": self.images.register(it.get("poster_url"), POSTER)}
+        if metrics:
+            m = metrics.get(str(ident.get("value")))
+            if m:
+                out["metrics"] = m
+        return out
+
+    # ------------------------------------------------------------ discovery
+    async def home(self, page: int = 1) -> dict:
+        # The website's Home shows page 1 on every visit: MovieBox is asked again after HOME_TTL_S.
+        hit = self._home.get(page)
+        if hit is not None and time.monotonic() - hit[0] < HOME_TTL_S:
+            return hit[1]
+        res = await self.bridge.acall("homepage", tab="2", page=page)
+        metrics = res.get("metrics") or {}
+        out = {"page": page, "items": [self.catalog_item(i, metrics) for i in res.get("items") or []]}
+        self._home[page] = (time.monotonic(), out)
+        return out
+
+    async def search(self, provider: str, q: str, page: int = 1) -> list[dict]:
+        if provider not in PROVIDERS:
+            raise VideoError(PROVIDER_ERROR, 400, "bad_request")
+        key = (provider, q.casefold(), page)
+        hit = self._single_searches.get(key)
+        if hit is not None and time.monotonic() - hit[0] < SEARCH_CACHE_S:
+            return hit[1]
+        started = time.monotonic()
+        try:
+            items = await self.bridge.acall("search", provider=provider, q=q, page=page)
+        except VideoError as e:
+            _timing(provider, "search", started, e.code)
+            raise
+        _timing(provider, "search", started, "ok" if items else "no_match")
+        out = [self.catalog_item(i) for i in items or []]
+        if len(self._single_searches) >= SEARCH_RUNS_KEPT:
+            self._single_searches.pop(next(iter(self._single_searches)))
+        self._single_searches[key] = (time.monotonic(), out)
+        return out
+
+    async def _search_one(self, run: _SearchRun, p: str) -> None:
+        wait = self.cooldowns.remaining(p)
+        if wait > 0:
+            run.answers[p] = ([], {"code": "cooling", "message": f"failing repeatedly, tried again in {wait / 60:.0f} min"})
+            return
+        started = time.monotonic()
+        try:
+            items = await self.bridge.acall("search", timeout=SEARCH_ALL_S, provider=p, q=run.query, page=1) or []
+        except VideoError as e:
+            _timing(p, "search", started, e.code)
+            self.cooldowns.record(p, False)
+            run.answers[p] = ([], {"code": e.code, "message": str(e)})
+            return
+        _timing(p, "search", started, "ok" if items else "no_match")
+        self.cooldowns.record(p, True)
+        run.answers[p] = (items, None)
+
+    def _search_run(self, q: str) -> _SearchRun:
+        key = q.casefold()
+        run = self._searches.get(key)
+        if run is not None and run.fresh():
+            return run
+        run = _SearchRun(q)
+        loop = asyncio.get_running_loop()
+        run.tasks = [loop.create_task(self._search_one(run, p)) for p in PROVIDERS]
+        self._searches.pop(key, None)
+        self._searches[key] = run
+        while len(self._searches) > SEARCH_RUNS_KEPT:
+            self._searches.pop(next(iter(self._searches)))
+        return run
+
+    async def search_all(self, q: str) -> dict:
+        """Every provider at once, its hits grouped by title: one entry per film or show, listing each
+        copy (provider + subject). A provider that fails or times out only misses from the result.
+
+        A slow provider must not hold up the others: this answers with what is ready after
+        SEARCH_FIRST_S, naming the rest in `pending`. Asking again returns what has arrived since."""
+        run = self._search_run(q)
+        pending = [t for t in run.tasks if not t.done()]
+        wait = SEARCH_FIRST_S - (time.monotonic() - run.started)
+        if pending and wait > 0:
+            await asyncio.wait(pending, timeout=wait)
+        answers = [(p, *run.answers[p]) for p in PROVIDERS if p in run.answers]
+        waiting = [p for p in PROVIDERS if p not in run.answers]
+        groups: list[dict] = []
+        for p, items, _ in answers:
+            # Originals first, so that a dub (title only, for shows) joins its original rather than founding the entry.
+            for rank, it in sorted(enumerate(items), key=lambda x: dubbed(_text((x[1] or {}).get("title")))):
+                v = self.catalog_item(it)
+                if not v.get("subject") or not v.get("title"):
+                    continue
+                kind = "series" if v.get("type") == "series" else "movie"
+                key, year = work_title(v["title"]), _year(v.get("year"))
+                if not key:
+                    continue
+                # A dub's listing has a year of its own (when the dub came out): for shows only its title counts.
+                own_year = None if kind == "series" and dubbed(v["title"]) else year
+                # When the show began: a listing of a later season only ("Game of Thrones S8") does not say.
+                began = None if kind == "series" and _LATER_SEASON.search(v["title"]) else own_year
+
+                def note(g):
+                    if began:
+                        g["_years"].add(began)
+                    if own_year:
+                        g["_pyears"].setdefault(p, set()).add(own_year)
+                # MovieBox lists a show once per season (that season's year), under one id.
+                g = next((g for g in groups for c in g["copies"] if c["provider"] == p and c["subject"] == v["subject"]), None)
+                if g is not None:
+                    note(g)
+                    continue
+                # Two works of one name: the copy joins the one nearest its year (a yearless copy, the first).
+                g = min((g for g in groups if g["_key"] == key and g["type"] == kind and _years_fit(g, p, own_year, kind)),
+                        key=lambda g: _year_distance(g, year, kind), default=None)
+                if g is None:
+                    g = {"_key": key, "_years": set(), "_pyears": {}, "_rank": rank, "type": kind, "copies": []}
+                    groups.append(g)
+                g["_rank"] = min(g["_rank"], rank)
+                note(g)
+                g["copies"].append({"provider": p, "subject": v["subject"], "title": v["title"], "year": v.get("year"),
+                                    "seasons": v.get("seasons"), "poster": v.get("poster")})
+        wanted = work_title(q)
+        ranked = []
+        for g in groups:
+            # The richest metadata leads: MovieBox, then 4KHDHub, then the hub sites; a dub's own listing last.
+            copies = sorted(g["copies"], key=lambda c: (PROVIDERS.index(c["provider"]), dubbed(c["title"])))
+            lead = copies[0]
+            item = {"provider": lead["provider"], "subject": lead["subject"], "title": lead["title"], "type": g["type"],
+                    "year": lead["year"] or (str(min(g["_years"])) if g["_years"] else None),
+                    "seasons": max((c["seasons"] or 0 for c in copies), default=0) or None,
+                    "poster": next((c["poster"] for c in copies if c["poster"]), None),
+                    "copies": [{k: c[k] for k in ("provider", "subject", "title", "year")} for c in copies],
+                    "sources": sorted({c["provider"] for c in copies}, key=PROVIDERS.index)}
+            ranked.append(((g["_key"] != wanted, -len(item["sources"]), g["_rank"]), item))
+            self._remember_group(item, q)
+        ranked.sort(key=lambda x: x[0])
+        return {"items": [item for _, item in ranked], "pending": waiting,
+                "sources": {p: ("ok" if err is None else err) for p, _, err in answers}}
+
+    def _remember_group(self, item: dict, query: str):
+        """Each copy's group (for its title page) and what it is (title, year, kind), so that a copy
+        never played here still resumes where another source's copy of it left off."""
+        if len(self._groups) > MAX_REMEMBERED:
+            self._groups.clear()
+            self._group_query.clear()
+        series = item["type"] == "series"
+        for c in item["copies"]:
+            k = (c["provider"], c["subject"])
+            self._groups[k] = item["copies"]
+            self._group_query[k] = query
+            self._meta.setdefault(k, {"title": _text(c["title"]), "year": _year(c["year"]) or _year(item["year"]),
+                                      "series": series})
+            self._titles.setdefault(k, _text(c["title"]) or "")
+
+    async def copies(self, provider: str, subject: str) -> dict:
+        """The other sources' copies of a title, as the search-all that grouped it sees them now; for a
+        title not seen in one (opened from History or Home), a search-all for its plain title finds them.
+
+        That search may still be waiting on slow providers: they are named in `pending`, and asking again
+        returns the group with what has arrived since (the run is cached, so this re-asks no provider)."""
+        valid_subject(provider, subject)
+        k = (provider, subject)
+        query = self._group_query.get(k)
+        if query is None:
+            if k not in self._meta:
+                await self.title(provider, subject)
+            # "The Night Manager [Hindi]" as typed finds the show on MovieBox only: search its plain title.
+            query = search_title((self._meta.get(k) or {}).get("title"))
+        pending = (await self.search_all(query))["pending"] if query else []
+        found = self._groups.get(k)
+        if not found:
+            found = [{"provider": provider, "subject": subject, "title": self._titles.get(k), "year": None}]
+        return {"items": found, "pending": pending}
+
+    async def title(self, provider: str, subject: str) -> dict:
+        valid_subject(provider, subject)
+        d = await self.bridge.acall("details", provider=provider, subject=subject)
+        self._remember_poster(provider, subject, d.get("poster_url"))
+        dubs = [{"subject": x.get("subject_id"), "label": x.get("label"), "language": x.get("language"),
+                 "current": x.get("subject_id") == subject} for x in d.get("dubs") or []]
+        out = {
+            "provider": provider, "subject": subject, "title": _text(d.get("title")), "type": d.get("media_type"),
+            "year": d.get("year"), "description": _text(d.get("description")), "tagline": _text(d.get("tagline")),
+            "imdb_rating": d.get("imdb_rating"), "director": d.get("director"), "stars": d.get("stars"),
+            "duration": d.get("duration"), "genres": d.get("genres") or [],
+            "poster": self.images.register(d.get("poster_url"), WIDE), "dubs": dubs,
+            "series": d.get("media_type") == "series" or bool(d.get("seasons")),
+            "seasons": [{"number": s.get("number"),
+                         "episodes": [{"number": e.get("number"), "title": e.get("title"),
+                                       "overview": e.get("overview")} for e in s.get("episodes") or []]}
+                        for s in d.get("seasons") or []],
+            "identity": identity_key(provider, subject, 0, 0),
+        }
+        self._titles[(provider, subject)] = out["title"] or ""
+        year = str(out["year"] or "")[:4]
+        meta = {"title": out["title"], "year": int(year) if year.isdigit() else None, "series": out["series"]}
+        self._meta[(provider, subject)] = meta
+        out["tracker"] = await asyncio.to_thread(self.tracker_states, provider, subject, meta)
+        return out
+
+    # ------------------------------------------------------------ releases & subtitles
+    def _shape_release(self, provider, subject, season, episode, r: dict, gen: int, preferred=None) -> dict:
+        token = self._token("v")
+        self._rel[token] = _Release(provider, subject, season, episode, r.get("filename") or "", r.get("quality"),
+                                    gen, r["release_id"])
+        down = self.is_down(provider, r.get("filename"))
+        grade = grade_release(provider, r.get("filename"), r.get("resolution"), r.get("size_bytes"),
+                              self._titles.get((provider, subject)) or (self._meta.get((provider, subject)) or {}).get("title"))
+        return {"release_id": token, "filename": r.get("filename"), "quality": r.get("quality"),
+                "resolution": r.get("resolution") or None, "size_bytes": r.get("size_bytes"),
+                "codec": r.get("codec"), "language": r.get("language"), "mirrors": r.get("mirrors") or [],
+                "host": r.get("host"), "dash": bool(r.get("dash")), "captions": bool(r.get("captions")),
+                "last_played": bool(preferred) and r.get("filename") == preferred,
+                "tier": grade["tier"], "theatre": grade["theatre"], "other_title": grade["other_title"],
+                "rank": grade["rank"], "down": down}
+
+    def is_down(self, provider: str, filename: str | None) -> bool:
+        at = self._down.get((provider, filename or ""))
+        return at is not None and time.monotonic() - at < DOWN_FOR_S
+
+    def mark_down(self, provider: str, filename: str | None) -> None:
+        if len(self._down) > MAX_REMEMBERED:
+            self._down.clear()
+        self._down[(provider, filename or "")] = time.monotonic()
+
+    async def _fetch_releases(self, provider, subject, season, episode):
+        b = self.bridge
+        gen_before = b.generation
+        raw = await b.acall("releases", timeout=60, provider=provider, subject=subject, season=season, episode=episode)
+        return raw or [], max(gen_before, b.generation)
+
+    async def releases(self, provider: str, subject: str, season: int, episode: int) -> dict:
+        valid_subject(provider, subject)
+        raw, gen = await self._fetch_releases(provider, subject, season, episode)
+        preferred = await asyncio.to_thread(self._last_filename, provider, subject, season, episode)
+        items = [self._shape_release(provider, subject, season, episode, r, gen, preferred) for r in raw]
+        pick = choose_release(items, preferred)
+        return {"items": items, "suggested": pick["release_id"] if pick else None,
+                "identity": identity_key(provider, subject, season, episode)}
+
+    def _last_filename(self, provider, subject, season, episode) -> str | None:
+        """The file MovieBox-TUI last played for this episode (its history.json), read-only."""
+        from watchtracker.adapters import moviebox as mb
+        for it in (mb._load_history(self.paths).get("recent") or []):
+            if str(it.get("subject_id")) == subject and str(it.get("provider", "")).lower() == provider and \
+                    int(it.get("season") or 0) == season and int(it.get("episode") or 0) == episode:
+                return it.get("stream_filename")
+        return None
+
+    async def _bridge_release(self, token: str, *, refresh: bool = False) -> _Release:
+        rel = self._rel.get(token)
+        if rel is None:
+            raise VideoError("unknown release; open the release list again", 404, "unknown_release")
+        if refresh or rel.gen != self.bridge.generation:
+            # The bridge restarted (its ids are gone): list the same episode again, same file.
+            raw, gen = await self._fetch_releases(rel.provider, rel.subject, rel.season, rel.episode)
+            match = next((r for r in raw if r.get("filename") == rel.filename and r.get("quality") == rel.quality),
+                         None) or next((r for r in raw if r.get("filename") == rel.filename), None)
+            if match is None:
+                raise VideoError("this release is no longer offered; open the release list again", 410, "gone")
+            rel.gen, rel.bridge_id = gen, match["release_id"]
+        return rel
+
+    async def captions(self, token: str) -> list[dict]:
+        rel = await self._bridge_release(token)
+        try:
+            raw = await self.bridge.acall("captions", release_id=rel.bridge_id)
+        except VideoError as e:
+            if e.code != "not_found":
+                raise
+            rel = await self._bridge_release(token, refresh=True)
+            raw = await self.bridge.acall("captions", release_id=rel.bridge_id)
+        out = []
+        for c in raw or []:
+            t = self._token("c")
+            self._cap[t] = _Caption(token, c.get("name") or "", rel.gen, c["caption_id"])
+            out.append({"caption_id": t, "name": c.get("name")})
+        return out
+
+    async def _bridge_caption(self, token: str, release_token: str) -> str:
+        cap = self._cap.get(token)
+        if cap is None or cap.release != release_token:
+            raise VideoError("unknown subtitle; open the subtitle list again", 404, "unknown_caption")
+        rel = self._rel[release_token]
+        if cap.gen != rel.gen:
+            raw = await self.bridge.acall("captions", release_id=rel.bridge_id)
+            match = next((c for c in raw or [] if c.get("name") == cap.name), None)
+            if match is None:
+                raise VideoError("this subtitle is no longer offered; open the subtitle list again", 410, "gone")
+            cap.gen, cap.bridge_id = rel.gen, match["caption_id"]
+        return cap.bridge_id
+
+    # ------------------------------------------------------------ playback
+    def _check_slots(self, key):
+        for j in self.jobs.active():
+            # A double click is one request - but only while that one is still opening;
+            # once mpv plays (or has closed), Play again is a new session.
+            if j.kind == "video" and j.target.get("video", {}).get("identity") == key and \
+                    (j.state == "resolving" or (j.state == "launching" and time.time() - j.created_at < DEDUPE_S)):
+                return j
+        if sum(1 for j in self.jobs.active() if j.kind == "video") >= MAX_ACTIVE:
+            raise VideoError(f"{MAX_ACTIVE} MovieBox players are already starting or open", 409, "too_many")
+        return None
+
+    async def play(self, release_token: str, caption_token: str | None = None, *, from_start: bool = False,
+                   label: str | None = None):
+        if not self.available:
+            raise VideoError(self.reason, 503, "video_unavailable")
+        rel = self._rel.get(release_token)
+        if rel is None:
+            raise VideoError("unknown release; open the release list again", 404, "unknown_release")
+        if caption_token is not None:
+            cap = self._cap.get(caption_token)
+            if cap is None or cap.release != release_token:
+                raise VideoError("unknown subtitle; open the subtitle list again", 404, "unknown_caption")
+        key = identity_key(rel.provider, rel.subject, rel.season, rel.episode)
+        dup = self._check_slots(key)
+        if dup is not None:
+            return dup
+        job = self._new_job(rel.provider, rel.subject, rel.season, rel.episode, label)
+        job._task = asyncio.get_running_loop().create_task(
+            self._run(job, release_token, caption_token, from_start))
+        return job
+
+    async def play_identity(self, key: str, *, from_start: bool = False, label: str | None = None):
+        """Play from the library (History, Continue Watching, title pages): MovieBox's
+        last-played file for the episode, else the best release."""
+        if not self.available:
+            raise VideoError(self.reason, 503, "video_unavailable")
+        parts = parse_key(key)
+        if parts is None or parts[0] not in PROVIDERS:
+            raise VideoError("Play this title in MovieBox-TUI (.\\run-moviebox.ps1); the website plays MovieBox "
+                             "and 4KHDHub titles.", 409, "play_in_app")
+        provider, subject, season, episode = parts
+        valid_subject(provider, subject)
+        dup = self._check_slots(key)
+        if dup is not None:
+            return dup
+        job = self._new_job(provider, subject, season, episode, label)
+        job._task = asyncio.get_running_loop().create_task(self._run_identity(job, from_start))
+        return job
+
+    # ------------------------------------------------------------ downloads
+    async def _resolve_url(self, release_token: str) -> tuple[str, list]:
+        for attempt in (1, 2):
+            rel = await self._bridge_release(release_token, refresh=attempt == 2)
+            try:
+                res = await self.bridge.acall("resolve", timeout=90, release_id=rel.bridge_id)
+                return res["url"], [tuple(h) for h in res.get("headers") or []]
+            except VideoError as e:
+                if attempt == 1 and e.code in ("not_found", "bridge_stopped"):
+                    continue
+                raise
+        raise VideoError("this release could not be resolved", 502, "no_stream")
+
+    async def download(self, release_token: str) -> dict:
+        """Download a release into downloads/video (for hosts that cannot seek, and big remuxes)."""
+        rel = self._rel.get(release_token)
+        if rel is None:
+            raise VideoError("unknown release; open the release list again", 404, "unknown_release")
+        url, headers = await self._resolve_url(release_token)
+        loop = asyncio.get_running_loop()
+
+        def refresh():
+            return asyncio.run_coroutine_threadsafe(self._resolve_url(release_token), loop).result(timeout=150)
+
+        title = self._titles.get((rel.provider, rel.subject)) or rel.filename
+        try:
+            d = self.downloads.start(provider=rel.provider, subject=rel.subject, season=rel.season,
+                                     episode=rel.episode, title=title, release=rel.filename, url=url,
+                                     headers=headers, filename=rel.filename, refresh=refresh)
+        except RuntimeError as e:
+            raise VideoError(str(e), 409, "busy") from None
+        return d.dto()
+
+    async def inspect(self, release_token: str) -> dict:
+        """The release's real tracks (codec, resolution, audio languages, subtitles): labels are often wrong."""
+        if release_token not in self._rel:
+            raise VideoError("unknown release; open the release list again", 404, "unknown_release")
+        cache = self.__dict__.setdefault("_inspected", {})
+        if release_token in cache:
+            return cache[release_token]
+        url, headers = await self._resolve_url(release_token)
+        ffmpeg = self.paths.root / "vendor" / "ffmpeg" / "ffmpeg.exe"
+        try:
+            info = await asyncio.to_thread(release_probe.inspect, ffmpeg, url, headers)
+        except release_probe.InspectError as e:
+            raise VideoError(f"could not read this file: {e}", 502, "inspect_failed") from None
+        except OSError as e:
+            raise VideoError(f"could not read this file: {e}", 502, "inspect_failed") from None
+        cache[release_token] = info
+        return info
+
+    def list_downloads(self, provider: str | None = None, subject: str | None = None) -> dict:
+        return {"items": self.downloads.list(provider, subject)}
+
+    def cancel_download(self, download_id: str, delete: bool) -> dict:
+        if not self.downloads.cancel(download_id, delete=delete):
+            raise VideoError("no download with that id", 404, "not_found")
+        return {"ok": True}
+
+    async def play_download(self, download_id: str, *, from_start: bool = False):
+        d = self.downloads.get(download_id)
+        if d is None:
+            raise VideoError("no download with that id", 404, "not_found")
+        key = identity_key(d.provider, d.subject, d.season, d.episode)
+        dup = self._check_slots(key)
+        if dup is not None:
+            return dup
+        self._titles.setdefault((d.provider, d.subject), d.title)
+        job = self._new_job(d.provider, d.subject, d.season, d.episode, d.title or None)
+        job._task = asyncio.get_running_loop().create_task(self._run_download(job, d, from_start))
+        return job
+
+    async def _run_download(self, job, d, from_start: bool):
+        t = job.target["video"]
+        job._loop = asyncio.get_running_loop()
+        try:
+            waited = 0.0
+            while d.state == "downloading" and not d.dto()["playable"] and waited < 180:
+                job.emit("status", message=f"downloading: {d.done / 2**20:.0f} MB so far")
+                await asyncio.sleep(1.0)
+                waited += 1.0
+            if d.state not in ("downloading", "complete") or not d.path.is_file():
+                raise VideoError(d.error or "the download is not available; download it again", 409, "not_ready")
+            start = 0.0
+            if not from_start:
+                start = await asyncio.to_thread(self.resume_for, t["identity"],
+                                                self._meta.get((t["provider"], t["subject"]))) or 0.0
+            job.emit("resume", start_s=start, from_start=from_start)
+            await asyncio.to_thread(self.jobs.ensure_daemon)
+            res = await self.bridge.acall("play_file", timeout=90, provider=d.provider, subject=d.subject,
+                                          season=d.season, episode=d.episode, path=str(d.path.resolve()),
+                                          growing=d.state != "complete", resume_seconds=int(round(start)),
+                                          **self._test_play_args(job))
+            job.label = res.get("title") or job.label
+            if t["season"] > 0 or t["episode"] > 0:
+                job.label += f" S{t['season']:02d}E{t['episode']:02d}"
+            job.start = float(start)
+            job.state = "launching"
+            self.jobs.attach(job, int(res["pid"]))
+            job.emit("launched", pid=res["pid"], host="downloaded file", source_label="Downloaded",
+                     start_s=res.get("resume_seconds") or 0)
+        except asyncio.CancelledError:
+            job.state, job.message = "cancelled", "cancelled"
+            raise
+        except VideoError as e:
+            job.state, job.message = "failed", str(e)
+            job.emit("failed", error=job.message, code=e.code)
+        except Exception as e:  # noqa: BLE001 - reported to the page, logged here
+            log.exception("download play job %s failed", job.id)
+            job.state, job.message = "failed", f"{type(e).__name__}: {e}"
+            job.emit("failed", error=job.message)
+
+    def _new_job(self, provider, subject, season, episode, label):
+        key = identity_key(provider, subject, season, episode)
+        tag = f" S{season:02d}E{episode:02d}" if season > 0 or episode > 0 else ""
+        job = self.jobs.register(kind="video", target={"video": {"provider": provider, "subject": subject,
+                                                                  "season": season, "episode": episode,
+                                                                  "identity": key}},
+                                 label=label or (self._titles.get((provider, subject)) or "MovieBox title") + tag, start=0.0,
+                                 state="resolving")
+        if season > 0 or episode > 0:
+            job.episode = float(episode)
+        return job
+
+    async def _run_identity(self, job, from_start):
+        t = job.target["video"]
+        try:
+            job.emit("resolving", stage="releases")
+            res = await self.releases(t["provider"], t["subject"], t["season"], t["episode"])
+            pick = next((r for r in res["items"] if r["release_id"] == res["suggested"]), None)
+            if pick is None:
+                raise VideoError("MovieBox found no release for this title right now", 502, "no_stream")
+            job.emit("release", filename=pick["filename"], quality=pick["quality"], last_played=pick["last_played"])
+        except VideoError as e:
+            job.state, job.message = "failed", str(e)
+            job.emit("failed", error=job.message)
+            return
+        await self._run(job, pick["release_id"], None, from_start)
+
+    async def _fallback_candidates(self, job) -> list[tuple[str, dict]]:
+        """Every release of the job's film / episode that could replace one that would not open: this
+        copy's, then the other sources' copies of the title (the search-all group), as (provider, release)."""
+        t = job.target["video"]
+        copies = [(t["provider"], t["subject"])]
+        for c in self._groups.get((t["provider"], t["subject"])) or []:
+            k = (c["provider"], c["subject"])
+            if k not in copies:
+                copies.append(k)
+        copies = copies[:FALLBACK_COPIES + 1]
+
+        async def listed(provider, subject):
+            started = time.monotonic()
+            try:
+                res = await asyncio.wait_for(self.releases(provider, subject, t["season"], t["episode"]), FALLBACK_LIST_S)
+            except (VideoError, asyncio.TimeoutError) as e:
+                _timing(provider, "releases", started, getattr(e, "code", "timeout"))
+                return []
+            _timing(provider, "releases", started, "ok")
+            return [(provider, r) for r in res["items"]]
+        lists = await asyncio.gather(*(listed(p, s) for p, s in copies))
+        return [x for lst in lists for x in lst]
+
+    async def _next_release(self, job, from_start: bool, failed_file: str, why: str, failed_provider: str | None = None) -> bool:
+        """After a release would not open: play another of the same or better resolution, from this
+        source or another source's copy of the title (the closest resolution first, then the best made).
+        False if there is none; a lower quality or a theatre recording is never picked for the viewer."""
+        t = job.target["video"]
+        failed_provider = failed_provider or t["provider"]
+        label = PROVIDER_LABEL.get(failed_provider, failed_provider)
+        job.details.append({"provider": label, "reason": f"{failed_file or 'this release'}: {why}"})
+        if len(job._tried) >= MAX_RELEASE_ATTEMPTS:
+            return False
+        candidates = await self._fallback_candidates(job)
+        if not candidates:
+            return False
+        if job._min_resolution is None:
+            job._min_resolution = next((r.get("resolution") or 0 for p, r in candidates
+                                        if p == failed_provider and r.get("filename") == failed_file), 0)
+        rest = [(p, r) for p, r in candidates if f"{p}|{r.get('filename')}" not in job._tried
+                and not r.get("theatre") and not r.get("down") and not r.get("other_title")]
+        fit = [(p, r) for p, r in rest if (r.get("resolution") or 0) >= job._min_resolution]
+        fit.sort(key=lambda pr: ((pr[1].get("resolution") or 0) - job._min_resolution,
+                                 [-x for x in pr[1].get("rank") or []]))
+        if not fit:
+            if rest:
+                job.details.append({"provider": label, "reason": f"{len(rest)} lower-quality release(s) left; "
+                                                                 "pick one on the title page if you want it"})
+            return False
+        provider, pick = fit[0]
+        where = "" if provider == t["provider"] else f" on {PROVIDER_LABEL.get(provider, provider)}"
+        job.emit("status", message=f"That release would not open; trying {pick.get('filename') or 'the next one'}{where}")
+        job.emit("release", filename=pick.get("filename"), quality=pick.get("quality"), last_played=False, fallback=True,
+                 provider=provider)
+        await self._run(job, pick["release_id"], None, from_start)
+        return True
+
+    def _open_failed(self, job, from_start, filename, code, provider=None):
+        """mpv could not open the stream (called on the jobs thread, see Jobs._monitor)."""
+        self.mark_down(provider or job.target["video"]["provider"], filename)
+
+        async def fallback():
+            why = "mpv could not open it" if self.player_host is None else "the player could not open it"
+            if not await self._next_release(job, from_start, filename, why, provider):
+                job.state, job.message = "failed", f"{why} (exit {code}), and no other release of this quality worked"
+                job.emit("failed", error=job.message)
+        job._task = asyncio.run_coroutine_threadsafe(fallback(), job._loop)
+
+    async def _run(self, job, release_token, caption_token, from_start):
+        t = job.target["video"]
+        known = self._rel.get(release_token)
+        filename = known.filename if known else ""
+        rel_provider = known.provider if known else t["provider"]
+        if f"{rel_provider}|{filename}" not in job._tried:
+            job._tried.append(f"{rel_provider}|{filename}")
+        job._loop = asyncio.get_running_loop()
+        try:
+            start = 0.0
+            if not from_start:
+                start = await asyncio.to_thread(self.resume_for, t["identity"],
+                                                self._meta.get((t["provider"], t["subject"]))) or 0.0
+            job.emit("resume", start_s=start, from_start=from_start)
+            await asyncio.to_thread(self.jobs.ensure_daemon)
+            job.emit("resolving", stage="stream")
+            res = None
+            for attempt in (1, 2):
+                rel = await self._bridge_release(release_token, refresh=attempt == 2)
+                cid = await self._bridge_caption(caption_token, release_token) if caption_token else None
+                began = time.monotonic()
+                op = "play" if self.player_host is None else "stream"
+                try:
+                    if self.player_host is None:
+                        res = await self.bridge.acall("play", timeout=90, release_id=rel.bridge_id,
+                                                      resume_seconds=int(round(start)),
+                                                      **({"caption_id": cid} if cid else {}),
+                                                      **self._test_play_args(job))
+                    else:        # the TV: the bridge only resolves (URL, headers, subtitle file); the screen plays it
+                        res = await self.bridge.acall("stream", timeout=90, release_id=rel.bridge_id,
+                                                      **({"caption_id": cid} if cid else {}))
+                    _timing(rel_provider, op, began, "ok")
+                    break
+                except VideoError as e:
+                    _timing(rel_provider, op, began, e.code)
+                    # A restart between listing and playing: list again once, same file.
+                    if attempt == 1 and e.code in ("not_found", "bridge_stopped"):
+                        job.emit("status", message="the MovieBox bridge restarted; finding the release again")
+                        continue
+                    raise
+            job.label = res.get("title") or job.label
+            if t["season"] > 0 or t["episode"] > 0:
+                job.label += f" S{t['season']:02d}E{t['episode']:02d}"
+            job.start = float(start)
+            job.state = "launching"
+            job._on_open_failed = lambda code: self._open_failed(job, from_start, filename, code, rel_provider)
+            if self.player_host is not None:
+                self._launch_tv(job, res, start, rel, caption_token)
+                return
+            self.jobs.attach(job, int(res["pid"]))
+            job.emit("launched", pid=res["pid"], host=res.get("host"), source_label=res.get("source_label"),
+                     dash=res.get("dash"), via_sidecar=res.get("via_sidecar"), subtitle=res.get("subtitle"),
+                     subtitle_downloaded=bool(res.get("subtitle_file")), start_s=res.get("resume_seconds") or 0)
+            log.info("video job %s: mpv pid %s for %s at %ss (dash=%s sidecar=%s subtitle=%s)", job.id, res["pid"],
+                     t["identity"], res.get("resume_seconds"), res.get("dash"), res.get("via_sidecar"),
+                     res.get("subtitle"))
+        except asyncio.CancelledError:
+            job.state, job.message = "cancelled", "cancelled"
+            raise
+        except VideoError as e:
+            if e.code in TRY_NEXT_RELEASE:
+                self.mark_down(rel_provider, filename)
+                if await self._next_release(job, from_start, filename, str(e), rel_provider):
+                    return
+            job.state, job.message = "failed", str(e)
+            job.emit("failed", error=job.message, code=e.code)
+        except Exception as e:  # noqa: BLE001 - reported to the page, logged here
+            log.exception("video job %s failed", job.id)
+            job.state, job.message = "failed", f"{type(e).__name__}: {e}"
+            job.emit("failed", error=job.message)
+
+    # ------------------------------------------------------------ the TV's player
+    def _launch_tv(self, job, res: dict, start: float, rel: "_Release", caption_token) -> None:
+        """What `play` + the bridge's mpv launch do on the desktop, for the native player: open the stream in
+        the player screen, watch it as the job's process, and give the tracker the identity MovieBox gives mpv
+        (provider / subject / season / episode, and the seed meta title / type / year)."""
+        raw_headers = res.get("headers") or {}
+        headers = dict(raw_headers) if isinstance(raw_headers, dict) else {str(k): str(v) for k, v in raw_headers}
+        subs = []
+        sub_path, sub_url = res.get("subtitle_file"), res.get("subtitle_url")
+        if sub_path or sub_url:
+            cap = self._cap.get(caption_token) if caption_token else None
+            subs.append({"path" if sub_path else "url": sub_path or sub_url, "lang": None,
+                         "label": (cap.name if cap else None) or "Subtitles", "default": True})
+        season = res.get("season") if res.get("season") is not None else rel.season
+        episode = res.get("episode") if res.get("episode") is not None else rel.episode
+        req = {"url": res["url"], "headers": headers, "title": res.get("title") or job.label, "start_s": float(start),
+               "subtitles": subs, "audio_lang": None,
+               "mime": "application/dash+xml" if res.get("dash") and not res.get("via_sidecar") else None}
+        tracking = {"moviebox": {"provider": rel.provider, "subject_id": rel.subject, "season": int(season or 0),
+                                 "episode": int(episode or 0)},
+                    "meta": {"title": res.get("title"), "stype": res.get("stype"), "release_year": res.get("year")}}
+        handle = self.player_host.open(req, tracking)
+        handle.discard_events()                     # the job watches the handle's state, not its event stream
+        self.jobs.attach_handle(job, handle)
+        job.emit("launched", pid=job.pid, host=urlsplit(res["url"]).hostname, source_label=res.get("source_label"),
+                 dash=res.get("dash"), via_sidecar=res.get("via_sidecar"), subtitle=bool(subs),
+                 subtitle_downloaded=bool(sub_path), start_s=int(round(start)), player="native")
+        log.info("video job %s: native player for %s at %ss (dash=%s sidecar=%s)", job.id,
+                 job.target["video"]["identity"], int(round(start)), res.get("dash"), res.get("via_sidecar"))
+        if res.get("stream_id") is not None:
+            task = asyncio.get_running_loop().create_task(self._close_stream(handle, res["stream_id"]))
+            self._tv_tasks.add(task)
+            task.add_done_callback(self._tv_tasks.discard)
+
+    async def _close_stream(self, handle, stream_id) -> None:
+        """The item is over: let the bridge stop what it started for it (a DASH sidecar)."""
+        await handle.wait_closed()
+        try:
+            await self.bridge.acall("stream_close", timeout=15, stream_id=stream_id)
+        except Exception as e:  # noqa: BLE001 - the bridge may have restarted; its sidecar ends by itself then
+            log.debug("stream_close %s: %s", stream_id, e)
+
+    def _test_play_args(self, job) -> dict:
+        """Tests only: an mpv IPC pipe per job, so a test can quit mpv like a viewer."""
+        if self.bridge_env.get("MOVIEBOX_BRIDGE_TEST_OPS") == "1" and self.bridge_env.get("WATCHWEB_TEST_IPC"):
+            return {"ipc_pipe": f"\\\\.\\pipe\\watchweb-test-{job.id}"}
+        return {}

@@ -1,0 +1,61 @@
+{"t": 1792581866.174, "what": "startup", "port": 55467, "pid": 17448, "daemon_pid": 28352, "tmp": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike3-20261021-165425\\tmp"}
+{"t": 1792581866.665, "what": "req", "method": "GET", "path": "/launch", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.666, "what": "launch.ok"}
+{"t": 1792581866.672, "what": "req", "method": "GET", "path": "/", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.766, "what": "req", "method": "GET", "path": "/assets/index-CKZzbBVE.js", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.794, "what": "req", "method": "GET", "path": "/api/health", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.803, "what": "req", "method": "GET", "path": "/favicon.ico", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.804, "what": "req", "method": "POST", "path": "/api/ui-probe", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792581866.805, "what": "ui.probe", "origin": "http://127.0.0.1:55467", "body": {"loaded_at": 1792581866803, "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0"}}
+{"t": 1792581867.889, "what": "req", "method": "POST", "path": "/api/play", "ua": "python-httpx/0.28.1"}
+{"t": 1792581867.889, "what": "job.event", "job": "j1", "seq": 1, "kind": "resolving", "stage": "metadata"}
+{"t": 1792581867.892, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581868.394, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581868.569, "what": "job.event", "job": "j1", "seq": 2, "kind": "resolving", "stage": "sources", "sync_back": {"candidates": 0, "updated": 0, "skipped_app_newer": 0, "dry_run": false, "note": "no anime-sh database yet"}, "sync_items": []}
+{"t": 1792581868.895, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581869.397, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581869.898, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581870.4, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581870.902, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581871.404, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581871.906, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581872.407, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581872.909, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581873.41, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581873.912, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581874.266, "what": "job.event", "job": "j1", "seq": 3, "kind": "status", "message": "Episode 3/28 — trying ZokoAnime…"}
+{"t": 1792581874.266, "what": "job.event", "job": "j1", "seq": 4, "kind": "launching", "host": "hls.dramahot.top", "proxied": false, "start_s": 0, "identity": {"anilist": 154587, "episode": 3.0, "provider": "hianime"}}
+{"t": 1792581874.385, "what": "job.event", "job": "j1", "seq": 5, "kind": "launched", "pid": 25196}
+{"t": 1792581874.414, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581874.918, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581875.42, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581875.922, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581876.424, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581876.926, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581877.428, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581877.929, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581878.432, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581878.933, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581879.436, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581879.938, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581880.441, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581880.943, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581881.446, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581881.949, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581882.442, "what": "job.event", "job": "j1", "seq": 6, "kind": "seek", "to_s": 89}
+{"t": 1792581882.462, "what": "job.event", "job": "j1", "seq": 7, "kind": "status", "message": "Skipped intro"}
+{"t": 1792581882.462, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581882.494, "what": "job.event", "job": "j1", "seq": 8, "kind": "playing", "position_s": 89, "duration_s": 1469}
+{"t": 1792581882.494, "what": "job.event", "job": "j1", "seq": 9, "kind": "progress", "position_s": 89, "duration_s": 1469, "paused": false}
+{"t": 1792581882.964, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581887.522, "what": "job.event", "job": "j1", "seq": 10, "kind": "progress", "position_s": 93, "duration_s": 1469, "paused": false}
+{"t": 1792581892.522, "what": "job.event", "job": "j1", "seq": 11, "kind": "progress", "position_s": 98, "duration_s": 1469, "paused": false}
+{"t": 1792581897.552, "what": "job.event", "job": "j1", "seq": 12, "kind": "progress", "position_s": 103, "duration_s": 1469, "paused": false}
+{"t": 1792581897.968, "what": "req", "method": "POST", "path": "/api/jobs/j1/stop", "ua": "python-httpx/0.28.1"}
+{"t": 1792581897.969, "what": "job.event", "job": "j1", "seq": 13, "kind": "stop_requested"}
+{"t": 1792581898.204, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581898.214, "what": "job.event", "job": "j1", "seq": 14, "kind": "player_exit", "reason": "quit", "position_s": 103}
+{"t": 1792581898.358, "what": "job.event", "job": "j1", "seq": 15, "kind": "done"}
+{"t": 1792581898.709, "what": "req", "method": "GET", "path": "/api/jobs/j1", "ua": "python-httpx/0.28.1"}
+{"t": 1792581919.332, "what": "req", "method": "POST", "path": "/api/shutdown", "ua": "python-httpx/0.28.1"}
+{"t": 1792581920.389, "what": "shutdown", "container_closed": true, "proxy_base": null, "daemon_stopped": true}

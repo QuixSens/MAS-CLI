@@ -1,0 +1,11 @@
+{"t": 1792582177.413, "what": "startup", "port": 52046, "pid": 12716, "daemon_pid": 27436, "tmp": "D:\\Scripts\\MAS-CLI\\spikes\\phase0\\state\\spike3m-20261021-165936\\tmp"}
+{"t": 1792582177.761, "what": "req", "method": "GET", "path": "/launch", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.762, "what": "launch.ok"}
+{"t": 1792582177.766, "what": "req", "method": "GET", "path": "/", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.853, "what": "req", "method": "GET", "path": "/assets/index-CKZzbBVE.js", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.882, "what": "req", "method": "GET", "path": "/api/health", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.89, "what": "req", "method": "GET", "path": "/favicon.ico", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.892, "what": "req", "method": "POST", "path": "/api/ui-probe", "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"}
+{"t": 1792582177.893, "what": "ui.probe", "origin": "http://127.0.0.1:52046", "body": {"loaded_at": 1792582177890, "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0"}}
+{"t": 1792582209.417, "what": "req", "method": "POST", "path": "/api/shutdown", "ua": "python-httpx/0.28.1"}
+{"t": 1792582209.651, "what": "shutdown", "container_closed": true, "proxy_base": null, "daemon_stopped": true}
