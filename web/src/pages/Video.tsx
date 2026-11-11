@@ -78,15 +78,17 @@ export function VideoDiscoverPage({ query: params }: { query: URLSearchParams })
   const query = (params.get("q") ?? "").trim();
   const provider = ((PROVIDERS as readonly string[]).includes(params.get("p") ?? "") ? params.get("p") : "all") as VideoProvider | "all";
   const kind = (["movie", "series"].includes(params.get("k") ?? "") ? params.get("k") : "all") as "all" | "movie" | "series";
+  const order = (["year", "rating", "title"].includes(params.get("o") ?? "") ? params.get("o") : "source") as "source" | "year" | "rating" | "title";
   const [q, setQ] = useState(query);
   const [pages, setPages] = useState<Video[][]>(keptPages);
   const [more, setMore] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const nav = (n: { q?: string; p?: string; k?: string }) => {
+  const nav = (n: { q?: string; p?: string; k?: string; o?: string }) => {
     const u = new URLSearchParams();
-    const v = { q: query, p: provider, k: kind, ...n };
+    const v = { q: query, p: provider, k: kind, o: order, ...n };
     if (v.q) u.set("q", v.q);
     if (v.p !== "all") u.set("p", v.p);
     if (v.k !== "all") u.set("k", v.k);
+    if (v.o !== "source") u.set("o", v.o);
     const s = u.toString();
     go("discover" + (s ? "?" + s : ""), { replace: true });
   };
@@ -124,16 +126,43 @@ export function VideoDiscoverPage({ query: params }: { query: URLSearchParams })
       setMore({ busy: false, error: e instanceof ApiError ? e.message : "The website could not reach its server." });
     }
   };
-  const shown = (items: Video[]) => unique(items).filter((v) => kind === "all" || v.type === kind);
+  // Sorting uses only what the sources actually report: a title without a year or rating sorts last, never invented.
+  const sorted = (items: Video[]) => {
+    if (order === "source") return items;
+    const num = (x: string | number | null | undefined) => (x == null || x === "" || Number.isNaN(Number(x)) ? null : Number(x));
+    const key = (v: Video) => order === "year" ? num(v.year) : order === "rating" ? num(v.metrics?.rating) : null;
+    return [...items].sort((a, b) => {
+      if (order === "title") return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+      const ka = key(a), kb = key(b);
+      if (ka == null && kb == null) return 0;
+      if (ka == null) return 1;
+      if (kb == null) return -1;
+      return kb - ka;
+    });
+  };
+  const shown = (items: Video[]) => sorted(unique(items).filter((v) => kind === "all" || v.type === kind));
+  const hasRatings = (items: Video[]) => items.some((v) => v.metrics?.rating != null);
 
   if (status.data && !status.data.available) {
     return <div className="panel"><Empty icon="alert" title="Movies & Series are not available">{status.data.reason}</Empty></div>;
   }
+  const loaded = query ? (results.data?.items ?? []) : pages.flat();
   const filters = (
-    <div className="segmented" role="group" aria-label="Type">
-      {(["all", "movie", "series"] as const).map((k) => (
-        <button key={k} aria-pressed={kind === k} onClick={() => nav({ k })}>{k === "all" ? "All" : k === "movie" ? "Movies" : "Series"}</button>
-      ))}
+    <div className="toolbar">
+      <div className="segmented" role="group" aria-label="Type">
+        {(["all", "movie", "series"] as const).map((k) => (
+          <button key={k} aria-pressed={kind === k} onClick={() => nav({ k })}>{k === "all" ? "All" : k === "movie" ? "Movies" : "Series"}</button>
+        ))}
+      </div>
+      <label className="sort-select">
+        <span className="sr-only">Sort by</span>
+        <select value={order} onChange={(e) => nav({ o: e.target.value })} aria-label="Sort by">
+          <option value="source">Sort: source order</option>
+          <option value="year">Sort: newest first</option>
+          {hasRatings(loaded) && <option value="rating">Sort: highest rated</option>}
+          <option value="title">Sort: title A to Z</option>
+        </select>
+      </label>
     </div>
   );
   return (
@@ -356,10 +385,8 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             </div>
             <h1 className="hero-title">{t.title}</h1>
             <div className="hero-facts">
-              {t.series && <span>{t.seasons.length} season{t.seasons.length === 1 ? "" : "s"}</span>}
-              {t.duration && <span>{t.duration}</span>}
-              {t.imdb_rating && <span>· IMDb {t.imdb_rating}</span>}
-              {t.director && <span>· {t.director}</span>}
+              {[t.series ? `${t.seasons.length} season${t.seasons.length === 1 ? "" : "s"}` : null, t.duration,
+                t.imdb_rating ? `IMDb ${t.imdb_rating}` : null, t.director].filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
             </div>
             {t.description && <p className="synopsis">{t.description}</p>}
             {st?.elsewhere && <div className="faint">Progress from {PROVIDER[st.elsewhere] ?? st.elsewhere}</div>}
@@ -518,7 +545,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
         <Notice>Streams come from {[t.provider, ...others.map((c) => c.provider)].filter((p, i, a) => a.indexOf(p) === i)
           .map((p) => PROVIDER[p] ?? p).join(", ")} through MovieBox-TUI's own engine and play {isTv()
           ? <>on this TV. Press Back during playback to stop.</>
-          : <>in the bundled mpv. Close the mpv window to stop.</>}</Notice>
+          : <>in the bundled mpv: press <kbd>Q</kbd> or use the player's close button to stop, <kbd>?</kbd> for every shortcut.</>}</Notice>
       </section>
     </>
   );

@@ -27,7 +27,7 @@ Everything else (database, tracking rules, providers, UI) is the same code.
 |---|---|---|---|
 | `src/watchtracker/` | Core library: `model`, `db` (+`migrations/`), `ingest`, `library`, `works`, `identity`, `progress`, `backup`, `cli`; `adapters/` (anime-sh, MovieBox); `winproc` (Windows-only); `tvtracker` (Android player events) | yes | no |
 | `src/watchweb/` | Website backend (Starlette/uvicorn): `app` (routes), `server`, `launcher`, `anime*`, `moviebox`, `metadata`, `artwork`, `ratings`, `downloads`, `jobs`; `tvplayer` + `android_host` (Android only) | yes | no |
-| `src/mpv/` | mpv config + `watchtracker.lua` (desktop playback observer), copied into `vendor/mpv` | yes | no |
+| `src/mpv/` | mpv config, `watchtracker.lua` (playback observer) and `scripts/wt-player/` (the player UI: seek bar, menus, sound profiles, caption styles; see [docs/PLAYER.md](docs/PLAYER.md)), copied into `vendor/mpv` by Setup | yes | no |
 | `src/moviebox-bridge/` | Rust crate: JSON-RPC bridge to MovieBox (desktop exe and Android `.so`) | yes | no |
 | `src/*_main.py` | Entry points: `watchtracker_main.py` (CLI), `watchweb_main.py` (server), `run_anime_sh.py` | yes | no |
 | `web/` | Frontend source (Vite + React + TS). `web/dist` is the built site served by desktop and bundled into the APK | src yes, `dist`/`node_modules` no | `dist`, `node_modules` regenerable |
@@ -96,7 +96,7 @@ The TV never depends on the PC; the desktop and TV histories are independent.
 
 ## 7. Tests
 
-`tests/unit` (130), `tests/integration` (16, plays generated media in real mpv), `tests/web` (209), `tests/perf`, `tests/tv` (device). Kotlin: `android\gradlew :app:testDebugUnitTest` (8). Last results: [docs/audit/AUDIT-REPORT.md](docs/audit/AUDIT-REPORT.md#6-regression-test-report).
+`tests/unit` (137), `tests/integration` (18, plays generated media in real mpv), `tests/web` (209), `tests/mpvui` (39, drives the wt-player UI in real mpv + ffmpeg; not in run_all), `tests/perf`, `tests/tv` (device). Kotlin: `android\gradlew :app:testDebugUnitTest` (8). Last results: [docs/audit/AUDIT-REPORT.md](docs/audit/AUDIT-REPORT.md#6-regression-test-report).
 
 ## 8. Conventions and traps
 

@@ -166,5 +166,5 @@ def session(s) -> dict:
             "duration": s.get("duration"), "viewing_seconds": s.get("active_seconds") or 0,
             "content_seconds": s.get("media_seconds") or 0, "seeks": s.get("seek_count") or 0,
             "pauses": s.get("pause_count") or 0, "speed": s.get("speed"), "state": s.get("state"),
-            "end_reason": s.get("end_reason"), "completed": bool(s.get("completed")),
+            "end_reason": s.get("end_reason"), "end_cause": s.get("end_cause"), "completed": bool(s.get("completed")),
             "completion_note": s.get("completion_note"), "rewatch": bool(s.get("is_rewatch"))}

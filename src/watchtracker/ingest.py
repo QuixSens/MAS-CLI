@@ -252,7 +252,7 @@ class Ingestor:
         for s in self.conn.execute(
                 "SELECT id FROM playback_session WHERE instance_id=? AND state='active'",
                 (ev["iid"],)).fetchall():
-            self._close_session(s["id"], w, "quit", touched)
+            self._close_session(s["id"], w, "quit", touched, cause="closed")
         self.conn.execute(
             "UPDATE player_instance SET status='closed', ended_at=? WHERE id=?", (w, ev["iid"]))
 
@@ -428,9 +428,12 @@ class Ingestor:
                 " last_position_at=MAX(COALESCE(last_position_at, 0), ?) WHERE id=? AND state='active'",
                 (pos, s["last_cp_wall"] or w, s["id"]))
         self._event_row(ev, w, pos)
-        self._close_session(s["id"], w, reason, touched, loaded=ev.get("loaded"))
+        cause = ev.get("cause")
+        if cause not in ("natural", "next", "seek_end", "closed", "error", "crash"):
+            cause = None      # an older script, or something unexpected: unknown, not guessed
+        self._close_session(s["id"], w, reason, touched, loaded=ev.get("loaded"), cause=cause)
 
-    def _close_session(self, sid, w, reason, touched, *, loaded=None, crashed=False):
+    def _close_session(self, sid, w, reason, touched, *, loaded=None, crashed=False, cause=None):
         s = self._session(sid)
         if s is None or s["state"] != "active":
             return
@@ -441,8 +444,8 @@ class Ingestor:
             state = "ended" if (played or loaded) and s["media_id"] is not None else "failed"
         self.conn.execute(
             "UPDATE playback_session SET state=?, end_reason=?, ended_at=?,"
-            " reached_eof=MAX(reached_eof, ?), updated_at=? WHERE id=?",
-            (state, reason, w, 1 if reason == "eof" else 0, now_ms(), sid))
+            " reached_eof=MAX(reached_eof, ?), end_cause=COALESCE(?, end_cause), updated_at=? WHERE id=?",
+            (state, reason, w, 1 if reason == "eof" else 0, "crash" if crashed else cause, now_ms(), sid))
         if state in ("ended", "crashed"):
             progress.finalize_session(self.conn, sid, self.cfg)
         if s["media_id"] is not None:

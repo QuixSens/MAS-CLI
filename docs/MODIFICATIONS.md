@@ -4,7 +4,7 @@ Both apps are kept at their pinned upstream commits in `apps\`, and every change
 
 Inspect the changes with `git -C apps\anime-sh diff` / `git -C apps\MovieBox-Tui diff`.
 
-## anime-sh (`patches/anime-sh--watchtracker.patch`, 36 files)
+## anime-sh (`patches/anime-sh--watchtracker.patch`, 36 files; last regenerated 2026-11-10)
 
 | File | Change | Why |
 |---|---|---|
@@ -36,6 +36,7 @@ Inspect the changes with `git -C apps\anime-sh diff` / `git -C apps\MovieBox-Tui
 | `src/anime_sh/infra/players/mpv.py` (`--tls-verify=yes`) | **Fix (2026-11-01):** certificates are checked. Tested on AniZone's and Zoko's hosts (play) and a self-signed local server (refused). `player.args` can override it | Streams, subtitles and HLS keys come through here. A host that fails moves the walk to the next source |
 | `src/anime_sh/app/providers.py` (`report=` on `list_sources`, `_timing`), `app/playback.py`, `domain/errors.py` (`NoStreamsFound.details`, `_WalkReport.details`) | **Feature (2026-11-01):** the source list reports each provider's outcome, failures log at INFO, every provider call writes a timing line, and a failed play carries per-provider details | A failed search looked the same as a show nobody carries, and no timings existed |
 | `src/anime_sh/providers/anizone/provider.py` (`audio_tracks`, `parse_audio_tracks`) | **Feature (2026-11-01):** lists a show's audio languages | So the website can offer a dub language per show |
+| `src/anime_sh/infra/players/mpv.py` (`MpvEvent.skipped/goto`, observes `user-data/wt/skipped` and `user-data/wt/goto`, identity `last` + `nav`), `app/playback.py` (`_track` ends on a goto, `play_and_track` plays the chosen episode, `_save`/`_is_complete`/`_finished_naturally` honour `skipped`, `_last_released`), `domain/models.py` (`PlaybackContext.episode_last`) | **Fix + feature (2026-11-10):** the player's Next / Previous / Episodes list. The player announces the choice through two mpv user-data properties; anime-sh freezes the position at the moment of the press, stops the player and starts the chosen episode. A skipped episode is saved with its real resume point, not as completed, and is never pushed to AniList | Before, Next sought to the end of the file so anime-sh saw a natural end: the episode was saved as completed, pushed to AniList and would resume from the end. Auto-next at a natural end is unchanged. Covered end to end by `tests/integration/test_anime_next.py` (real anime-sh service + real mpv) |
 | `tests/unit/test_subtitle_choice.py`, `test_season_year_titles.py`, `test_source_reporting.py` (new), `test_anizone.py` (fixtures rewritten), `test_zoko_resolver.py` | Regression tests for the above | |
 
 Unchanged: search, other providers and resolvers, the circuit breaker, stream ranking, the IPC tracking loop, intro/outro skip, auto-next, downloads, AniList sync, TUI, config file format. anime-sh still writes its own progress and history.

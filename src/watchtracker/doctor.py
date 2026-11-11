@@ -59,7 +59,10 @@ def check_mpv(paths: Paths, rep: Report, deep: bool = True) -> None:
     first = out.splitlines()[0].split(" Copyright")[0] if out else str(exe)
     rep.add(OK, "mpv executable", f"{first} ({exe})", path=str(exe))
     cfg_dir = paths.mpv_portable_config
-    for rel in ("mpv.conf", "scripts/watchtracker.lua", "script-opts/watchtracker.conf"):
+    for rel in ("mpv.conf", "scripts/watchtracker.lua", "script-opts/watchtracker.conf",
+                "scripts/wt-player/main.lua", "scripts/wt-player/ass.lua", "scripts/wt-player/icons.lua",
+                "scripts/wt-player/sound.lua", "scripts/wt-player/nav.lua", "scripts/wt-player/thumbs.lua",
+                "scripts/wt-player/diag.lua"):
         src, dst = paths.mpv_config_source / rel, cfg_dir / rel
         if not dst.exists():
             rep.add(FAIL, f"mpv config {rel}", "missing from vendor\\mpv\\portable_config; run setup")
@@ -75,6 +78,20 @@ def check_mpv(paths: Paths, rep: Report, deep: bool = True) -> None:
     for item in ("mpv-register.bat", "installer", "updater.bat"):
         if (paths.mpv_dir / item).exists():
             rep.add(WARN, "mpv registration scripts", f"vendor\\mpv\\{item} present (setup quarantines it)")
+    # The player's own diagnostics (scripts\wt-player\diag.lua): refused commands, Lua errors, rejected audio filters.
+    plog = paths.root / "logs" / "mpv" / "wt-player.log"
+    if plog.exists():
+        lines = plog.read_text(encoding="utf-8", errors="replace").splitlines()[-400:]
+        errs = [l for l in lines if "  error  " in l]
+        warns = [l for l in lines if "  warn   " in l]
+        if errs:
+            rep.add(WARN, "player diagnostics", f"{len(errs)} Lua error(s) in logs/mpv/wt-player.log, latest: {errs[-1][:200]}")
+        elif warns:
+            rep.add(WARN, "player diagnostics", f"{len(warns)} warning(s) in logs/mpv/wt-player.log, latest: {warns[-1][:200]}")
+        else:
+            rep.add(OK, "player diagnostics", "no player errors or warnings in logs/mpv/wt-player.log")
+    else:
+        rep.add(OK, "player diagnostics", "no player log yet (written by the first playback)")
     if not deep:
         return
 
@@ -103,6 +120,10 @@ def check_mpv(paths: Paths, rep: Report, deep: bool = True) -> None:
             rep.add(FAIL, "mpv ignores %APPDATA%\\mpv", "log mentions the user's mpv folder")
         else:
             rep.add(OK, "mpv ignores %APPDATA%\\mpv", "portable mode active")
+        if "wt-player ready" in text:
+            rep.add(OK, "player script loaded", "scripts/wt-player (initialised)")
+        else:
+            rep.add(FAIL, "player script loaded", "wt-player did not report ready in the mpv log")
         if "watchtracker" in text:
             rep.add(OK, "tracker script loaded", "scripts/watchtracker.lua")
         else:

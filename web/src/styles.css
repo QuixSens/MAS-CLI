@@ -690,3 +690,66 @@ main.content:focus { outline: none; }
   .anime-watch { grid-template-columns: minmax(0, 1fr); }
   .char-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ------------------------------------------------------------------ desktop refinement (2026-11)
+   Scoped to the desktop layout (html:not(.tv)); the TV layout has its own sheet.
+   Principles: one neutral selected state with the accent used only as a marker, fewer boxes, honest focus. */
+
+html:not(.tv) .mode-switch { background: transparent; border-color: var(--line); }
+html:not(.tv) .mode-switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); position: relative; }
+html:not(.tv) .mode-switch button[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 3px; height: 2px; border-radius: 2px;
+}
+html:not(.tv) .mode-switch button[aria-pressed="true"].anime::after { background: var(--anime); }
+html:not(.tv) .mode-switch button[aria-pressed="true"].video::after { background: var(--accent); }
+
+html:not(.tv) .nav a { position: relative; }
+html:not(.tv) .nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+
+/* Facts: figures on the page, not a wall of boxes. */
+html:not(.tv) .facts { display: flex; flex-wrap: wrap; gap: 6px 30px; }
+html:not(.tv) .fact { background: none; border: 0; padding: 0; min-width: 64px; }
+html:not(.tv) .fact b { font-size: 18px; }
+html:not(.tv) .fact span { text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; color: var(--text-3); }
+
+html:not(.tv) .hero { border-radius: var(--radius-l); }
+
+/* Real checkboxes in the app's own style. */
+.toggle input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; width: 17px; height: 17px; border-radius: 5px; flex: none;
+  border: 1.5px solid var(--line-strong); background: var(--surface); display: inline-grid; place-content: center;
+  cursor: pointer; transition: background 0.12s, border-color 0.12s;
+}
+.toggle input[type="checkbox"]:hover { border-color: var(--text-3); }
+.toggle input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.toggle input[type="checkbox"]:checked::after {
+  content: ""; width: 9px; height: 5px; border: 2px solid var(--accent-ink); border-top: 0; border-right: 0;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+kbd {
+  font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-bottom-width: 2px; color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* History/continue rows: the four actions stay on one line when there is room. */
+@media (min-width: 1180px) {
+  html:not(.tv) .row { grid-template-columns: 46px minmax(0, 2.2fr) minmax(0, 1.3fr) 90px 90px 268px; }
+  html:not(.tv) .row-actions { flex-wrap: nowrap; }
+}
+
+.sort-select select {
+  appearance: none; -webkit-appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a9afbf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text-2); border: 1px solid var(--line); border-radius: 11px; padding: 8px 30px 8px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.sort-select select:hover { color: var(--text); border-color: var(--line-strong); }
+.sort-select option { background: var(--surface-2); color: var(--text); }
+
+/* Hero facts are separated by a dot between items, never one dangling at the start. */
+html:not(.tv) .anime-hero .hero-facts span + span::before { content: "·"; margin-right: 10px; color: var(--text-3); }

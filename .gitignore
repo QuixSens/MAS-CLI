@@ -31,3 +31,7 @@ __pycache__/
 *.log
 /spikes/phase0/moviebox-bridge/target/
 target/
+
+# Large generated test media (regenerate with the tests/realplay tooling)
+/tests/media/matrix-movie.mkv
+/tests/media/Matrix Show.*.mkv

@@ -579,6 +579,8 @@ mp.register_event("playback-restart", function()
     S.pos = pos or S.pos
     if not first and S.seek_from ~= nil then
         emit("seek", { sid = S.sid, from = S.seek_from, to = pos })
+        -- a jump to (within 2.5 s of) the end: if the file then finishes, that was a seek, not playing it out
+        S.sought_end = (pos and S.dur and S.dur > 0 and pos >= S.dur - 2.5) and true or false
         checkpoint(true)
     elseif first then
         emit("play", { sid = S.sid, pos = pos })
@@ -644,15 +646,46 @@ end)
 
 mp.observe_property("time-pos", "number", on_time_pos)
 
+-- Why the session ended (see migration 0004_end_cause): natural | next | seek_end | closed | error.
+-- "next" is announced by the player interface (wt-player) through the user-data property before it jumps to the end.
+-- Remembered when it is announced: reading the property at shutdown is too late to be reliable.
+local nav_skipped = false
+mp.observe_property("user-data/wt/skipped", "native", function(_, v) if v == "next" then nav_skipped = true end end)
+mp.register_event("start-file", function() nav_skipped = false end)
+
+local function end_cause(reason)
+    -- the interface announces a navigation away (next / previous / another episode) before it asks the launcher
+    if (reason == "eof" or reason == "quit" or reason == "stop" or reason == "redirect")
+            and nav_skipped then
+        return "next"
+    end
+    if reason == "eof" then
+        if S and S.sought_end then return "seek_end" end
+        return "natural"
+    elseif reason == "error" then
+        return "error"
+    elseif reason == "quit" or reason == "stop" or reason == "redirect" then
+        return "closed"
+    end
+    return nil
+end
+
 mp.register_event("end-file", function(ev)
     if not S then return end
     local reason = ev and ev.reason or "unknown"
     close_segment()
     disarm()
+    -- With keep-open=no the player can leave before an eof-reached change is delivered to this script (it depends on how
+    -- much else is loaded: with mpv's stock OSC the notification used to win the race, a lighter setup loses it).
+    -- end-file with reason eof IS the end of the file, so record it exactly as the observer would have.
+    if reason == "eof" and S.loaded and not S.eof_reached then
+        S.eof_reached = true
+        emit("eofr", { sid = S.sid, pos = S.pos, dur = S.dur })
+    end
     if S.loaded then checkpoint(true) end
     emit("end", {
         sid = S.sid, reason = reason, err = ev and ev.error and clip(tostring(ev.error), 300),
-        pos = S.pos, dur = S.dur, loaded = S.loaded,
+        pos = S.pos, dur = S.dur, loaded = S.loaded, cause = end_cause(reason),
     })
     if S.loaded then identity_consumed = true end
     S = nil
@@ -662,7 +695,7 @@ mp.register_event("shutdown", function()
     if S then
         close_segment()
         if S.loaded then checkpoint(true) end
-        emit("end", { sid = S.sid, reason = "quit", pos = S.pos, dur = S.dur, loaded = S.loaded })
+        emit("end", { sid = S.sid, reason = "quit", pos = S.pos, dur = S.dur, loaded = S.loaded, cause = end_cause("quit") })
         S = nil
     end
     emit("bye", {})

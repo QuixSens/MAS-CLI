@@ -99,3 +99,10 @@ The mpv script strips credentials, fragments and every query parameter except a 
 - A stream that never reports a duration cannot be completed automatically. Use `media mark`.
 - Coverage granularity is frame-level for local files. For network streams that stall, time spent waiting for the network counts neither as viewing nor as coverage.
 - Identification of oddly named local files is heuristic; such records are provisional until you confirm or correct them.
+
+## Why a session ended (`playback_session.end_cause`, schema v4)
+
+`natural | next | seek_end | closed | error | crash`, or NULL for sessions recorded before 2026-11-10. It is reported by the player
+script (`watchtracker.lua`) with the session end and stored as given; the ingester only adds `crash` for players that vanished.
+It explains how a session ended and is shown to the viewer; **completion is still decided by coverage** (`model.evaluate_completion`),
+so it can neither create nor remove a completion. Details and the Next / seek-to-end semantics: [PLAYER.md](PLAYER.md).

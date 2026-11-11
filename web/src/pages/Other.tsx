@@ -44,6 +44,26 @@ export function SettingsPage() {
           <dt>Logs</dt><dd className="mono">{data.paths.logs}</dd>
         </dl>
       </section>
+      {!isTv() && (
+        <section className="panel" style={{ padding: "16px 18px" }}>
+          <h2 style={{ marginBottom: 4 }}>Player</h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Press <kbd>?</kbd> in the player for every shortcut. Volume, sound profile, caption style and your preferred
+            languages are remembered, so the next episode opens just as you left this one.
+          </p>
+          <dl className="kv">
+            <dt>Play / pause</dt><dd><kbd>Space</kbd> or <kbd>K</kbd>, or click the picture</dd>
+            <dt>Seek</dt><dd><kbd>←</kbd> <kbd>→</kbd> 5 s &middot; <kbd>J</kbd> <kbd>L</kbd> 10 s &middot; <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> 30 s</dd>
+            <dt>Volume</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> or the mouse wheel &middot; <kbd>M</kbd> mutes</dd>
+            <dt>Audio and subtitles</dt><dd><kbd>A</kbd> / <kbd>C</kbd> cycle tracks &middot; <kbd>Z</kbd> <kbd>X</kbd> adjust subtitle sync</dd>
+            <dt>Sound profiles</dt><dd><kbd>E</kbd> cycles Original, Balanced, Dialogue boost, Night, Cinema, Music, Custom</dd>
+            <dt>Menus</dt><dd><kbd>Tab</kbd> or right-click opens settings; arrows and <kbd>Enter</kbd> navigate them</dd>
+            <dt>Episodes</dt><dd><kbd>G</kbd> opens the episode list (anime) or playlist &middot; <kbd>N</kbd> / <kbd>P</kbd> next / previous</dd>
+            <dt>Per show</dt><dd>Settings &gt; This show remembers language, speed and the intro range for one show; skip length and autoplay are under Settings too</dd>
+            <dt>Window</dt><dd><kbd>F</kbd> or double-click for fullscreen &middot; <kbd>T</kbd> keeps it on top &middot; <kbd>Q</kbd> closes</dd>
+          </dl>
+        </section>
+      )}
       <section className="panel" style={{ padding: "16px 18px" }}>
         <h2 style={{ marginBottom: 12 }}>Credits</h2>
         <p className="muted">This product uses the TMDB API but is not endorsed or certified by TMDB. Anime data comes

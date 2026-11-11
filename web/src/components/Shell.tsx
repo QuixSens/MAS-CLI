@@ -12,7 +12,7 @@ export type Mode = "anime" | "video";
 
 const NAV: { page: string; label: string; icon: string }[] = [
   { page: "home", label: "Home", icon: "home" },
-  { page: "continue", label: "Continue Watching", icon: "play" },
+  { page: "continue", label: "Continue Watching", icon: "resume" },
   { page: "watchlist", label: "Watchlist", icon: "bookmark" },
   { page: "history", label: "History", icon: "history" },
   { page: "stats", label: "Statistics", icon: "chart" },

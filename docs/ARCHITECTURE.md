@@ -51,7 +51,7 @@ Why this shape:
 - **Single writer** for the canonical database, with idempotent, transactional ingestion. Concurrency between players is only concurrent appends to different files.
 - **Write-back only before an app starts, and only through the app's own format.** The tracker and the apps are never two live writers of the same field.
 
-## Database (schema v3: `src\watchtracker\migrations\0001_initial.sql`, `0002_watchlist_identity.sql`, `0003_works.sql`)
+## Database (schema v4: `src\watchtracker\migrations\0001_initial.sql`, `0002_watchlist_identity.sql`, `0003_works.sql`, `0004_end_cause.sql`)
 
 | Table | Purpose |
 |---|---|
