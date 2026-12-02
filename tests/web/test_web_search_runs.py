@@ -53,7 +53,7 @@ def service(answers):
     v._bridge = FakeBridge(answers)
     v._lock = __import__("threading").Lock()
     v._searches, v._single_searches, v._groups, v._meta, v._titles = {}, {}, {}, {}, {}
-    v._group_query = {}
+    v._group_query, v._season_cache = {}, {}
     v._rel, v._cap, v._ids = {}, {}, __import__("itertools").count(1)
     v.cooldowns = Cooldowns()
     v._down = {}
@@ -149,6 +149,27 @@ class TitlePageCopies(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(again["pending"], [])
         self.assertEqual({c["provider"] for c in again["items"]}, {"moviebox", "movies4u", "hdhub4u"})
         self.assertEqual(len(v._bridge.calls), calls)   # the cached run answered: no provider asked twice
+
+    async def test_seasons_only_another_copy_has_reach_the_title_page(self):
+        """Panchayat (2026-12-03): MovieBox listed Seasons 1-4, HDHub4u Season 5 too; S5 could not be picked."""
+        def season(n, eps):
+            return {"number": n, "episodes": [{"number": e, "title": None, "overview": None} for e in eps]}
+
+        def details(args):
+            if args["provider"] == "hdhub4u":
+                return {"seasons": [season(4, [1, 2, 9]), season(5, [1, 2])]}
+            raise VideoError("down")                       # a failing copy hides nothing else
+        v = service(nothing(moviebox=[show("moviebox", "21", "Panchayat [Hindi] S4", "2025")],
+                            hdhub4u=[show("hdhub4u", "/series/panchayat/", "Panchayat", "2020")],
+                            dudefilms=[show("dudefilms", "/series/panchayat/", "Panchayat", "2020")],
+                            details=details))
+        await v.search_all("panchayat")
+        r = await v.copy_seasons("moviebox", "21")
+        self.assertEqual([(s["number"], [e["number"] for e in s["episodes"]]) for s in r["seasons"]],
+                         [(4, [1, 2, 9]), (5, [1, 2])])
+        asked = len(v._bridge.calls)
+        await v.copy_seasons("moviebox", "21")
+        self.assertEqual(len(v._bridge.calls), asked + 1)   # HDHub4u's answer is cached; only the failed one is asked again
 
     async def test_a_title_opened_from_history_is_searched_without_its_language_tag(self):
         def by_query(found):

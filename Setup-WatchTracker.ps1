@@ -271,9 +271,9 @@ foreach ($src in $Manifest.sources) {
         if ((Invoke-WtChild -FilePath $Git.Source -ArgumentList @('-C', $repo, 'checkout', '--quiet', '--detach', $src.commit) -Environment $GitEnv) -ne 0) { throw "checkout of $($src.commit) failed" }
     }
     if (-not (Test-Path -LiteralPath $patch)) { continue }
-    $rev = Invoke-WtChild -FilePath $Git.Source -ArgumentList @('-C', $repo, 'apply', '--reverse', '--check', $patch) -Environment $GitEnv
+    $rev = Invoke-WtChild -FilePath $Git.Source -ArgumentList @('-C', $repo, 'apply', '--reverse', '--check', $patch) -Environment $GitEnv -Quiet
     if ($rev -eq 0) { Ok "$($src.id): integration patch already applied"; continue }
-    $fwd = Invoke-WtChild -FilePath $Git.Source -ArgumentList @('-C', $repo, 'apply', $patch) -Environment $GitEnv
+    $fwd = Invoke-WtChild -FilePath $Git.Source -ArgumentList @('-C', $repo, 'apply', '--whitespace=nowarn', $patch) -Environment $GitEnv
     if ($fwd -ne 0) { throw "could not apply $($src.patch) to $($src.dest); it has local changes - inspect with git -C $($src.dest) status" }
     Ok "$($src.id): applied $($src.patch)"
 }

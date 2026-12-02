@@ -50,13 +50,15 @@ function Invoke-WtChild {
     #   -Environment  hashtable of variables to set (value $null removes one)
     #   -PrependPath  directories placed at the front of the child's PATH
     #   -ReplacePath  use exactly this PATH for the child
+    #   -Quiet        discard the child's output (a check whose failure is an answer, not an error)
     param(
         [Parameter(Mandatory)] [string]$FilePath,
         [string[]]$ArgumentList = @(),
         [hashtable]$Environment = @{},
         [string[]]$PrependPath = @(),
         [string]$ReplacePath = $null,
-        [string]$WorkingDirectory = $script:Root
+        [string]$WorkingDirectory = $script:Root,
+        [switch]$Quiet
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -75,7 +77,9 @@ function Invoke-WtChild {
     } elseif ($PrependPath.Count -gt 0) {
         $psi.EnvironmentVariables['PATH'] = (($PrependPath -join ';') + ';' + $psi.EnvironmentVariables['PATH'])
     }
+    if ($Quiet) { $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true }
     $proc = [System.Diagnostics.Process]::Start($psi)
+    if ($Quiet) { $null = $proc.StandardOutput.ReadToEndAsync(); $null = $proc.StandardError.ReadToEndAsync() }
     $proc.WaitForExit()
     return $proc.ExitCode
 }

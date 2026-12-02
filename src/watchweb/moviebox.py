@@ -64,6 +64,9 @@ SEARCH_FIRST_S = 5.0
 SEARCH_CACHE_S = 300.0
 SEARCH_FAILED_CACHE_S = 30.0     # a search with a failure in it is worth repeating sooner
 SEARCH_RUNS_KEPT = 30
+COPY_SEASONS_MAX = 8              # other copies whose seasons a title page merges
+COPY_SEASONS_WAIT_S = 12.0
+COPY_SEASONS_TTL_S = 600.0
 # A provider whose search failed this many times running is left out for a while.
 COOL_AFTER_FAILURES = 3
 COOL_FOR_S = 300.0
@@ -599,6 +602,7 @@ class VideoService:
         self._lock = threading.Lock()
         self._groups: dict[tuple, list] = {}       # (provider, subject) -> the copies of its search-all group
         self._group_query: dict[tuple, str] = {}   # (provider, subject) -> the search-all query that grouped it
+        self._season_cache: dict[tuple, tuple] = {}  # (provider, subject) -> (monotonic, details seasons)
         self._searches: dict[str, _SearchRun] = {}
         self._single_searches: dict[tuple, tuple[float, list]] = {}
         self.cooldowns = Cooldowns()
@@ -827,6 +831,43 @@ class VideoService:
         if not found:
             found = [{"provider": provider, "subject": subject, "title": self._titles.get(k), "year": None}]
         return {"items": found, "pending": pending}
+
+    async def copy_seasons(self, provider: str, subject: str) -> dict:
+        """Every season and episode the other copies of a show list (as `copies` last grouped them), merged
+        by number. 2026-12-03: MovieBox had Panchayat Seasons 1-4 and HDHub4u Season 5 too; the title page
+        showed MovieBox's seasons only, so Season 5 could not be picked."""
+        valid_subject(provider, subject)
+        k = (provider, subject)
+        copies = self._groups.get(k) or []
+        others = [c for c in copies if (c["provider"], c["subject"]) != k][:COPY_SEASONS_MAX]
+
+        async def one(c):
+            ck = (c["provider"], c["subject"])
+            hit = self._season_cache.get(ck)
+            if hit is not None and time.monotonic() - hit[0] < COPY_SEASONS_TTL_S:
+                return hit[1]
+            try:
+                d = await asyncio.wait_for(self.bridge.acall("details", provider=c["provider"], subject=c["subject"]),
+                                           COPY_SEASONS_WAIT_S)
+            except Exception as e:  # one source failing must not hide the others' seasons
+                log.info("copy seasons %s %s: %s", c["provider"], c["subject"], e)
+                return []
+            seasons = d.get("seasons") or []
+            self._season_cache[ck] = (time.monotonic(), seasons)
+            return seasons
+
+        merged: dict[int, dict[int, dict]] = {}
+        for seasons in await asyncio.gather(*(one(c) for c in others)):
+            for s in seasons:
+                n = s.get("number")
+                if not isinstance(n, int):
+                    continue
+                eps = merged.setdefault(n, {})
+                for e in s.get("episodes") or []:
+                    if isinstance(e.get("number"), int):
+                        eps.setdefault(e["number"], {"number": e["number"], "title": e.get("title"),
+                                                     "overview": e.get("overview")})
+        return {"seasons": [{"number": n, "episodes": [eps[e] for e in sorted(eps)]} for n, eps in sorted(merged.items())]}
 
     async def title(self, provider: str, subject: str) -> dict:
         valid_subject(provider, subject)

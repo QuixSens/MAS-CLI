@@ -233,6 +233,7 @@ class WebApp:
             Route("/api/v1/video/releases", self.api(self.video_releases)),
             Route("/api/v1/video/captions", self.api(self.video_captions)),
             Route("/api/v1/video/copies", self.api(self.video_copies)),
+            Route("/api/v1/video/seasons", self.api(self.video_seasons)),
             Route("/api/v1/video/download", self.api(self.video_download, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/video/downloads", self.api(self.video_downloads, feature="downloads")),
             Route("/api/v1/video/inspect", self.api(self.video_inspect, feature="inspect")),
@@ -1532,6 +1533,10 @@ class WebApp:
     async def video_copies(self, request):
         """The same film / show on the other providers (its title page lists their releases too)."""
         return await self.video.copies(*self._video_target(request, episode=False))
+
+    async def video_seasons(self, request):
+        """Seasons and episodes the other copies of a show have (merged into its title page's list)."""
+        return await self.video.copy_seasons(*self._video_target(request, episode=False))
 
     async def video_title(self, request):
         provider, subject = self._video_target(request, episode=False)

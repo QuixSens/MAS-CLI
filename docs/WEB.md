@@ -27,7 +27,10 @@ The same website runs standalone on the user's Android TV (backend on the TV, TV
   `#/title?p=<provider>&s=<id>` (title page: poster and facts, audio versions
   (MovieBox lists each dub as its own title), seasons and an episode grid with
   the tracker's watched / in-progress state, the release list for the selected
-  movie or episode with quality, size, codec, host, DASH and subtitle markers,
+  movie or episode with quality, size, codec, host, DASH and subtitle markers.
+  The season list also holds seasons and episodes only another copy has
+  (`/api/v1/video/seasons`, each copy's details merged by number, cached 10 min;
+  2026-12-03: MovieBox had Panchayat S1-4, HDHub4u S5 too). Releases come
   **from every source that has the title** (`/api/v1/video/copies`: the group
   of the search that listed it, still filling in while slow sources answer -
   the page asks again every second while `pending` names any; a title opened

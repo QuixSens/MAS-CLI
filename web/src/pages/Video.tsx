@@ -255,16 +255,37 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const t = detail.data;
   const tracker: Record<string, VideoState> = t?.tracker ?? {};
 
+  // The same title on the other providers: their releases are listed below this copy's.
+  const copies = useApi<{ items: VideoCopy[]; pending?: string[] }>(t ? `/video/copies?${base}` : null);
+  const others = (copies.data?.items ?? []).filter((c) => !(c.provider === provider && c.subject === subject));
+  // Seasons and episodes only another copy has (MovieBox had Panchayat S1-4, HDHub4u S5 too) join this copy's list.
+  const extra = useApi<{ seasons: VideoTitle["seasons"] }>(
+    t?.series && others.length ? `/video/seasons?${base}&n=${others.length}` : null);
+  const seasons = useMemo<VideoTitle["seasons"]>(() => {
+    const own = t?.seasons ?? [];
+    const more = extra.data?.seasons ?? [];
+    if (!more.length) return own;
+    const byNumber = new Map(own.map((s) => [s.number, { ...s, episodes: [...s.episodes] }]));
+    for (const s of more) {
+      const mine = byNumber.get(s.number);
+      if (!mine) { byNumber.set(s.number, s); continue; }
+      const have = new Set(mine.episodes.map((e) => e.number));
+      mine.episodes.push(...s.episodes.filter((e) => !have.has(e.number)));
+      mine.episodes.sort((a, b) => a.number - b.number);
+    }
+    return [...byNumber.values()].sort((a, b) => a.number - b.number);
+  }, [t, extra.data]);
+
   // Up next: the episode in progress most recently, else the first not watched.
   const next = useMemo(() => {
     if (!t) return null;
     if (!t.series) return { season: 0, episode: 0 };
-    const eps = t.seasons.flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e.number })));
+    const eps = seasons.flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e.number })));
     const partial = eps.map((e) => ({ ...e, st: tracker[epKey(e.season, e.episode)] }))
       .filter((e) => e.st && !e.st.watched && e.st.resume_target > 0)
       .sort((a, b) => (b.st!.last_watched_at ?? 0) - (a.st!.last_watched_at ?? 0))[0];
     return partial ?? eps.find((e) => !tracker[epKey(e.season, e.episode)]?.watched) ?? eps[0] ?? null;
-  }, [t, tracker]);
+  }, [t, seasons, tracker]);
 
   // The picked episode lives in the URL (e=s1e3) so refresh restores it; ignored if this title has no such episode.
   const eParam = query.get("e");
@@ -272,20 +293,17 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     const m = /^s(\d+)e(\d+)$/.exec(eParam ?? "");
     if (!m || !t?.series) return null;
     const [season, episode] = [Number(m[1]), Number(m[2])];
-    return t.seasons.some((s) => s.number === season && s.episodes.some((e) => e.number === episode)) ? { season, episode } : null;
-  }, [eParam, t]);
+    return seasons.some((s) => s.number === season && s.episodes.some((e) => e.number === episode)) ? { season, episode } : null;
+  }, [eParam, t, seasons]);
   const [season, setSeason] = useState<number | null>(null);
   const sel = pick ?? next;
   const titlePath = (subj: string, e?: string | null) =>
     `title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subj)}${e ? `&e=${encodeURIComponent(e)}` : ""}`;
-  const shownSeason = season ?? sel?.season ?? t?.seasons[0]?.number ?? 1;
+  const shownSeason = season ?? sel?.season ?? seasons[0]?.number ?? 1;
 
   const relPath = t && sel ? `/video/releases?${base}&season=${sel.season}&episode=${sel.episode}` : null;
   const rel = useApi<VideoReleases>(relPath, { exact: true });
   const relState = useReask(rel, relPath);
-  // The same title on the other providers: their releases are listed below this copy's.
-  const copies = useApi<{ items: VideoCopy[]; pending?: string[] }>(t ? `/video/copies?${base}` : null);
-  const others = (copies.data?.items ?? []).filter((c) => !(c.provider === provider && c.subject === subject));
   // Sources still searching when the list came back: ask again, their copies join as they answer.
   const copiesPending = copies.data?.pending ?? [];
   const reloadCopies = copies.reload;
@@ -407,7 +425,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const label = `${t.title}${what ? ` · ${what}` : ""}`;
   const target = { video: { release_id: release, ...(caption ? { caption_id: caption } : {}) } };
   const anyHistory = Object.keys(tracker).length > 0;
-  const seasonObj = t.seasons.find((s) => s.number === shownSeason) ?? t.seasons[0];
+  const seasonObj = seasons.find((s) => s.number === shownSeason) ?? seasons[0];
   const mediaId = st?.media_id ?? Object.values(tracker)[0]?.media_id;
 
   return (
@@ -425,7 +443,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             </div>
             <h1 className="hero-title">{t.title}</h1>
             <div className="hero-facts">
-              {[t.series ? `${t.seasons.length} season${t.seasons.length === 1 ? "" : "s"}` : null, t.duration,
+              {[t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, t.duration,
                 t.imdb_rating ? `IMDb ${t.imdb_rating}` : null, t.director].filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
             </div>
             {t.description && <p className="synopsis">{t.description}</p>}
@@ -480,7 +498,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             <div className="toolbar">
               <label className="sr-only" htmlFor="season">Season</label>
               <select id="season" className="select" value={shownSeason} onChange={(e) => setSeason(Number(e.target.value))}>
-                {t.seasons.map((s) => <option key={s.number} value={s.number}>Season {s.number} ({s.episodes.length})</option>)}
+                {seasons.map((s) => <option key={s.number} value={s.number}>Season {s.number} ({s.episodes.length})</option>)}
               </select>
             </div>
           </div>
