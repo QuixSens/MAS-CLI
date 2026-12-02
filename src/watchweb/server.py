@@ -25,7 +25,7 @@ from watchtracker.db import connect, open_db
 from watchtracker.winproc import FileLock
 
 from . import __version__
-from .app import WebApp
+from .app import OWNER, WebApp
 
 log = logging.getLogger("watchweb.server")
 
@@ -101,6 +101,7 @@ def serve(paths, cfg, *, frontend_dir, port: int = DEFAULT_PORT, idle_exit_s: fl
     if not lock.acquire():
         return 3
     setup_logging(paths, verbose)
+    os.environ["WATCHTRACKER_OWNER"] = OWNER       # inherited by every player started for the website
     try:
         open_db(paths.db).close()           # create / migrate exactly as the CLI does
         sock = _bind(port)

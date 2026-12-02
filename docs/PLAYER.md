@@ -218,3 +218,12 @@ Audio and subtitle track ids are never assumed: menus list `track-list` and sele
   next-episode button starts a new session. No dead buttons are shown.
 * Intro/recap/credits skipping needs chapter titles (none in anime-sh HLS or MovieBox); the per-show intro range covers the rest.
 * The matrix needs a person's desktop (real input) and cannot run unattended; `tests\realplay\test_matrix.py` is opt-in (`RP_RUN=1`).
+
+## Changes 2026-12-02
+
+* **Volume**: one indicator that stays while the volume changes and follows mpv's value whoever changes it (it was a new message per step). The slider opens only over the volume control.
+* **Menus**: the control that opens a menu closes it; another one replaces it; any other control, a click outside, `Esc`, right-click, help or a new file closes it. Choosing the ticked row again closes the panel.
+* **Closing** (`Q`, window button, `Alt+F4`) is in `input.conf`: it works when the script is busy. A slow open shows a window after 0.8 s and gives up after 60 s with exit code 2 (`wt_player-open_limit`).
+* **Stalls** (`recover.lua`): no data for 25 s while playback should run (`wt_player-stall_limit`) reopens the source in place, twice at most; the tracker keeps the item's identity.
+* **Rendering**: frames are sent only when they differ, menus at rest are not animated, the shading is in `osd-msg1`. 3200×2000 fullscreen, volume and menus for 30 s: 322 → 392 MB (before: 3.2–5 GB).
+* Control pipe `\\.\pipe\watchtracker-mpv-<pid>` unless the launcher opened one. Tests: `tests/mpvui/test_player_robust.py`.

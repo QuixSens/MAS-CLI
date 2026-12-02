@@ -740,10 +740,12 @@ class DesktopUnchanged(unittest.TestCase):
         player = self.app.anime._c.__dict__["player"]
         self.assertEqual((player.name, type(player.inner).__name__), ("mpv", "MpvPlayer"))
 
-    def test_stop_of_a_non_anime_job_is_still_refused(self):
-        job = self.app.jobs.register(kind="video", target={"video": {}}, label="x", start=0.0, state="playing")
+    def test_any_job_can_be_stopped(self):
+        job = self.app.jobs.register(kind="video", target={"video": {}}, label="x", start=0.0, state="resolving")
         r = post(self.c, f"/api/v1/jobs/{job.id}/stop", {})
-        self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "not_stoppable"))
+        self.assertEqual((r.status_code, r.json()["result"]), (200, "cancelled before the player started"))
+        r = post(self.c, "/api/v1/players/nope/stop", {})
+        self.assertEqual((r.status_code, r.json()["error"]["code"]), (404, "not_found"))
 
     def test_android_platform_env_makes_the_android_host(self):
         from watchweb.tvplayer import AndroidPlayerHost

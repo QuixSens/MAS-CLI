@@ -1,6 +1,8 @@
 # PROJECT-MAP — authoritative overview of this repository
 
-Last verified: **2026-11-10** (audit/cleanup pass, see [docs/audit/AUDIT-REPORT.md](docs/audit/AUDIT-REPORT.md)).
+Start with [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) (what to open for which task); diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#diagrams).
+
+Last verified: **2026-12-02** (layout unchanged since 2026-11-10 audit, see [docs/audit/AUDIT-REPORT.md](docs/audit/AUDIT-REPORT.md)).
 Keep this file current: whenever a directory, entry point, build step or data location changes, change it here in the same commit.
 
 ## 1. What this is
@@ -25,7 +27,7 @@ Everything else (database, tracking rules, providers, UI) is the same code.
 
 | Path | Role | In Git? | Safe to delete? |
 |---|---|---|---|
-| `src/watchtracker/` | Core library: `model`, `db` (+`migrations/`), `ingest`, `library`, `works`, `identity`, `progress`, `backup`, `cli`; `adapters/` (anime-sh, MovieBox); `winproc` (Windows-only); `tvtracker` (Android player events) | yes | no |
+| `src/watchtracker/` | Core library: `model`, `db` (+`migrations/`), `ingest`, `library`, `works`, `identity`, `progress`, `backup`, `cli`, `player_ctl` (stop / focus / watch mpv), `choices` (remembered releases); `adapters/` (anime-sh, MovieBox); `winproc` (Windows-only); `tvtracker` (Android player events) | yes | no |
 | `src/watchweb/` | Website backend (Starlette/uvicorn): `app` (routes), `server`, `launcher`, `anime*`, `moviebox`, `metadata`, `artwork`, `ratings`, `downloads`, `jobs`; `tvplayer` + `android_host` (Android only) | yes | no |
 | `src/mpv/` | mpv config, `watchtracker.lua` (playback observer) and `scripts/wt-player/` (the player UI: seek bar, menus, sound profiles, caption styles; see [docs/PLAYER.md](docs/PLAYER.md)), copied into `vendor/mpv` by Setup | yes | no |
 | `src/moviebox-bridge/` | Rust crate: JSON-RPC bridge to MovieBox (desktop exe and Android `.so`) | yes | no |

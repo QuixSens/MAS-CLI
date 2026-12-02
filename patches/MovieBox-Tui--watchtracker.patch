@@ -994,10 +994,10 @@ index 8e12a39..540ed00 100644
  }
 diff --git a/src/providers/hubsite/client.rs b/src/providers/hubsite/client.rs
 new file mode 100644
-index 0000000..1d74f81
+index 0000000..018afc5
 --- /dev/null
 +++ b/src/providers/hubsite/client.rs
-@@ -0,0 +1,797 @@
+@@ -0,0 +1,958 @@
 +use super::imdb;
 +use super::index::{self, Entry, Group, PostFacts};
 +use super::page::{self, Link};
@@ -1029,7 +1029,15 @@ index 0000000..1d74f81
 +const REFRESH_BACKOFF: Duration = Duration::from_secs(180);
 +/// How long a search waits for a first index before answering "still loading".
 +const FIRST_INDEX_WAIT: Duration = Duration::from_secs(20);
++/// While an out-of-date index is refreshed, calls wait this long for the fresh one before the old one
++/// answers. 2026-11-28: a stale MoviesDrive index lacked a show's newer Season 2 post, so its releases
++/// (the only 2160p) listed as "none" until something asked again; a refresh takes 2-10 s.
++const STALE_INDEX_WAIT: Duration = Duration::from_secs(12);
++/// A post or link page that could not be fetched is asked for once more after this long.
++const REFETCH_AFTER: Duration = Duration::from_millis(1500);
 +const PAGE_TTL: Duration = Duration::from_secs(600);
++/// How long a search waits for the site's own search page (it only adds posts the sitemaps lack).
++const SITE_SEARCH_WAIT: Duration = Duration::from_secs(6);
 +/// The file hosts the 4KHDHub resolver handles (Skydrop: KMMovies).
 +/// Titles among a search's first results whose posts are read for the work they link.
 +const REFINE_GROUPS: usize = 6;
@@ -1045,7 +1053,7 @@ index 0000000..1d74f81
 +
 +impl Loaded {
 +    fn new(index: index::Index) -> Self {
-+        let entries = index.paths.iter().filter_map(|p| index::parse_slug(p)).collect();
++        let entries = index.all_paths().filter_map(|p| index::parse_slug(p)).collect();
 +        Self { index, entries }
 +    }
 +}
@@ -1054,6 +1062,7 @@ index 0000000..1d74f81
 +struct IndexState {
 +    loaded: Option<Arc<Loaded>>,
 +    building: bool,
++    build_started: Option<Instant>,
 +    failed_at: Option<Instant>,
 +    last_error: Option<String>,
 +}
@@ -1205,13 +1214,18 @@ index 0000000..1d74f81
 +                let backoff = st.failed_at.is_some_and(|t| t.elapsed() < REFRESH_BACKOFF);
 +                if !st.building && !backoff {
 +                    st.building = true;
++                    st.build_started = Some(Instant::now());
 +                    tokio::spawn(self.clone().build_index());
 +                }
-+                // A stale index answers while a fresh one is built.
++                // A stale index answers while a fresh one is built, once the refresh has had
++                // STALE_INDEX_WAIT to finish (counted from its start, so calls in a row wait once).
 +                if let Some(l) = st.loaded.as_ref() {
-+                    return Ok(l.clone());
++                    let waited = !st.building || st.build_started.is_none_or(|t| t.elapsed() >= STALE_INDEX_WAIT);
++                    if waited {
++                        return Ok(l.clone());
++                    }
 +                }
-+                if !st.building {
++                if st.loaded.is_none() && !st.building {
 +                    let why = st.last_error.clone().unwrap_or_else(|| "no catalog index".into());
 +                    return Err(FourKHdHubError::NoPlayableMirror(format!("{} catalog unavailable: {why}", self.name())));
 +                }
@@ -1232,7 +1246,15 @@ index 0000000..1d74f81
 +        let mut st = self.state.lock().await;
 +        st.building = false;
 +        match result {
-+            Ok(ix) => {
++            Ok(mut ix) => {
++                // Recent posts found earlier stay until the sitemaps list them.
++                if let Some(old) = st.loaded.as_ref().filter(|l| l.index.host == host) {
++                    let sitemap: std::collections::HashSet<&String> = ix.paths.iter().collect();
++                    let keep: Vec<String> =
++                        old.index.recent.iter().filter(|p| !sitemap.contains(p) && !ix.recent.contains(p)).cloned().collect();
++                    ix.recent.extend(keep);
++                    ix.recent.truncate(index::MAX_RECENT);
++                }
 +                log::info!("{} index: {} posts", self.name(), ix.paths.len());
 +                self.write_index_file(&ix).await;
 +                st.loaded = Some(Arc::new(Loaded::new(ix)));
@@ -1275,7 +1297,43 @@ index 0000000..1d74f81
 +        if paths.is_empty() {
 +            return Err(FourKHdHubError::Parse(format!("{}: the sitemaps list no posts", self.name())));
 +        }
-+        Ok(index::Index { fetched: SystemTime::now(), host: host.to_string(), paths })
++        let mut ix = index::Index { fetched: SystemTime::now(), host: host.to_string(), paths, recent: Vec::new() };
++        // The home page lists the newest posts, which the sitemaps can lag by hours.
++        match self.fetch_text(self.base_url.clone()).await {
++            Ok(home) => {
++                ix.add_recent(&index::post_links(&home, host));
++            }
++            Err(err) => log::warn!("{} home page: {err}", self.name()),
++        }
++        Ok(ix)
++    }
++
++    /// Posts the site's own search lists for `query` that the index lacks join it (best effort).
++    async fn add_site_search(&self, loaded: Arc<Loaded>, query: &str) -> Arc<Loaded> {
++        let host = self.host();
++        let Ok(mut url) = self.join("") else { return loaded };
++        url.query_pairs_mut().append_pair("s", query.trim());
++        let html = match tokio::time::timeout(SITE_SEARCH_WAIT, self.cached(url)).await {
++            Ok(Ok(html)) => html,
++            Ok(Err(err)) => {
++                log::debug!("{} site search: {err}", self.name());
++                return loaded;
++            }
++            Err(_) => return loaded,
++        };
++        let found = index::post_links(&html, &host);
++        let mut st = self.state.lock().await;
++        let Some(current) = st.loaded.clone().filter(|l| l.index.host == host) else { return loaded };
++        let mut ix = current.index.clone();
++        if !ix.add_recent(&found) {
++            return current;
++        }
++        log::info!("{} site search added {} post(s) the sitemaps lack", self.name(), ix.recent.len() - current.index.recent.len());
++        let fresh = Arc::new(Loaded::new(ix));
++        st.loaded = Some(fresh.clone());
++        drop(st);
++        self.write_index_file(&fresh.index).await;
++        fresh
 +    }
 +
 +    async fn read_index_file(&self) -> Option<index::Index> {
@@ -1421,6 +1479,7 @@ index 0000000..1d74f81
 +    // ------------------------------------------------------------ provider calls
 +    pub async fn search(&self, query: &str) -> Result<Vec<CatalogItem>, FourKHdHubError> {
 +        let loaded = self.index().await?;
++        let loaded = self.add_site_search(loaded, query).await;
 +        let groups = index::search(&loaded.entries, query);
 +        Ok(self
 +            .refine(groups, SEARCH_FACT_POSTS)
@@ -1539,7 +1598,43 @@ index 0000000..1d74f81
 +    /// Every release of a film (season 0, episode 0) or of one episode, across the
 +    /// group's posts; link pages are opened here, so every mirror is a file-host link.
 +    pub async fn releases(&self, id: &str, season: usize, episode: usize) -> Result<Vec<Release>, FourKHdHubError> {
++        Ok(self.releases_checked(id, season, episode).await?.0)
++    }
++
++    /// Whether this site's index is current (not an old one answering while a refresh runs or after it failed).
++    async fn index_current(&self) -> bool {
++        let st = self.state.lock().await;
++        st.loaded.as_ref().is_some_and(|l| l.index.is_fresh() && l.index.host == self.host())
++    }
++
++    async fn fetch_post_again(&self, path: &str) -> Result<String, FourKHdHubError> {
++        match self.fetch_post(path).await {
++            Err(FourKHdHubError::Network(_)) => {
++                tokio::time::sleep(REFETCH_AFTER).await;
++                self.fetch_post(path).await
++            }
++            other => other,
++        }
++    }
++
++    async fn fetch_page_again(&self, href: &str) -> Result<String, FourKHdHubError> {
++        match self.fetch_page(href).await {
++            Err(FourKHdHubError::Network(_)) => {
++                tokio::time::sleep(REFETCH_AFTER).await;
++                self.fetch_page(href).await
++            }
++            other => other,
++        }
++    }
++
++    /// `releases`, plus why the list may be incomplete (None: every page was read from a current index).
++    /// A page that cannot be fetched (after one more try) leaves its qualities out; with nothing found that
++    /// is an error, with something found the caller is told the list is partial and should ask again.
++    pub async fn releases_checked(&self, id: &str, season: usize, episode: usize)
++        -> Result<(Vec<Release>, Option<String>), FourKHdHubError> {
 +        let group = self.group(id).await?;
++        let stale = !self.index_current().await;
++        let mut skipped: Vec<String> = Vec::new();
 +        let series = season > 0 || episode > 0;
 +        let season = if series { season.max(1) } else { 0 };
 +        let posts: Vec<&Entry> = if series {
@@ -1547,7 +1642,7 @@ index 0000000..1d74f81
 +        } else {
 +            group.posts.iter().take(MAX_FILM_POSTS).collect()
 +        };
-+        let pages = futures::future::join_all(posts.iter().map(|p| self.fetch_post(&p.path))).await;
++        let pages = futures::future::join_all(posts.iter().map(|p| self.fetch_post_again(&p.path))).await;
 +
 +        // (label, file-host link) pairs, plus link pages still to open under their post's label.
 +        let mut found: Vec<(String, String)> = Vec::new();
@@ -1561,6 +1656,7 @@ index 0000000..1d74f81
 +            let html = match html {
 +                Ok(h) => h,
 +                Err(e) => {
++                    skipped.push(format!("post {}: {e}", post.path));
 +                    unreachable = Some(e);
 +                    continue;
 +                }
@@ -1604,7 +1700,11 @@ index 0000000..1d74f81
 +        to_open.dedup_by(|a, b| a.1 == b.1);
 +        to_open.truncate(MAX_LINK_PAGES);
 +        let opened: Vec<(String, Option<String>, Result<String, FourKHdHubError>)> = futures::stream::iter(to_open)
-+            .map(|(label, href, hint)| async move { (label, hint, self.fetch_page(&href).await) })
++            .map(|(label, href, hint)| async move {
++                let page = self.fetch_page_again(&href).await;
++                let label = if page.is_err() { format!("{label} ({href})") } else { label };
++                (label, hint, page)
++            })
 +            .buffered(6)
 +            .collect()
 +            .await;
@@ -1612,6 +1712,7 @@ index 0000000..1d74f81
 +            let lp = match lp {
 +                Ok(l) => l,
 +                Err(e) => {
++                    skipped.push(format!("link page {label}: {e}"));
 +                    unreachable = Some(e);
 +                    continue;
 +                }
@@ -1672,7 +1773,17 @@ index 0000000..1d74f81
 +            return Err(err);
 +        }
 +        grouped.sort_by(|a, b| b.resolution_u64().cmp(&a.resolution_u64()).then_with(|| b.size_bytes.cmp(&a.size_bytes)));
-+        Ok(grouped)
++        let mut why: Vec<String> = Vec::new();
++        if !skipped.is_empty() {
++            log::warn!("{} {id} S{season}E{episode}: {} release(s) listed, {} page(s) skipped: {}", self.name(),
++                       grouped.len(), skipped.len(), skipped.join("; "));
++            why.push(format!("{} page(s) could not be read", skipped.len()));
++        }
++        if stale {
++            log::info!("{} {id} S{season}E{episode}: listed from an out-of-date catalog index", self.name());
++            why.push("the catalog index is being refreshed".into());
++        }
++        Ok((grouped, (!why.is_empty()).then(|| why.join("; "))))
 +    }
 +
 +    pub async fn resolve_release(&self, release: &Release, intent: ResolutionIntent) -> Result<PlaybackSource, FourKHdHubError> {
@@ -1783,6 +1894,56 @@ index 0000000..1d74f81
 +        assert_eq!(playable_href("https://pixeldrain.dev/u/AbC123?x=1"), "https://pixeldrain.dev/api/file/AbC123");
 +        let site = super::super::site(ProviderKind::HdHub4u).unwrap();
 +        assert!(HubSiteClient::with_base_url(site, "http://hub.test/", PathBuf::from("x")).is_err());
++    }
++
++    fn loaded(age: Duration, paths: &[&str]) -> Arc<Loaded> {
++        Arc::new(Loaded::new(index::Index {
++            fetched: SystemTime::now() - age,
++            host: "hub.test".into(),
++            paths: paths.iter().map(|p| p.to_string()).collect(),
++            recent: Vec::new(),
++        }))
++    }
++
++    /// 2026-11-28: a stale index without a show's new Season 2 post answered at once while the refresh that
++    /// had it ran, so that season listed no releases. Calls now wait (bounded) for the refresh.
++    #[tokio::test]
++    async fn a_stale_index_waits_for_the_refresh_it_started() {
++        let c = client(ProviderKind::MoviesDrive);
++        {
++            let mut st = c.state.lock().await;
++            st.loaded = Some(loaded(Duration::from_secs(3 * 86400), &["/dhindora-season-1-2021/"]));
++            st.building = true;
++            st.build_started = Some(Instant::now());
++        }
++        let state = c.state.clone();
++        tokio::spawn(async move {
++            tokio::time::sleep(Duration::from_millis(400)).await;
++            let mut st = state.lock().await;
++            st.loaded = Some(loaded(Duration::ZERO, &["/dhindora-season-1-2021/", "/dhindora-season-2-2021/"]));
++            st.building = false;
++        });
++        let started = Instant::now();
++        let ix = c.index().await.expect("index");
++        assert!(started.elapsed() >= Duration::from_millis(350));
++        assert_eq!(ix.index.paths.len(), 2, "the refreshed index answers");
++        assert!(c.index_current().await);
++    }
++
++    #[tokio::test]
++    async fn a_refresh_that_runs_too_long_lets_the_stale_index_answer() {
++        let c = client(ProviderKind::MoviesDrive);
++        {
++            let mut st = c.state.lock().await;
++            st.loaded = Some(loaded(Duration::from_secs(3 * 86400), &["/dhindora-season-1-2021/"]));
++            st.building = true;
++            st.build_started = Some(Instant::now() - STALE_INDEX_WAIT);
++        }
++        let started = Instant::now();
++        let ix = c.index().await.expect("index");
++        assert!(started.elapsed() < Duration::from_millis(200));
++        assert_eq!(ix.index.paths.len(), 1);
++        assert!(!c.index_current().await, "and listings say they came from an old index");
 +    }
 +
 +    #[tokio::test]
@@ -1944,10 +2105,10 @@ index 0000000..bbda8f4
 +}
 diff --git a/src/providers/hubsite/index.rs b/src/providers/hubsite/index.rs
 new file mode 100644
-index 0000000..776db67
+index 0000000..a3023e4
 --- /dev/null
 +++ b/src/providers/hubsite/index.rs
-@@ -0,0 +1,459 @@
+@@ -0,0 +1,537 @@
 +//! Title search over a site's post sitemaps.
 +//!
 +//! The sites' own search backends are unreliable, but their sitemaps list
@@ -1976,9 +2137,39 @@ index 0000000..776db67
 +    pub host: String,
 +    /// Post paths ("/dangal-2016-bluray-hindi-full-movie/"), in sitemap order.
 +    pub paths: Vec<String>,
++    /// Posts the sitemaps do not list yet, newest first, seen on the home page or in the site's own
++    /// search. 2026-12-03: HDHub4u's sitemaps lagged its new posts by hours (Panchayat Season 5).
++    #[serde(default)]
++    pub recent: Vec<String>,
 +}
 +
++/// How many not-yet-in-the-sitemap posts an index keeps.
++pub const MAX_RECENT: usize = 300;
++
 +impl Index {
++    /// Every post path: the sitemaps' and the recent ones.
++    pub fn all_paths(&self) -> impl Iterator<Item = &String> {
++        self.paths.iter().chain(self.recent.iter())
++    }
++
++    /// Adds posts not known yet (newest first); answers whether any was new.
++    pub fn add_recent(&mut self, found: &[String]) -> bool {
++        let known: std::collections::HashSet<&String> = self.all_paths().collect();
++        let mut new: Vec<String> = Vec::new();
++        for p in found {
++            if !known.contains(p) && !new.contains(p) {
++                new.push(p.clone());
++            }
++        }
++        if new.is_empty() {
++            return false;
++        }
++        new.append(&mut self.recent);
++        new.truncate(MAX_RECENT);
++        self.recent = new;
++        true
++    }
++
 +    pub fn is_fresh(&self) -> bool {
 +        self.fetched.elapsed().map(|age| age < INDEX_TTL).unwrap_or(false)
 +    }
@@ -2093,6 +2284,37 @@ index 0000000..776db67
 +        let value = value.strip_prefix("<![CDATA[").and_then(|v| v.strip_suffix("]]>")).unwrap_or(value);
 +        out.push(value.replace("&amp;", "&"));
 +        rest = &rest[end + 6..];
++    }
++    out
++}
++
++/// Post paths a page of the site links ("/panchayat-season-5-hindi-webrip-all-episodes/"): one-segment
++/// paths, relative or on `host`, that read as a film or show post.
++pub fn post_links(html: &str, host: &str) -> Vec<String> {
++    let mut out: Vec<String> = Vec::new();
++    for part in html.split("href=").skip(1) {
++        let Some(q) = part.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
++        let Some(href) = part[1..].split(q).next() else { continue };
++        let path = if let Some(rest) = href.strip_prefix("https://").or_else(|| href.strip_prefix("http://")) {
++            match rest.split_once('/') {
++                Some((h, p)) if h.eq_ignore_ascii_case(host) => format!("/{p}"),
++                _ => continue,
++            }
++        } else if href.starts_with('/') && !href.starts_with("//") {
++            href.to_string()
++        } else {
++            continue;
++        };
++        let inner = path.trim_matches('/');
++        if inner.is_empty() || inner.contains(['/', '?', '#', '&', '.', '%']) || inner.len() > 200 {
++            continue;
++        }
++        if let Some(e) = parse_slug(&path)
++            && e.path == format!("/{inner}/")
++            && !out.contains(&e.path)
++        {
++            out.push(e.path);
++        }
 +    }
 +    out
 +}
@@ -2398,6 +2620,23 @@ index 0000000..776db67
 +        let found = search(&all, "Stree");
 +        assert_eq!(found[0].id, "/film/stree-2018/");
 +        assert_eq!(found.len(), 2);
++    }
++
++    #[test]
++    fn finds_post_links_and_keeps_recent_posts() {
++        let html = r#"<a href="/panchayat-season-5-hindi-webrip-all-episodes/">x</a>
++            <a href='https://h.test/dangal-2016-hindi/'>y</a><a href="https://other.test/kgf-2018-hindi/">
++            <a href="/category/action-movies/"><a href="/page/2/"><a href="/style.css?v=2023">
++            <a href="/panchayat-season-5-hindi-webrip-all-episodes/">"#;
++        let links = post_links(html, "h.test");
++        assert_eq!(links, vec!["/panchayat-season-5-hindi-webrip-all-episodes/", "/dangal-2016-hindi/"]);
++        let mut ix = Index { fetched: SystemTime::now(), host: "h.test".into(), paths: vec!["/dangal-2016-hindi/".into()], recent: vec![] };
++        assert!(ix.add_recent(&links));
++        assert_eq!(ix.recent, vec!["/panchayat-season-5-hindi-webrip-all-episodes/"]);
++        assert!(!ix.add_recent(&links));
++        assert_eq!(ix.all_paths().count(), 2);
++        let old: Index = serde_json::from_str(r#"{"fetched":{"secs_since_epoch":1,"nanos_since_epoch":0},"host":"h","paths":[]}"#).unwrap();
++        assert!(old.recent.is_empty());
 +    }
 +
 +    #[test]
@@ -3865,6 +4104,98 @@ index ecc06da..a158dc1 100644
      #[test]
      fn test_resource_page_path_movie() {
          let path = resource_page_path("12345", 0, 0, 0, 1);
+diff --git a/src/proxy.rs b/src/proxy.rs
+index adb0248..ff6f3c3 100644
+--- a/src/proxy.rs
++++ b/src/proxy.rs
+@@ -12,7 +12,13 @@ const MAX_LINE_BYTES: usize = 8 * 1024;
+ const MAX_HEADERS: usize = 64;
+ const MAX_MANIFEST_BYTES: usize = 10 * 1024 * 1024;
+ const CHUNK_IDLE_TIMEOUT_SECS: u64 = 60;
+-const WATCHDOG_IDLE_SECS: u64 = 600;
++/// How long a sidecar outlives its last request. Not a stop condition (the launcher kills it when the player exits): a
++/// paused player makes no requests, and one that comes back after a long break needs the proxy it was started with.
++const WATCHDOG_IDLE_SECS: u64 = 6 * 3600;
++/// No byte from the CDN for this long means the connection is dead. Players do not notice it themselves (ffmpeg's DASH
++/// reader opens segments without a timeout), so a stalled segment would stop playback for good.
++const READ_IDLE_SECS: u64 = 12;
++const SEGMENT_ATTEMPTS: u32 = 3;
+ const DASH_RANGE_CHUNK_BYTES: usize = 95 * 1024;
+ const MAX_CACHED_SEGMENTS: usize = 24;
+ const MAX_SEGMENT_BYTES: usize = 16 * 1024 * 1024;
+@@ -184,6 +190,7 @@ pub async fn run_sidecar(
+         .http1_only()
+         .pool_max_idle_per_host(16)
+         .connect_timeout(Duration::from_secs(15))
++        .read_timeout(Duration::from_secs(READ_IDLE_SECS))
+         .build()
+         .unwrap_or_default();
+ 
+@@ -803,8 +810,18 @@ async fn fetch_or_get_segment(
+         None
+     };
+ 
+-    let (status, content_type, data) =
+-        fetch_m4s_chunked(client, url, auth_headers, forward_all_headers).await?;
++    let mut attempt = 1;
++    let (status, content_type, data) = loop {
++        match fetch_m4s_chunked(client, url, auth_headers, forward_all_headers).await {
++            Ok(answer) => break answer,
++            Err(e) if attempt < SEGMENT_ATTEMPTS => {
++                log::warn!("segment attempt {attempt} failed: {}", e.without_url());
++                tokio::time::sleep(Duration::from_millis(300 * u64::from(attempt))).await;
++                attempt += 1;
++            }
++            Err(e) => return Err(e),
++        }
++    };
+     if status.is_success() && !data.is_empty() && data.len() <= MAX_SEGMENT_BYTES {
+         cache.insert(url.to_string(), content_type.clone(), Arc::clone(&data));
+     }
+@@ -1112,6 +1129,43 @@ fn rewrite_dash_manifest(
+ mod tests {
+     use super::*;
+ 
++    /// A CDN that accepts the request and never answers it, then behaves: the segment must still arrive.
++    #[tokio::test]
++    async fn a_stalled_segment_is_fetched_again() {
++        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
++        let port = listener.local_addr().unwrap().port();
++        tokio::spawn(async move {
++            let mut kept = Vec::new();
++            for n in 0.. {
++                let (mut s, _) = listener.accept().await.unwrap();
++                if n == 0 {
++                    kept.push(s); // held open, never answered
++                    continue;
++                }
++                let mut buf = [0u8; 2048];
++                let _ = tokio::io::AsyncReadExt::read(&mut s, &mut buf).await;
++                let _ = s
++                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata")
++                    .await;
++            }
++        });
++        let client = reqwest::Client::builder()
++            .read_timeout(Duration::from_millis(400))
++            .build()
++            .unwrap();
++        let cache = Arc::new(SegmentCache::default());
++        let url = format!("http://127.0.0.1:{port}/a/chunk-1.m4s");
++        let got = tokio::time::timeout(
++            Duration::from_secs(8),
++            fetch_or_get_segment(&cache, &client, &url, &[], true),
++        )
++        .await
++        .expect("the stalled request must not hang")
++        .unwrap();
++        assert_eq!(got.2.as_ref(), b"data");
++        assert!(cache.get(&url).is_some());
++    }
++
+     #[test]
+     fn test_extract_target_url() {
+         assert_eq!(
 diff --git a/src/service.rs b/src/service.rs
 index e4e5027..7686b38 100644
 --- a/src/service.rs

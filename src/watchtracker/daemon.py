@@ -25,6 +25,7 @@ from .config import Config
 from .db import kv_set, open_db, transaction
 from .ingest import Ingestor
 from .paths import Paths
+from .player_ctl import CHECK_EVERY_S, PlayerWatch
 from .winproc import FileLock, pid_alive, self_usage
 
 log = logging.getLogger("watchtracker.daemon")
@@ -173,6 +174,8 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
         last_metrics = time.time()
         last_prune = 0.0
         last_backup = 0.0
+        last_watch = 0.0
+        watch = PlayerWatch()
         while True:
             if paths.stop_flag.exists() or (stop_event is not None and stop_event.is_set()):
                 log.info("stop requested")
@@ -197,6 +200,13 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
                 active = 0
                 time.sleep(1.0)
             now = time.time()
+            if now - last_watch >= CHECK_EVERY_S:
+                last_watch = now
+                try:
+                    if ing.active_instances():
+                        watch.check(conn)
+                except Exception:          # a watch problem must never stop tracking
+                    log.exception("player watch failed")
             if now - last_hb >= HEARTBEAT_EVERY_S:
                 paths.heartbeat.write_text(str(now), encoding="utf-8")
                 last_hb = now

@@ -107,6 +107,7 @@ export interface MediaDetail extends Item {
 }
 
 export interface NowPlaying {
+  responding?: boolean;
   id: string;
   media_id: number | null;
   label: string | null;
@@ -466,6 +467,7 @@ export interface VideoRelease {
   dash: boolean;
   captions: boolean;
   last_played: boolean;
+  match?: number; // how like the release the viewer plays (0: another resolution, or nothing known)
   /** How the file was made ("REMUX", "BluRay", "WEB-DL", "WEBRip", "HDTV", "Theatre recording"), when its name says. */
   tier: string | null;
   theatre: boolean;
@@ -499,6 +501,8 @@ export interface VideoReleases {
   items: VideoRelease[];
   suggested: string | null;
   identity: string;
+  /** Why this source's list may be partial this time (a page it could not read, its index being refreshed); null: complete. */
+  incomplete?: string | null;
 }
 
 export interface VideoCaption {

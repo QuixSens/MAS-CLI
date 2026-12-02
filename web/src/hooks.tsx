@@ -32,11 +32,15 @@ const fresh = (path: string) => {
   return c !== undefined && Date.now() - c.at < CACHE_MS;
 };
 
-export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: boolean } = {}): Loaded<T> {
+/** `exact: true`: `data` is only ever the answer for the current `path` (null while a new path loads), never the
+ * previous path's - for lists whose items act on what they were asked for (one episode's releases). */
+export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: boolean; exact?: boolean } = {}): Loaded<T> {
   const live = opts.live !== false;
   const cached = !!opts.cache;
   const hit = cached && path !== null && fresh(path);
   const [data, setData] = useState<T | null>(hit ? (cache.get(path)!.data as T) : null);
+  const [dataPath, setDataPath] = useState<string | null>(hit ? path : null);
+  const [errorPath, setErrorPath] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [loading, setLoading] = useState(path !== null && !hit);
   const [tick, setTick] = useState(0);
@@ -59,10 +63,14 @@ export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: b
           if (cache.size > 30) cache.delete(cache.keys().next().value as string);
         }
         setData(d);
+        setDataPath(path);
         setError(null);
       })
       .catch((e) => {
-        if (e?.name !== "AbortError" && !quiet) setError(e);
+        if (e?.name !== "AbortError" && !quiet) {
+          setError(e);
+          setErrorPath(path);
+        }
       })
       .finally(() => {
         if (!ctl.signal.aborted && !quiet) setLoading(false);
@@ -81,7 +89,10 @@ export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: b
   }, [live, path]);
   const reload = useCallback(() => { refetch.current = true; setTick((t) => t + 1); }, []);
   // Path changed to a cached one: show it now (state still holds the previous path's data).
-  return hit ? { data: cache.get(path)!.data as T, error, loading: false, reload } : { data, error, loading, reload };
+  if (hit) return { data: cache.get(path)!.data as T, error, loading: false, reload };
+  if (!opts.exact) return { data, error, loading, reload };
+  const err = errorPath === path ? error : null;
+  return { data: dataPath === path ? data : null, error: err, loading: dataPath === path ? loading : path !== null && !err, reload };
 }
 
 /** Calls fn every `ms` while the page is visible (and once immediately). */

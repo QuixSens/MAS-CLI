@@ -256,6 +256,13 @@ class WebVideo(unittest.TestCase):
         return [e for e in job["events"] if e["kind"] == kind]
 
     # ------------------------------------------------------------ tests (in order)
+    def test_00_a_partial_listing_says_so(self):
+        # Through the real bridge process: its {"items", "incomplete"} answer reaches the page.
+        self.assertIsNone(self.releases(SHOW, 1, 1)["incomplete"])
+        partial = self.releases(SHOW, 1, 2)
+        self.assertEqual(partial["incomplete"], "1 page(s) could not be read")
+        self.assertEqual(len(partial["items"]), 1)
+
     def test_01_catalog_api(self):
         st = self.get("/api/v1/video/status")
         self.assertTrue(st["available"], st)

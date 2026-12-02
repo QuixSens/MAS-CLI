@@ -34,6 +34,7 @@ import logging
 import math
 import os
 import sys
+import threading
 import time
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
@@ -114,7 +115,8 @@ class _ObservedHandle:
         send = getattr(self.inner, "_send", None)
         if send is None:
             raise RuntimeError("anime-sh's mpv handle has no command channel")
-        send("quit")
+        # Off this thread: a player that does not respond holds the command until its time limit.
+        threading.Thread(target=send, args=("quit",), daemon=True, name="anime-quit").start()
 
 
 class _ObservedPlayer:
@@ -122,8 +124,9 @@ class _ObservedPlayer:
 
     name = "mpv"
 
-    def __init__(self, inner, resume_for, audio_language=None):
+    def __init__(self, inner, resume_for, audio_language=None, supersede=None):
         self.inner = inner
+        self.supersede = supersede            # (job) -> None, blocking: ends the website's earlier players
         self.resume_for = resume_for          # (anilist, episode) -> canonical start (s) or None
         self.audio_language = audio_language  # (anilist) -> the dub language chosen for the show, or None
 
@@ -157,6 +160,8 @@ class _ObservedPlayer:
                  anime_sh_start_s=start_s, provider=getattr(context, "provider", None))
         handle = await self.inner.play(stream, title=title, start_s=start, context=context)
         job.pid = handle._proc.pid if hasattr(handle, "_proc") else None
+        if self.supersede is not None and job.pid is not None:
+            threading.Thread(target=self.supersede, args=(job,), daemon=True, name="end-previous-player").start()
         job.start = float(start) if job.start in (None, 0.0) else job.start
         job.emit("launched", episode=ep, pid=job.pid)
         observed = _ObservedHandle(handle, job)
@@ -216,7 +221,8 @@ class AnimeService:
             else:
                 inner = c.__dict__.get("player") or MpvPlayer(binary=str(self.paths.mpv_exe),
                                                               extra_args=c.config.player.args)
-            c.__dict__["player"] = _ObservedPlayer(inner, self.resume_for, self.audio_language)
+            c.__dict__["player"] = _ObservedPlayer(inner, self.resume_for, self.audio_language,
+                                                   None if self.player_host is not None else self.jobs.supersede)
             c.playback.set_on_event(self._on_status)
             self._c = c
             log.info("anime-sh ready (home %s)", os.environ["ANIME_SH_HOME"])

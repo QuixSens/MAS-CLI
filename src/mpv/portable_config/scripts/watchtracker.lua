@@ -339,6 +339,8 @@ end
 -- for sessions until the first one that actually loaded media has ended, so a
 -- playlist redirect still gets it but a later, unrelated file does not.
 local identity_consumed = false
+-- The source it was asked to open: reopening that very source (wt-player reconnecting a stalled stream) is the same item.
+local identity_path = nil
 
 ---------------------------------------------------------------------------
 -- playback state
@@ -510,7 +512,8 @@ mp.register_event("start-file", function()
         playlist_count = mp.get_property_number("playlist-count"),
         wd = clip(mp.get_property("working-directory"), 4000),
     }
-    if not identity_consumed then
+    if not identity_consumed or (raw ~= nil and raw == identity_path) then
+        identity_path = raw
         if mb then ev.ident = mb end
         if identity then ev.ident = identity end
         if identity_raw then ev.ident_raw = identity_raw end
@@ -718,7 +721,17 @@ emit("instance", {
     pid = pid, mpv = mp.get_property("mpv-version"), src = source, launcher = launcher,
     cfg = clip(cfgdir, 2000), spool = clip(spool_path, 2000),
     interval = tonumber(o.checkpoint_interval),
+    owner = clip(os.getenv("WATCHTRACKER_OWNER"), 40),     -- "web": started for the website (see player_ctl.py)
 })
+
+-- Where this player can be reached (the pipe wt-player or the launcher opened), recorded once it is known.
+local ipc_told
+mp.observe_property("input-ipc-server", "string", function(_, v)
+    if v and v ~= "" and v ~= ipc_told then
+        ipc_told = v
+        emit("ipc", { path = clip(v, 200) })
+    end
+end)
 
 if o.autostart and root_ok then
     local hb = utils.file_info(join(root, "data/run/daemon.heartbeat"))

@@ -26,6 +26,7 @@ local sound = require 'sound'
 local nav = require 'nav'
 local thumbs = require 'thumbs'
 local diag = require 'diag'
+local recover = require 'recover'
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -250,6 +251,8 @@ local S = {
     ui = 0,                                   -- eased visibility of the control bars (0..1)
     bar_h = 0,                                -- eased hover state of the seek bar
     vol_open = 0,                             -- eased width of the volume slider
+    vol = { op = 0, v = nil, till = -1 },     -- the volume indicator: opacity, displayed value (eases to mpv's), shown until
+    menu_op = 0,                              -- eased visibility of the open menu
     drag = nil,                               -- "seek" | "vol"
     drag_t = nil,                             -- seek position being dragged to
     pressed = nil,                            -- hit id under the mouse button
@@ -271,9 +274,14 @@ local overlay = mp.create_osd_overlay("ass-events")
 local timer
 local request
 
+-- A message replacing one that is still on screen takes its place without fading in again.
 local function toast(text, opts)
     opts = opts or {}
-    S.toast = { text = text, t0 = now(), dur = opts.dur or 1.8, bar = opts.bar, icon = opts.icon }
+    local t = now()
+    local cur = S.toast
+    local showing = cur and t - cur.t0 > 0.12 and cur.till - t > 0.3
+    local t0 = showing and cur.t0 or t
+    S.toast = { text = text, t0 = t0, till = t + (opts.dur or 1.8) }
     request()
 end
 
@@ -354,16 +362,24 @@ local function toggle_pause()
     cmd("cycle", "pause")
 end
 
-local function set_volume(v, quiet)
-    v = clamp(floor(v + 0.5), 0, 130)
+-- The volume indicator is ONE element that stays up while the volume keeps changing: every change only extends its time, and
+-- the bar glides to whatever mpv's volume is (it used to be a new message per step, which faded in again on every key press).
+local VOL_MAX = 130
+local function show_volume()
+    S.vol.till = now() + 1.3
+    request()
+end
+
+local function set_volume(v)
+    v = clamp(floor(v + 0.5), 0, VOL_MAX)
     setp("volume", v)
     if v > 0 and prop("mute") then setp("mute", false) end
-    if not quiet then toast("Volume " .. v .. "%", { bar = v / 130, dur = 1.3 }) end
+    show_volume()              -- also at the ends of the range, where nothing changes
 end
 
 local function toggle_mute()
     cmd("cycle", "mute")
-    toast(prop("mute") and "Muted" or ("Volume " .. floor(prop("volume") or 0) .. "%"), { dur = 1.2 })
+    show_volume()
 end
 
 local function toggle_fullscreen() cmd("cycle", "fullscreen") end
@@ -416,8 +432,7 @@ local function cycle_track(kind)
 end
 
 local function screenshot()
-    cmd("screenshot", "video")
-    toast("Screenshot saved")
+    toast(cmd("screenshot", "video") and "Screenshot saved" or "The screenshot could not be saved")
 end
 
 local function set_ontop(v)
@@ -494,10 +509,20 @@ end
 
 local menu_refresh
 
-local function open_menu(build)
-    S.menu = { { build = build, scroll = 0, focus = 1 } }
+-- `id` names the control that opens the menu: using it again while its menu (or one of its pages) is up closes it, and
+-- opening another replaces it, so there is never more than one panel. The help page and a menu exclude each other.
+local function open_menu(build, id)
     S.last_move = now()
+    S.help = false
+    if S.menu and id and S.menu.id == id then
+        S.menu = nil
+        request()
+        return false
+    end
+    if not S.menu then S.menu_op = 0 end
+    S.menu = { { build = build, scroll = 0, focus = 1 }, id = id }
     request()
+    return true
 end
 
 local function push_menu(build)
@@ -659,7 +684,7 @@ end
 
 local function open_episodes()
     if not ctx then return end
-    open_menu(menu_episodes)
+    if not open_menu(menu_episodes, "episodes") then return end
     local idx = nav.index_of(ctx, ctx.current) or 1
     S.menu[1].focus = idx
     S.menu[1].scroll = max(0, (idx - 4) * 38 * S.k)
@@ -723,6 +748,8 @@ local function menu_chapters()
     return items
 end
 
+local function toggle_help_page() S.help = true end
+
 build_settings = function()
     local items = { { t = "title", label = "Settings" } }
     local spd = prop("speed") or 1
@@ -746,7 +773,7 @@ build_settings = function()
     items[#items + 1] = { t = "toggle", label = "Show remaining time", on = prefs.remaining, fn = function() prefs.remaining = not prefs.remaining save_soon() end }
     items[#items + 1] = { t = "toggle", label = "Playback statistics", on = S.info, fn = function() S.info = not S.info end }
     items[#items + 1] = { t = "item", label = "Take screenshot", hint = "S", fn = function() screenshot() end, close = true }
-    items[#items + 1] = { t = "item", label = "Keyboard shortcuts", hint = "?", fn = function() S.help = true end, close = true }
+    items[#items + 1] = { t = "item", label = "Keyboard shortcuts", hint = "?", fn = toggle_help_page, close = true }
     return items
 end
 
@@ -810,6 +837,7 @@ local function draw_tooltip(cv, h, op)
     local padx, pady = 10 * k, 6 * k
     local x = clamp(h.cx, tw / 2 + padx + 8, S.w - tw / 2 - padx - 8)
     local y1 = h.top - 8 * k
+    if y1 - size - pady * 2 < 4 then y1 = (h.y1 or h.top) + 8 * k + size + pady * 2 end      -- a control at the top edge: below it
     cv:rect(x - tw / 2 - padx, y1 - size - pady * 2, x + tw / 2 + padx, y1, "0A0B10", 0.92 * op, 6 * k)
     cv:text(x, y1 - pady - size / 2 + 1, h.tip, size, C.text, op, 5)
 end
@@ -820,25 +848,33 @@ local function spinner(cv, cx, cy, r, op)
     cv:path(ass.poly(ass.arc(cx, cy, r, r * 0.2, a - 110, a, 10)), "FFFFFF", op * 0.25)
 end
 
-local function pill(cv, cx, cy, text, size, op, bar)
+local function pill(cv, cx, cy, text, size, op)
     local k = S.k
-    local tw = ass.measure(text, size, true)
-    local w = tw + 34 * k + (bar and 120 * k or 0)
+    local w = ass.measure(text, size, true) + 34 * k
     local h = size * 2.3
     cv:rect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, "0A0B10", 0.88 * op, h / 2)
-    if bar then
-        cv:text(cx - w / 2 + 17 * k, cy, text, size, C.text, op, 4, { bold = true })
-        local bx0, bx1 = cx + w / 2 - 17 * k - 100 * k, cx + w / 2 - 17 * k
-        cv:rect(bx0, cy - 2.5 * k, bx1, cy + 2.5 * k, "FFFFFF", 0.22 * op, 3 * k)
-        local f = clamp(bar, 0, 1.3) / 1.3
-        cv:rect(bx0, cy - 2.5 * k, bx0 + (bx1 - bx0) * f, cy + 2.5 * k, C.accent, op, 3 * k)
-    else
-        cv:text(cx, cy, text, size, C.text, op, 5, { bold = true })
-    end
+    cv:text(cx, cy, text, size, C.text, op, 5, { bold = true })
+end
+
+-- The volume indicator: fixed size, so nothing moves but the bar.
+local function volume_pill(cv, cx, cy, op)
+    local k = S.k
+    local size, vol, muted = 15 * k, prop("volume") or 0, prop("mute")
+    local w, h = 250 * k, size * 2.3
+    local x0, x1 = cx - w / 2, cx + w / 2
+    cv:rect(x0, cy - h / 2, x1, cy + h / 2, "0A0B10", 0.88 * op, h / 2)
+    cv:path(icons.path((muted or vol <= 0) and "volume_mute" or (vol < 50 and "volume_low" or "volume_high"), x0 + 26 * k, cy, 20 * k), "FFFFFF", op)
+    local bx0, bx1 = x0 + 46 * k, x1 - 68 * k
+    cv:rect(bx0, cy - 2.5 * k, bx1, cy + 2.5 * k, "FFFFFF", 0.22 * op, 3 * k)
+    local fx = bx0 + (bx1 - bx0) * clamp(S.vol.v or vol, 0, VOL_MAX) / VOL_MAX
+    if fx - bx0 >= 1 then cv:rect(bx0, cy - 2.5 * k, fx, cy + 2.5 * k, muted and C.faint or C.accent, op, 3 * k) end
+    local tick = bx0 + (bx1 - bx0) * 100 / VOL_MAX        -- 100 %
+    cv:rect(tick - 0.5 * k, cy - 6 * k, tick + 0.5 * k, cy + 6 * k, "FFFFFF", 0.35 * op, 0)
+    cv:text(x1 - 18 * k, cy, muted and "Muted" or (floor(vol + 0.5) .. "%"), size, muted and C.dim or C.text, op, 6, { bold = true })
 end
 
 -- Word-wrap by measured width (ASS would wrap at the window edge, not at the panel edge).
-local wrap_cache = {}
+local wrap_cache, wrap_n = {}, 0
 local function wrap(text, size, maxw)
     local key = size .. "|" .. maxw .. "|" .. text
     if wrap_cache[key] then return wrap_cache[key] end
@@ -854,8 +890,43 @@ local function wrap(text, size, maxw)
     end
     if cur ~= "" then lines[#lines + 1] = cur end
     if #lines == 0 then lines[1] = "" end
+    wrap_n = wrap_n + 1
+    if wrap_n > 200 then wrap_cache, wrap_n = {}, 0 end
     wrap_cache[key] = lines
     return lines
+end
+
+-- Choosing a row, by click or by Enter. Pages and switches stay; "Take screenshot" and the like close the panel (close); a
+-- choice (a track, a speed, ...) stays open so the next one can be tried, and choosing the ticked row again closes the panel.
+local function activate_row(it)
+    if it.t == "sub" then push_menu(it.menu) return end
+    local again = it.t == "item" and it.sel and not it.keep
+    if it.fn and not again then it.fn() end
+    if it.close or again then close_menu() end
+end
+
+-- Shorten a text to a width ("Hindi - Dolby Dig..."): labels come from files and can be any length.
+local fit_cache, fit_n = {}, 0
+local function fit(text, size, maxw, bold)
+    text = tostring(text or "")
+    if text == "" or ass.measure(text, size, bold) <= maxw then return text end
+    local key = size .. "|" .. floor(maxw) .. "|" .. (bold and 1 or 0) .. "|" .. text
+    if fit_cache[key] then return fit_cache[key] end
+    local ends = {}                                      -- byte ends of the UTF-8 characters
+    for i = 1, #text do
+        local nb = text:byte(i + 1)
+        if not nb or nb < 0x80 or nb >= 0xC0 then ends[#ends + 1] = i end
+    end
+    local lo, hi = 0, #ends
+    while lo < hi do
+        local mid = math.ceil((lo + hi) / 2)
+        if ass.measure((mid > 0 and text:sub(1, ends[mid]) or "") .. "...", size, bold) <= maxw then lo = mid else hi = mid - 1 end
+    end
+    local out = (lo > 0 and text:sub(1, ends[lo]):gsub("%s+$", "") or "") .. "..."
+    fit_n = fit_n + 1
+    if fit_n > 300 then fit_cache, fit_n = {}, 0 end
+    fit_cache[key] = out
+    return out
 end
 
 local function render_menu(cv, y_bottom, op)
@@ -902,10 +973,10 @@ local function render_menu(cv, y_bottom, op)
         local hov = over(x0 + 6 * k, y0 + 6 * k, x0 + 38 * k, y0 + title_h - 6 * k)
         if hov then cv:circle(bx, y0 + title_h / 2, 15 * k, "FFFFFF", 0.1 * op) end
         cv:path(icons.path("back", bx, y0 + title_h / 2, 20 * k), "FFFFFF", op)
-        add_hit("menu-back", x0 + 6 * k, y0 + 6 * k, x0 + 38 * k, y0 + title_h - 6 * k, pop_menu)
+        add_hit("menu-back", x0 + 6 * k, y0 + 6 * k, x0 + 38 * k, y0 + title_h - 6 * k, pop_menu, { menu_item = true })
         tx = x0 + 44 * k
     end
-    cv:text(tx, y0 + title_h / 2, tt and tt.label or "", 16 * k, C.text, op, 4, { bold = true })
+    cv:text(tx, y0 + title_h / 2, fit(tt and tt.label or "", 16 * k, x1 - 16 * k - tx, true), 16 * k, C.text, op, 4, { bold = true })
     cv:rect(x0 + 14 * k, y0 + title_h - 1, x1 - 14 * k, y0 + title_h, "FFFFFF", 0.08 * op, 0)
 
     -- scroll clamp
@@ -972,19 +1043,15 @@ local function render_menu(cv, y_bottom, op)
                     right = minus[1] - 8 * k
                 end
                 if it.hint and it.t ~= "step" then
-                    local hw = ass.measure(it.hint, 13 * k, false)
-                    local maxhw = (right - left) * 0.5
-                    local hint = it.hint
-                    cv:text(right, cy, hint, 13 * k, C.dim, op, 6, { extra = hw > maxhw and "" or "" })
-                    right = right - min(hw, maxhw) - 12 * k
+                    -- the label first, the hint gets what is left (at least a third of the row)
+                    local lw = ass.measure(it.label, 15 * k, it.sel)
+                    local hint = fit(it.hint, 13 * k, max((right - left) * 0.34, right - left - lw - 12 * k), false)
+                    cv:text(right, cy, hint, 13 * k, C.dim, op, 6)
+                    right = right - ass.measure(hint, 13 * k, false) - 12 * k
                 end
-                cv:text(left, cy, it.label, 15 * k, C.text, op, 4, { bold = it.sel })
+                cv:text(left, cy, fit(it.label, 15 * k, right - left, it.sel), 15 * k, C.text, op, 4, { bold = it.sel })
                 if it.t == "item" or it.t == "sub" or it.t == "toggle" then
-                    add_hit("menu-" .. i, x0 + pad, vis0, x1 - pad, vis1, function()
-                        it.fn_ran = true
-                        if it.t == "sub" then push_menu(it.menu) else if it.fn then it.fn() end end
-                        if (it.close) then close_menu() end
-                    end, { menu_item = true, keep = it.keep or it.t == "toggle" or it.t == "sub", item = it, idx = i })
+                    add_hit("menu-" .. i, x0 + pad, vis0, x1 - pad, vis1, function() activate_row(it) end, { menu_item = true, item = it, idx = i })
                 end
             end
         end
@@ -997,7 +1064,7 @@ local function render_menu(cv, y_bottom, op)
         local ty = by0 + (tr - th) * (top.scroll / max_scroll)
         cv:rect(x1 - 6 * k, ty, x1 - 3.5 * k, ty + th, "FFFFFF", 0.25 * op, 2 * k)
     end
-    S.menu_items, S.menu_selectable = items, selectable
+    S.menu_items, S.menu_selectable, S.menu_heights, S.menu_view = items, selectable, heights, body_h
     top.max_scroll = max_scroll
 end
 
@@ -1013,7 +1080,6 @@ local function draw_help(cv, op)
     local pw, rh = 460 * k, 27 * k
     local ph = #rows * rh + 74 * k
     local x0, y0 = (S.w - pw) / 2, max(20 * k, (S.h - ph) / 2)
-    cv:rect(0, 0, S.w, S.h, "000000", 0.55 * op, 0)
     cv:rect(x0, y0, x0 + pw, y0 + ph, C.panel, 0.98 * op, 14 * k)
     cv:text(x0 + 24 * k, y0 + 30 * k, "Keyboard shortcuts", 17 * k, C.text, op, 4, { bold = true })
     for i, r in ipairs(rows) do
@@ -1120,6 +1186,39 @@ local function background_logic()
 end
 mp.add_periodic_timer(0.2, diag.guard("background", background_logic))
 
+-- The darkening behind the controls, drawn in mpv's OWN message layer (osd-msg1), which lies under this overlay and has its own
+-- texture. mpv uploads a layer's bitmaps again whenever anything in that layer changes; as part of this overlay the two
+-- full-width gradients were re-uploaded with every frame of every animation - several GB of pending uploads on a 3200x2000
+-- screen (measured), which is enough to make a 16 GB machine, and the player, stop responding. Here they are uploaded only
+-- while they fade. mpv lays that layer out in a 288-line coordinate space.
+local scrim_now = ""
+local function scrim(level, dim)
+    local key = ""
+    if level > 0 or dim then key = string.format("%d|%s|%d|%d", level, dim and "d" or "", S.w, S.h) end
+    if key == scrim_now then return end
+    scrim_now = key
+    if key == "" then
+        setp("osd-level", "0")
+        setp("osd-msg1", "")
+        return
+    end
+    local u = 288 / S.h
+    local W, k = S.w * u + 60, S.k * u
+    local function n(v) return string.format("%.1f", v) end
+    local d
+    if dim then
+        d = string.format("m -60 -60 l %s -60 l %s 360 l -60 360", n(W), n(W))
+    else
+        d = string.format("m -60 -60 l %s -60 l %s %s l -60 %s m -60 %s l %s %s l %s 360 l -60 360",
+            n(W), n(W), n(46 * k), n(46 * k), n(288 - 108 * k), n(W), n(288 - 108 * k), n(W))
+    end
+    local alpha = dim and 0.55 or 0.66 * level / 10
+    -- \\ : osd-msg1 understands escape sequences, so a backslash is written twice
+    local tags = string.format("{\\\\an7\\\\pos(0,0)\\\\bord0\\\\shad0\\\\blur%s\\\\1c&H000000&\\\\1a%s\\\\p1}", dim and "0" or n(30 * k), ass.alpha(alpha))
+    setp("osd-msg1", "${osd-ass-cc/0}" .. tags .. d)
+    setp("osd-level", "1")
+end
+
 local function render()
     local t = now()
     local dt = clamp(t - last_frame, 0.001, 0.2)
@@ -1143,7 +1242,15 @@ local function render()
     if pos == nil then want = false end
     S.ui = eased(S.ui, want and 1 or 0, dt, want and 16 or 7)
     S.bar_h = eased(S.bar_h, (S.drag == "seek" or (S.inside and over(0, h - 110 * k, w, h - 54 * k))) and 1 or 0, dt, 18)
-    local vol_want = (S.drag == "vol") or (S.vol_zone and S.inside and over(S.vol_zone[1], S.vol_zone[2], S.vol_zone[3], S.vol_zone[4]))
+    -- the displayed volume glides to mpv's; nothing is kept that could go stale
+    local toast_anim = false
+    local vol_now = prop("volume") or 0
+    local vol_shown = t < S.vol.till and not (S.vol_open > 0.5)      -- the open slider already shows it
+    if vol_shown and S.vol.op < 0.02 then S.vol.fades = (S.vol.fades or 0) + 1 end
+    S.vol.op = eased(S.vol.op, vol_shown and 1 or 0, dt, vol_shown and 22 or 9)
+    if S.vol.v == nil or (S.vol.op < 0.02 and S.vol_open < 0.02) then S.vol.v = vol_now
+    else S.vol.v = abs(S.vol.v - vol_now) < 0.2 and vol_now or S.vol.v + (vol_now - S.vol.v) * min(1, dt * 18) end
+    local vol_want = (S.drag == "vol") or (S.vol_zone and S.inside and over(S.vol_zone[1], S.vol_zone[3], S.vol_zone[2], S.vol_zone[4]))
     S.vol_open = eased(S.vol_open, vol_want and 1 or 0, dt, 14)
 
     -- keep subtitles above the bar while it is showing
@@ -1165,17 +1272,14 @@ local function render()
     if S.menu and S.menu_rect and S.inside and inside({ S.menu_rect[1], S.menu_rect[2], S.menu_rect[3], S.menu_rect[4] }, S.mx, S.my) then S.menu_cover = true end
 
     -- (2) scrims
-    if ui > 0.01 then
-        cv:gradient(0, h - 300 * k, w, h, C.scrim, function(tt) return 0.78 * tt ^ 1.6 end, 26, ui)
-        cv:gradient(0, 0, w, 150 * k, C.scrim, function(tt) return 0.62 * (1 - tt) ^ 1.8 end, 18, ui)
-    end
+    scrim(floor(ui * 10 + 0.5), S.help)
 
     -- (3) title block + close button
     if ui > 0.01 then
         local title, sub = headline()
         local maxw = w - gutter * 2 - 90 * k
-        cv:text(gutter, 30 * k, title, 22 * k, C.text, ui, 7, { bold = true, extra = "" })
-        if sub then cv:text(gutter, 30 * k + 30 * k, sub, 14.5 * k, C.dim, ui, 7) end
+        cv:text(gutter, 30 * k, fit(title, 22 * k, maxw, true), 22 * k, C.text, ui, 7, { bold = true })
+        if sub then cv:text(gutter, 30 * k + 30 * k, fit(sub, 14.5 * k, maxw, false), 14.5 * k, C.dim, ui, 7) end
         icon_button(cv, "close", "close", w - gutter - 18 * k, 38 * k, 40 * k, 22 * k, function() cmd("quit") end, "Close player (Q)", ui)
     end
 
@@ -1318,12 +1422,9 @@ local function render()
         local sx0 = x + box / 2 + 2 * k
         local sw = 96 * k * S.vol_open
         if not compact then
-            S.vol_zone = { x - box / 2, ctrl_y - box / 2, sx0 + 96 * k + 8 * k, ctrl_y + box / 2 }
-            S.vol_zone = { S.vol_zone[1], S.vol_zone[3] and S.vol_zone[2], S.vol_zone[3], S.vol_zone[4] }
             S.vol_zone = { x - box / 2, sx0 + 96 * k + 10 * k, ctrl_y - box / 2, ctrl_y + box / 2 }
             if sw > 4 * k then
-                local v = (S.drag == "vol" and S.drag_v) or (muted and 0 or vol)
-                local f = clamp(v / 130, 0, 1)
+                local f = clamp(((S.drag == "vol" and S.drag_v) or (muted and 0 or S.vol.v or vol)) / VOL_MAX, 0, 1)
                 local ty0, ty1 = ctrl_y - 2 * k, ctrl_y + 2 * k
                 cv:rect(sx0, ty0, sx0 + sw, ty1, "FFFFFF", 0.25 * ui * S.vol_open, 2 * k)
                 cv:rect(sx0, ty0, sx0 + sw * f, ty1, "FFFFFF", ui * S.vol_open, 2 * k)
@@ -1332,9 +1433,9 @@ local function render()
                 cv:rect(sx0 + sw * (100 / 130) - 0.5 * k, ctrl_y - 6 * k, sx0 + sw * (100 / 130) + 0.5 * k, ctrl_y - 3 * k, "FFFFFF", 0.4 * ui * S.vol_open, 0)
             end
             S.vol_slider = { sx0, sx0 + 96 * k, ctrl_y }
-            add_hit("vol-slider", sx0 - 6 * k, ctrl_y - 16 * k, sx0 + 96 * k + 6 * k, ctrl_y + 16 * k, nil, { vol = true, active = S.vol_open > 0.5 })
+            add_hit("vol-slider", sx0 - 6 * k, ctrl_y - 16 * k, sx0 + 96 * k + 6 * k, ctrl_y + 16 * k, nil, { vol = true })
         else
-            S.vol_zone = nil
+            S.vol_zone, S.vol_slider = nil, nil
         end
 
         -- right group, from the edge inwards
@@ -1344,16 +1445,15 @@ local function render()
             rx = rx - box
         end
         rbtn("fs", prop("fullscreen") and "fullscreen_exit" or "fullscreen", toggle_fullscreen, "Fullscreen (F)")
-        rbtn("settings", "settings", function() open_menu(build_settings) end, "Settings (Tab)")
-        if not compact then rbtn("sound", "sound", function() open_menu(build_sound) end, "Sound profile (E)", prefs.sound ~= "original") end
-        rbtn("subs", "subtitles", function() open_menu(menu_subs) end, "Subtitles (C)", prop("sid") ~= false and prop("sid") ~= nil)
+        rbtn("settings", "settings", function() open_menu(build_settings, "settings") end, "Settings (Tab)", S.menu and S.menu.id == "settings")
+        if not compact then rbtn("sound", "sound", function() open_menu(build_sound, "sound") end, "Sound profile (E)", prefs.sound ~= "original") end
+        rbtn("subs", "subtitles", function() open_menu(menu_subs, "subs") end, "Subtitles (C)", prop("sid") ~= false and prop("sid") ~= nil)
         if ctx and #ctx.list > 1 and not tiny then rbtn("episodes", "episodes", open_episodes, (ctx.kind == "playlist" and "Playlist" or "Episodes") .. " (G)") end
-        if #tracks("audio") > 1 or compact == false then rbtn("audio", "audio", function() open_menu(menu_audio) end, "Audio (A)") end
+        if #tracks("audio") > 1 or compact == false then rbtn("audio", "audio", function() open_menu(menu_audio, "audio") end, "Audio (A)", S.menu and S.menu.id == "audio") end
         if not compact then
             local spd = prop("speed") or 1
-            text_button(cv, "speed", spd == 1 and "1x" or string.format("%.2gx", spd), rx - 4 * k, ctrl_y, 30 * k, 14 * k, function() open_menu(menu_speed) end, "Playback speed ([ ])", ui, { active = spd ~= 1 })
+            text_button(cv, "speed", spd == 1 and "1x" or string.format("%.2gx", spd), rx - 4 * k, ctrl_y, 30 * k, 14 * k, function() open_menu(menu_speed, "speed") end, "Playback speed ([ ])", ui, { active = spd ~= 1 })
         end
-        S.menu_anchor_y = bar_y - 28 * k
     end
 
     -- (6) skip chapter / up next cards
@@ -1401,15 +1501,17 @@ local function render()
     end
 
     -- (7) menu
-    if S.menu and pos ~= nil or S.menu then
-        local yb = (S.menu_anchor_y or (bar_y - 28 * k))
-        render_menu(cv, yb, max(ui, 1))
-        -- The panel is only there to swallow clicks that miss every row. Hit-testing walks the list from the END, so it must go
-        -- FIRST: appended after the rows it covered them, and no click on a menu row ever reached the row (found by clicking real
-        -- menus with a real pointer; keyboard Enter was unaffected, which is why it went unnoticed).
-        local panel = add_hit("menu-panel", S.menu_rect[1], S.menu_rect[3], S.menu_rect[2], S.menu_rect[4], nil, { panel = true })
+    S.menu_op = S.menu and eased(S.menu_op, 1, dt, 20) or 0
+    if S.menu then
+        local under = #S.hits
+        render_menu(cv, bar_y - 28 * k, S.menu_op)
+        -- The panel swallows clicks that miss every row. Hit-testing walks the list from the END: the panel goes below its own
+        -- rows (above them no row could be clicked) and above everything drawn before it (the close button lies under a tall panel).
+        local panel = add_hit("menu-panel", S.menu_rect[1], S.menu_rect[3], S.menu_rect[2], S.menu_rect[4], nil, { menu_item = true })
         table.remove(S.hits)
-        table.insert(S.hits, 1, panel)
+        table.insert(S.hits, under + 1, panel)
+    else
+        S.menu_rect = nil
     end
 
     -- (8) centre feedback: buffering, flash, seek flash
@@ -1422,6 +1524,9 @@ local function render()
         -- opening: nothing decoded yet
         spinner(cv, w / 2, h / 2, 22 * k, 0.9)
         cv:text(w / 2, h / 2 + 52 * k, "Opening...", 15 * k, C.dim, 0.9, 5)
+        if S.opening_since and t - S.opening_since > 8 then
+            cv:text(w / 2, h / 2 + 78 * k, "The source is slow to answer. Press Q or close the window to give up.", 13 * k, C.dim, 0.9, 5)
+        end
         buffering = true
     elseif stalled then
         S.buffering_since = S.buffering_since or t
@@ -1429,7 +1534,7 @@ local function render()
             buffering = true
             spinner(cv, w / 2, h / 2, 24 * k, 0.95)
             local cs = prop("cache-buffering-state")
-            local line = cs and cs < 100 and ("Buffering " .. floor(cs) .. "%") or "Buffering..."
+            local line = S.recovering or (cs and cs < 100 and ("Buffering " .. floor(cs) .. "%") or "Buffering...")
             cv:text(w / 2, h / 2 + 54 * k, line, 15 * k, C.text, 0.95, 5, { bold = true })
             if t - S.buffering_since > 10 then
                 cv:text(w / 2, h / 2 + 80 * k, "The stream is slow. Keep waiting, or close the window to give up.", 13 * k, C.dim, 0.9, 5)
@@ -1460,15 +1565,17 @@ local function render()
 
     -- (9) toast (top centre)
     if S.toast then
-        local a = t - S.toast.t0
-        if a > S.toast.dur then S.toast = nil else
-            local op = a < 0.12 and a / 0.12 or (a > S.toast.dur - 0.3 and (S.toast.dur - a) / 0.3 or 1)
-            pill(cv, w / 2, 54 * k + (1 - op) * -6 * k, S.toast.text, 15 * k, op, S.toast.bar)
+        local a, left = t - S.toast.t0, S.toast.till - t
+        if left <= 0 then S.toast = nil else
+            local op = min(1, a / 0.12, left / 0.3)
+            pill(cv, w / 2, (54 + 44 * S.vol.op) * k + (1 - op) * -6 * k, S.toast.text, 15 * k, op)
+            toast_anim = a < 0.12 or left < 0.35
         end
     end
+    if S.vol.op > 0.004 then volume_pill(cv, w / 2, 54 * k + (1 - S.vol.op) * -6 * k, S.vol.op) end
 
     -- (10) overlays: stats, help
-    if S.info then draw_info(cv, 1) end
+    if S.info and not S.menu then draw_info(cv, 1) end
     if S.help then draw_help(cv, 1) end
 
     -- (11) tooltip
@@ -1482,16 +1589,23 @@ local function render()
         cv:text(w - gutter, 72 * k, txt, 12.5 * k, C.dim, ui, 6, { bold = true })
     end
 
-    overlay.res_x, overlay.res_y = w, h
-    overlay.data = cv:data()
-    overlay:update()
+    local data = cv:data()
+    if data ~= S.drawn or overlay.res_x ~= w or overlay.res_y ~= h then
+        overlay.res_x, overlay.res_y, overlay.data = w, h, data
+        overlay:update()
+        S.drawn = data
+        S.updates = (S.updates or 0) + 1
+    end
     S.dirty = false
 
-    -- is anything still animating?
-    S.animating = (abs(S.ui - (want and 1 or 0)) > 0.01) or S.toast or S.flash or S.seekflash or buffering or S.drag
-        or abs(S.bar_h) > 0.01 and abs(S.bar_h - 1) > 0.01 or S.info or S.menu or S.help
-        or (S.vol_open > 0.01 and S.vol_open < 0.99)
-    S.visible = ui > 0.01 or S.menu or S.toast or S.flash or S.seekflash or buffering or S.info or S.help
+    -- Is anything still moving? (30 frames a second only then; a panel or a page at rest is redrawn when something changes
+    -- and five times a second for its read-outs.)
+    local function moving(v, to) return abs(v - to) > 0.004 end
+    S.animating = moving(S.ui, want and 1 or 0) or toast_anim or S.flash or S.seekflash or buffering or S.drag
+        or (S.bar_h > 0.004 and S.bar_h < 0.996) or (S.menu and moving(S.menu_op, 1))
+        or (S.vol_open > 0.004 and S.vol_open < 0.996) or (S.vol.op > 0.004 and S.vol.op < 0.996) or (S.vol.op > 0 and S.vol.v ~= vol_now)
+        or (tip_id and t - S.tip_since < 0.5)
+    S.visible = ui > 0.01 or S.menu or S.toast or S.flash or S.seekflash or buffering or S.info or S.help or S.vol.op > 0.004 or t < S.vol.till
 end
 
 -- ================================================================================================ frame scheduling
@@ -1506,6 +1620,8 @@ local function tick()
     if not S.visible and not S.animating then
         timer:stop()
         overlay:remove()
+        S.drawn = nil
+        scrim(0, false)
         if S.thumb_key then S.thumb_key = nil mp.command_native({ name = "overlay-remove", id = 1 }) end
         lift_applied = nil
         setp("sub-pos", POS[clamp(prefs.sub.pos + 1, 1, #POS)])
@@ -1514,7 +1630,10 @@ end
 
 request = function()
     S.dirty = true
-    if timer and not timer:is_enabled() then timer:resume() end
+    if timer and not timer:is_enabled() then
+        last_frame = now() - 1 / 30            -- the first frame after a rest must not count the rest as elapsed time
+        timer:resume()
+    end
 end
 
 timer = mp.add_periodic_timer(1 / 30, diag.guard("frame", tick))
@@ -1545,8 +1664,9 @@ local function on_mouse_pos(_, mp_)
             end
         elseif S.drag == "vol" and S.vol_slider then
             local f = clamp((S.mx - S.vol_slider[1]) / (S.vol_slider[2] - S.vol_slider[1]), 0, 1)
-            S.drag_v = f * 130
-            set_volume(S.drag_v, true)
+            S.drag_v = f * VOL_MAX
+            S.vol.v = S.drag_v
+            set_volume(S.drag_v)
         end
     end
     request()
@@ -1558,6 +1678,8 @@ local function point_hit()
     S.hits = S.hits or {}
     return hover_id()
 end
+
+local MENU_BUTTONS = { settings = true, sound = true, subs = true, audio = true, speed = true, episodes = true }
 
 local mouse_button
 mouse_button = function(e)
@@ -1590,13 +1712,15 @@ mouse_button = function(e)
                     S.last_seek_cmd = now()
                     cmd("seek", tostring(S.drag_t), "absolute+keyframes")
                 end
-            elseif h.vol then
+            elseif h.vol and S.vol_slider then
                 S.drag = "vol"
-                S.vol_slider = S.vol_slider
                 local f = clamp((S.mx - S.vol_slider[1]) / (S.vol_slider[2] - S.vol_slider[1]), 0, 1)
-                S.drag_v = f * 130
-                set_volume(S.drag_v, true)
+                S.drag_v = f * VOL_MAX
+                S.vol.v = S.drag_v
+                set_volume(S.drag_v)
             end
+            -- any control that is not part of the menu closes it (the buttons that open menus decide for themselves)
+            if S.menu and not h.menu_item and not MENU_BUTTONS[h.id] then close_menu() end
         elseif S.menu then
             S.pressed = "menu-outside"
         else
@@ -1610,10 +1734,9 @@ mouse_button = function(e)
         if S.drag == "seek" then
             local t = S.drag_t
             S.drag, S.drag_t = nil, nil
-            if t then cmd("seek", tostring(t), "absolute+exact") end
+            if t and not e.canceled then cmd("seek", tostring(t), "absolute+exact") end
         elseif S.drag == "vol" then
             S.drag, S.drag_v = nil, nil
-            toast("Volume " .. floor(prop("volume") or 0) .. "%", { bar = (prop("volume") or 0) / 130, dur = 1.0 })
         elseif pressed == "menu-outside" then
             close_menu()
         elseif pressed == "video" then
@@ -1627,7 +1750,7 @@ mouse_button = function(e)
                 toggle_pause()
                 S.flash = { t0 = now(), icon = prop("pause") and "play" or "pause" }
             end
-        elseif h and h.id == pressed and h.fn then
+        elseif h and h.id == pressed and h.fn and not e.canceled then
             h.fn()
         end
         request()
@@ -1653,7 +1776,7 @@ mp.add_forced_key_binding("MBTN_LEFT_DBL", "wt-dblclick", diag.guard("mouse", fu
     end
 end))
 mp.add_forced_key_binding("MBTN_RIGHT", "wt-context", diag.guard("mouse", function()
-    if S.menu then close_menu() else open_menu(build_settings) end
+    if S.menu then close_menu() else open_menu(build_settings, "settings") end
 end))
 
 local function wheel(dir)
@@ -1687,7 +1810,7 @@ local function menu_key(name)
             if it then
                 if it.t == "sub" then push_menu(it.menu)
                 elseif it.t == "step" then if it.inc then it.inc() end
-                elseif it.fn then it.fn() if it.close then close_menu() end end
+                else activate_row(it) end
             end
         elseif name == "left" then
             if it and it.t == "step" and it.dec then it.dec() else pop_menu() end
@@ -1697,11 +1820,11 @@ local function menu_key(name)
         -- keep the focused row visible
         local hh = 38 * S.k
         local row_y = 0
-        for i, item in ipairs(items) do
+        for i = 1, #items do
             if i == sel[top.focus] then break end
-            row_y = row_y + (item.t == "sep" and 11 * S.k or (item.t == "title" and 0) or (item.t == "note" and 17 * S.k + 12 * S.k) or hh)
+            row_y = row_y + ((S.menu_heights or {})[i] or hh)
         end
-        local view = (S.menu_rect and (S.menu_rect[4] - S.menu_rect[3]) or 300) - 62 * S.k
+        local view = S.menu_view or 300
         if row_y < top.scroll then top.scroll = row_y elseif row_y + hh > top.scroll + view then top.scroll = row_y + hh - view end
         request()
         return true
@@ -1728,7 +1851,7 @@ local function key(name, fn_menu, fn_play, opts)
             mp.add_forced_key_binding(kname, i == 1 and name[2] or (name[2] .. "#" .. i), diag.guard("key " .. name[2], function()
                 note_activity()
                 if diag.debug_enabled() then diag.debug("key", name[2] .. (S.menu and " (menu open)" or "")) end
-                if S.help and kname ~= "?" then S.help = false request() return end
+                if S.help and kname ~= "?" and kname ~= "h" then S.help = false request() return end
                 if S.menu and fn_menu then fn_menu() else fn_play() end
                 request()
             end), opts or {})
@@ -1759,8 +1882,13 @@ key({ "m", "wt-mute" }, nil, toggle_mute)
 key({ "f", "wt-fs" }, nil, toggle_fullscreen)
 key({ "n", "wt-next" }, nil, go_next)
 key({ "p", "wt-prev" }, nil, go_prev)
-key({ "PGDWN", "wt-chnext" }, nil, function() cmd("add", "chapter", "1") end)
-key({ "PGUP", "wt-chprev" }, nil, function() cmd("add", "chapter", "-1") end)
+local function chapter_step(d)
+    return function()
+        if #chapters() == 0 then toast("This file has no chapters") else cmd("add", "chapter", tostring(d)) end
+    end
+end
+key({ "PGDWN", "wt-chnext" }, nil, chapter_step(1))
+key({ "PGUP", "wt-chprev" }, nil, chapter_step(-1))
 key({ "[", "wt-slower" }, nil, function() set_speed((prop("speed") or 1) - 0.25) end, rep)
 key({ "]", "wt-faster" }, nil, function() set_speed((prop("speed") or 1) + 0.25) end, rep)
 key({ ",", "wt-framestep-back" }, nil, function() cmd("frame-back-step") end, rep)
@@ -1778,22 +1906,27 @@ key({ "e", "wt-sound" }, nil, function()
     prefs.sound = nxt applied_af = nil apply_sound() save_soon()
     for _, p in ipairs(sound.profiles) do if p.id == nxt then toast("Sound: " .. p.title) end end
 end)
-key({ "TAB", "wt-menu" }, close_menu, function() open_menu(build_settings) end)
+key({ "TAB", "wt-menu" }, close_menu, function() open_menu(build_settings, "settings") end)
 key({ "i", "wt-info" }, nil, function() S.info = not S.info end)
 key({ "g", "wt-episodes" }, nil, open_episodes)
 key({ "I", "wt-info2" }, nil, function() S.info = not S.info end)
 key({ "s", "wt-shot" }, nil, screenshot)
 key({ "t", "wt-top" }, nil, function() set_ontop(not S.ontop) end)
-key({ "?", "wt-help" }, function() S.help = not S.help end, function() S.help = not S.help end)
-key({ "h", "wt-help2" }, nil, function() S.help = not S.help end)
+local function toggle_help()
+    S.help = not S.help
+    if S.help then S.menu = nil end
+end
+key({ "?", "wt-help" }, nil, toggle_help)
+key({ "h", "wt-help2" }, nil, toggle_help)
 key({ "NEXT", "wt-medianext" }, nil, go_next)
 key({ "PREV", "wt-mediaprev" }, nil, go_prev)
 key({ "F11", "wt-f11" }, nil, toggle_fullscreen)
 key({ "VOLUME_UP", "wt-volup" }, nil, function() set_volume((prop("volume") or 0) + 5) end, rep)
 key({ "VOLUME_DOWN", "wt-voldown" }, nil, function() set_volume((prop("volume") or 0) - 5) end, rep)
 key({ "MUTE", "wt-mutekey" }, nil, toggle_mute)
-key({ "q", "wt-quit" }, nil, function() cmd("quit") end)
-key({ "CLOSE_WIN", "wt-closewin" }, nil, function() cmd("quit") end)
+-- Closing (Q, the window's close button, Alt+F4) is bound in input.conf, not here: mpv then quits by itself even if this script
+-- is busy or has failed. Only a custom key for it (wt-keys.json) is bound here.
+if user_keys["wt-quit"] then key({ "q", "wt-quit" }, nil, function() cmd("quit") end) end
 
 -- ================================================================================================ lifecycle
 
@@ -1806,13 +1939,25 @@ mp.observe_property("pause", "bool", function(_, v)
     if v ~= nil and S.ready then S.last_move = now() end
     request()
 end)
-mp.observe_property("time-pos", "native", function() if S.visible then S.dirty = false end end)
 mp.observe_property("fullscreen", "bool", function(_, v)
     if v ~= nil and S.ready then prefs.fullscreen = v save_soon() end
     request()
 end)
 -- (not while the sleep timer is fading the sound out: the player may end during the fade and the next one must not start quiet)
-mp.observe_property("volume", "number", function(_, v) if v and S.ready and not (S.sleep and S.sleep.vol0) then prefs.volume = v save_soon() end request() end)
+-- Any change of volume or mute shows the indicator, whoever made it; the first value reported after start is not a change.
+local vol_seen, mute_seen
+mp.observe_property("volume", "number", function(_, v)
+    if v == nil then return end
+    if S.ready and not (S.sleep and S.sleep.vol0) then
+        if vol_seen ~= nil and vol_seen ~= v then
+            prefs.volume = v
+            save_soon()
+            show_volume()
+        end
+    end
+    vol_seen = v
+    request()
+end)
 mp.observe_property("speed", "number", function(_, v)
     if diag.debug_enabled() then diag.debug("speed", string.format("observed %s ready=%s armed=%s show=%s", tostring(v), tostring(S.ready), tostring(S.speed_armed), tostring(series_key()))) end
     if v and S.ready and S.speed_armed and series_key() then     -- not the initial value, not before the saved one is applied
@@ -1822,7 +1967,16 @@ mp.observe_property("speed", "number", function(_, v)
     end
     request()
 end)
-mp.observe_property("mute", "bool", function(_, v) if v ~= nil and S.ready then prefs.mute = v save_soon() end request() end)
+mp.observe_property("mute", "bool", function(_, v)
+    if v == nil then return end
+    if S.ready and mute_seen ~= nil and mute_seen ~= v then
+        prefs.mute = v
+        save_soon()
+        show_volume()
+    end
+    mute_seen = v
+    request()
+end)
 mp.observe_property("audio-params", "native", function() apply_sound() end)
 mp.observe_property("track-list", "native", function() request() end)
 mp.observe_property("chapter", "number", function() request() end)
@@ -1835,10 +1989,34 @@ local function seen_on_command_line(name)
     return v ~= nil and v ~= "" and v ~= "auto" and not (type(v) == "table" and #v == 0)
 end
 
-mp.register_event("start-file", function()
-    S.seen_loaded = false
+-- A stream can take long to open, and mpv has no window until it is open: nothing to see and nothing to close, so a stalled
+-- open could only be ended from Task Manager. After a moment the window comes up with "Opening...", and an open that never
+-- finishes ends the player with mpv's own "could not be opened" exit code, so a launcher can try another source.
+local OPEN_WINDOW_S, OPEN_LIMIT_S = 0.8, tonumber(mp.get_opt("wt_player-open_limit")) or 60
+local open_window, open_limit
+local function stop_open_timers()
+    if open_window then open_window:kill() open_window = nil end
+    if open_limit then open_limit:kill() open_limit = nil end
+end
+
+mp.register_event("start-file", diag.guard("start-file", function()
+    stop_open_timers()
+    S.opening_since = now()
+    S.menu, S.help, S.drag, S.drag_t, S.drag_v, S.pressed, S.recovering = nil, false, nil, nil, nil, nil, nil
+    open_window = mp.add_timeout(OPEN_WINDOW_S, diag.guard("open", function()
+        if S.opening_since and not prop("vo-configured") then
+            setp("force-window", "immediate")
+            request()
+        end
+    end))
+    open_limit = mp.add_timeout(OPEN_LIMIT_S, diag.guard("open", function()
+        if not S.opening_since then return end
+        diag.warn("player", string.format("the source did not open within %d s", OPEN_LIMIT_S))
+        if (mp.get_property_number("playlist-count", 1) or 1) > 1 then cmd("playlist-next", "force") else cmd("quit", "2") end
+    end))
     request()
-end)
+end))
+mp.register_event("end-file", function() stop_open_timers() S.opening_since = nil end)
 
 -- What this source offers, written once per file: the first thing to read when a control "does nothing".
 local function describe_capabilities()
@@ -1862,6 +2040,8 @@ local function describe_capabilities()
 end
 
 mp.register_event("file-loaded", diag.guard("file-loaded", function()
+    stop_open_timers()
+    S.opening_since = nil
     S.last_move = now()
     S.last_pos, S.last_pos_change = nil, now()
     applied_af = nil
@@ -1874,13 +2054,22 @@ mp.register_event("file-loaded", diag.guard("file-loaded", function()
     if sp and sp.speed and (mp.get_property_native("options/speed") or 1) == 1 then setp("speed", sp.speed) end
     S.speed_armed = true
     local pos = prop("time-pos")
-    if pos and pos > 5 then toast("Resumed at " .. fmt_time(pos), { dur = 2.6 }) end
+    local asked = tonumber((mp.get_property("options/start") or ""):match("^%+?(%d+%.?%d*)$") or "")
+    if asked and asked > 30 and S.can_seek == false then toast("This source cannot seek: playing from the beginning", { dur = 6 })
+    elseif pos and pos > 5 and not recover.reloading() then toast("Resumed at " .. fmt_time(pos), { dur = 2.6 }) end
     request()
 end))
 
+-- Playback that has stopped for lack of data and gets none: reopen the source where it was (recover.lua).
+recover.start({
+    log = diag, guard = diag.guard,
+    status = function(text) S.recovering = text request() end,
+    notify = function(text) toast(text, { dur = 5 }) end,
+})
+
 mp.register_event("shutdown", function()
     thumbs.stop()
-    save_now()
+    if save_timer then save_now() end          -- only what is still unsaved: two players closing must not overwrite each other
     if diag.counts.warn > 0 or diag.counts.error > 0 then
         diag.info("player", string.format("closing: %d warning(s), %d error(s) in this session", diag.counts.warn, diag.counts.error))
     end
@@ -1890,6 +2079,11 @@ end)
 setp("osc", "no")
 setp("osd-bar", "no")
 setp("osd-level", "0")
+-- A control channel for the tracker's process management (player_ctl.py): one pipe per player, named after its pid, only when
+-- the launcher did not open one of its own (anime-sh does).
+if (mp.get_property("input-ipc-server") or "") == "" then
+    setp("input-ipc-server", "\\\\.\\pipe\\watchtracker-mpv-" .. tostring(utils.getpid()))
+end
 setp("cursor-autohide", "2400")
 setp("volume", clamp(prefs.volume or 100, 0, 130))
 setp("mute", prefs.mute and true or false)
@@ -1924,6 +2118,8 @@ mp.register_script_message("wt-state", function()
         tostring(prop("paused-for-cache")), tostring(prop("pause")), #S.hits, S.w, S.h, S.k,
         tostring(S.info and true or false), tostring(S.help and true or false), tostring(S.aspect or "fit"), tostring(S.ontop), tostring(S.can_seek),
         S.sleep and S.sleep.at and string.format("%.0f", S.sleep.at - now()) or "none", S.menu and #S.menu or 0, diag.counts.warn, diag.counts.error))
+    msg.info(string.format("STATE menu_id=%s vol_op=%.2f vol_v=%.1f vol_fades=%d toast=%s updates=%d recovering=%s", tostring(S.menu and S.menu.id), S.vol.op, S.vol.v or -1,
+        S.vol.fades or 0, tostring(S.toast ~= nil), S.updates or 0, tostring(S.recovering ~= nil)))
 end)
 
 -- Test/diagnostic hook: `script-message-to wt_player wt-hits` logs every clickable rectangle of the last frame as one JSON

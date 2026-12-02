@@ -9,6 +9,7 @@ is closed).
 from __future__ import annotations
 
 from . import backup as backup_mod
+from . import choices
 from . import library as lib
 from .adapters import anime_sh as anime_adapter
 from .adapters import moviebox as moviebox_adapter
@@ -31,6 +32,7 @@ def forget(paths: Paths, conn, cfg: Config, media_id: int, *, whole_show: bool =
         result["backup"] = backup_mod.backup(paths, conn, label="pre-remove")["path"]
     removed = lib.remove_from_history(conn, cfg, media_id, whole_show=whole_show)
     result.update(removed)
+    choices.forget(conn, removed["identity_key"])
     if apps:
         result.update(_forget_in_app(paths, removed["identity_key"]))
     return result
@@ -45,6 +47,8 @@ def forget_many(paths: Paths, conn, cfg: Config, media_ids: list[int], *, whole_
         result["backup"] = backup_mod.backup(paths, conn, label="pre-remove")["path"]
     removed = lib.remove_titles(conn, cfg, media_ids, whole_show=whole_show)
     result.update(removed)
+    for r in removed["removed"]:
+        choices.forget(conn, r["identity_key"])
     if apps:
         result["apps"] = []
         for r in removed["removed"]:

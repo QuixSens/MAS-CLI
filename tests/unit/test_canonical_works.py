@@ -167,7 +167,7 @@ class Migration(unittest.TestCase):
         conn.close()
         conn = open_db(env.paths.db)                                     # the upgrade
         self.addCleanup(conn.close)
-        self.assertEqual(dbmod.schema_version(conn), 4)
+        self.assertEqual(dbmod.schema_version(conn), 5)
         self.assertEqual(len(list(env.paths.backups.glob("pre-migration-v2-v4-*.db"))), 1)
         w = {m: conn.execute("SELECT work_id FROM media WHERE id=?", (m,)).fetchone()[0] for m in (a, b, c, d, e)}
         self.assertEqual(w[a], w[b])

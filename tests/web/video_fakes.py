@@ -186,6 +186,8 @@ def write_catalog(path: Path, cdn: FakeCdn) -> Path:
                                               resource_id="res-l2", season=1, episode=2)],
         },
         "captions": {f"moviebox|{SHOW}|1|2": [{"name": "English", "url": f"{b}/subs/lantern-s1e2.en.srt"}]},
+        # The bridge reports this listing as partial (a hub site that skipped a page): the page asks again.
+        "incomplete": {f"moviebox|{SHOW}|1|2": "1 page(s) could not be read"},
     }
     path.write_text(json.dumps(catalog, indent=1), encoding="utf-8")
     return path

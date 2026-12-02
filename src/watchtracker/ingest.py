@@ -48,6 +48,10 @@ def _num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def _short(v, n):
+    return v[:n] if isinstance(v, str) and v else None
+
+
 def _safe_title(title, kind):
     """mpv names network media after the URL, query string included; that is
     where signed tokens live, so it never reaches the database."""
@@ -244,9 +248,14 @@ class Ingestor:
     def _ev_instance(self, ev, w, touched):
         self.conn.execute(
             "UPDATE player_instance SET pid=?, mpv_version=?, source_app=?, launcher=?,"
-            " started_at=MIN(COALESCE(started_at, ?), ?), checkpoint_interval=? WHERE id=?",
+            " started_at=MIN(COALESCE(started_at, ?), ?), checkpoint_interval=?, owner=? WHERE id=?",
             (ev.get("pid"), ev.get("mpv"), ev.get("src"), ev.get("launcher"), w, w,
-             _num(ev.get("interval")), ev["iid"]))
+             _num(ev.get("interval")), _short(ev.get("owner"), 40), ev["iid"]))
+
+    def _ev_ipc(self, ev, w, touched):
+        path = _short(ev.get("path"), 200)
+        if path and path.lower().startswith("\\\\.\\pipe\\"):
+            self.conn.execute("UPDATE player_instance SET ipc_path=? WHERE id=?", (path, ev["iid"]))
 
     def _ev_bye(self, ev, w, touched):
         for s in self.conn.execute(

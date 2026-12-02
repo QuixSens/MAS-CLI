@@ -6,7 +6,9 @@ session, its positions and its viewing time are recorded by the mpv observer
 and the ingester, as for every other way of playing. "Now playing" is read
 from watch.db, not from here, so it survives a restart of the website.
 
-mpv is started detached, so closing the website never stops a film.
+mpv is started detached, so closing the website never stops a film. Ending one is
+always `watchtracker.player_ctl.stop` (quit, then close its window, then end the
+process); `Jobs.supersede` ends the website's other players when a new one starts.
 """
 
 from __future__ import annotations
@@ -17,14 +19,16 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from watchtracker import launch
-from watchtracker.winproc import ProcessWatch
+from watchtracker import launch, player_ctl
+from watchtracker.player_ctl import KILLED_EXIT
+from watchtracker.winproc import UNKNOWN_EXIT, ProcessWatch
 
 log = logging.getLogger("watchweb.jobs")
 
 # mpv's exit codes (mpv(1) "EXIT CODES").
 _MPV_EXIT = {0: "mpv closed", 1: "mpv could not start (initialization error)",
-             2: "mpv could not open the file", 3: "some files could not be played", 4: "mpv was stopped"}
+             2: "mpv could not open the file", 3: "some files could not be played", 4: "mpv was stopped",
+             KILLED_EXIT: "mpv stopped responding and was closed"}
 DEDUPE_S = 4.0
 KEEP_JOBS = 50
 SESSION_GRACE_S = 5.0
@@ -64,7 +68,10 @@ class Job:
     _on_open_failed: object = None                    # (exit code) -> None: another release may be tried
     _loop: object = None                              # video: the event loop its fallback runs on
     _tried: list = field(default_factory=list)        # video: the release files already tried
-    _min_resolution: int | None = None                # video: fallback never goes below what was asked for
+    _min_resolution: int | None = None                # video: the resolution a fallback looks for first
+    _allow_lower: bool = False                        # video: Continue / History may end up below it
+    _wanted: dict | None = None                       # video: the release (attributes) a fallback stays close to
+    _on_playing: object = None                        # () -> None, once, when the tracker saw playback start
 
     def dto(self) -> dict:
         return {"id": self.id, "kind": self.kind, "target": self.target, "label": self.label,
@@ -80,9 +87,12 @@ class Job:
 
 
 class Jobs:
-    def __init__(self, paths, *, find_session, ensure_daemon, mpv_env=None, mpv_extra_args=None):
+    def __init__(self, paths, *, find_session, ensure_daemon, mpv_env=None, mpv_extra_args=None,
+                 find_failed=None, stop_others=None):
         self.paths = paths
         self.find_session = find_session          # (pid, since_ms) -> session id | None
+        self.find_failed = find_failed or (lambda pid, since: False)     # the tracker saw that player fail to open
+        self.stop_others = stop_others            # (job) -> None, blocking: end the website's other players
         self.ensure_daemon = ensure_daemon
         self.mpv_env = dict(mpv_env or {})        # tests only (set in Python, never from a request)
         self.mpv_extra_args = list(mpv_extra_args or [])
@@ -155,6 +165,7 @@ class Jobs:
         job._proc, job.pid = proc, proc.pid
         job._attached_at = time.time()
         log.info("job %s: mpv pid %s for %r at %.1fs", job.id, proc.pid, label, start)
+        self.supersede(job)
         self._wake.set()
         return job
 
@@ -162,65 +173,102 @@ class Jobs:
         self._stop = True
         self._wake.set()
 
+    def supersede(self, job: Job) -> None:
+        """This job's player has been started: end the website's earlier ones (blocking; never raises). One film
+        at a time - the previous one would play on underneath, and an unresponsive one would stay for good.
+        Only now, so that a film that cannot be opened does not cost the viewer the one they are watching."""
+        if self.stop_others is None:
+            return
+        threading.Thread(target=player_ctl.bring_to_front, args=(job.pid,), daemon=True, name="focus-player").start()
+        try:
+            self.stop_others(job)
+        except Exception:  # noqa: BLE001 - the new film must start whatever happened to the old one
+            log.exception("job %s: ending the previous player failed", job.id)
+
     def _monitor(self):
         while not self._stop:
             busy = False
             for job in self.active():
                 busy = True
-                proc = job._proc
-                if proc is None:
-                    continue
-                if job.session_id is None:
-                    try:
-                        # A player screen shares the app's pid with every other item: only sessions since it opened.
-                        since = getattr(proc, "since_ms", None) or int(job.created_at * 1000) - 2000
-                        job.session_id = self.find_session(job.pid, since)
-                    except Exception:  # noqa: BLE001 - database busy: try again next round
-                        pass
-                    if job.session_id and job.state == "launching":
-                        job.state = "playing"
-                code = proc.poll()
-                if code is None:
-                    # A window is open, but only the tracker can say that anything plays.
-                    if job.state == "launching" and not job._noticed_slow and \
-                            time.time() - (job._attached_at or job.created_at) > OPENING_NOTICE_S:
-                        job._noticed_slow = True
-                        if getattr(proc, "is_player", False):
-                            job.emit("status", message="The player is open but nothing has started playing yet. "
-                                                       "The stream may be slow or dead; press Back to give up.")
-                        else:
-                            job.emit("status", message="mpv is open but nothing has started playing yet. "
-                                                       "The stream may be slow or dead; close mpv to give up.")
-                    continue
-                if code in (2, 3) and job.session_id is None and job._on_open_failed is not None:
-                    retry, job._on_open_failed = job._on_open_failed, None
-                    job._proc, job.pid, job.state = None, None, "resolving"
-                    log.info("job %s: mpv could not open the stream (exit %s)", job.id, code)
-                    retry(code)
-                    continue
-                if code == 0 and job.session_id is None:
-                    # mpv is gone; give the ingester a moment to commit its last events
-                    # before concluding that nothing was played.
-                    job._exited_at = job._exited_at or time.time()
-                    if time.time() - job._exited_at < SESSION_GRACE_S:
-                        continue
-                job.exit_code = code
-                if getattr(proc, "is_player", False):          # the TV's player screen, not an mpv process
-                    err = (proc.handle.error or {}).get("message")
-                    if code == 0 and job.session_id:
-                        job.state, job.message = "ended", "player closed"
-                    elif code == 0:
-                        job.state, job.message = "ended", "player closed before playback started"
-                    else:
-                        job.state = "failed"
-                        job.message = f"the player reported an error: {err}" if err else "the player could not play this"
-                elif code == 0 and job.session_id:
-                    job.state, job.message = "ended", _MPV_EXIT[0]
-                elif code == 0:
-                    job.state, job.message = "ended", "mpv closed before playback started"
-                else:
-                    job.state = "failed"
-                    job.message = _MPV_EXIT.get(code, f"mpv exited with code {code}")
-                log.info("job %s: %s (exit %s)", job.id, job.state, code)
+                try:
+                    self._watch(job)
+                except Exception:  # noqa: BLE001 - one job's problem must not stop the others being watched
+                    log.exception("job %s: watching it failed", job.id)
+                    job.state, job.message = "failed", "the website lost track of this player; see logs\\web.log"
             self._wake.wait(0.3 if busy else 5.0)
             self._wake.clear()
+
+    def _watch(self, job: Job) -> None:
+        proc = job._proc
+        if proc is None:
+            return
+        if job.session_id is None:
+            try:
+                # A player screen shares the app's pid with every other item: only sessions since it opened.
+                since = getattr(proc, "since_ms", None) or int(job.created_at * 1000) - 2000
+                job.session_id = self.find_session(job.pid, since)
+            except Exception:  # noqa: BLE001 - database busy: try again next round
+                pass
+            if job.session_id and job.state == "launching":
+                job.state = "playing"
+                started, job._on_playing = job._on_playing, None
+                if started is not None:
+                    started()
+        code = proc.poll()
+        if code is None:
+            # A window is open, but only the tracker can say that anything plays.
+            if job.state == "launching" and not job._noticed_slow and \
+                    time.time() - (job._attached_at or job.created_at) > OPENING_NOTICE_S:
+                job._noticed_slow = True
+                if getattr(proc, "is_player", False):
+                    job.emit("status", message="The player is open but nothing has started playing yet. "
+                                               "The stream may be slow or dead; press Back to give up.")
+                else:
+                    job.emit("status", message="mpv is open but nothing has started playing yet. "
+                                               "The stream may be slow or dead; close mpv to give up.")
+            return
+        if code == UNKNOWN_EXIT and job.session_id is None:
+            # It was gone before it could be watched: the tracker knows whether it failed to open its source.
+            job._exited_at = job._exited_at or time.time()
+            if self.find_failed(job.pid, int(job.created_at * 1000) - 2000):
+                code = 2
+            elif time.time() - job._exited_at < SESSION_GRACE_S:
+                return
+            else:
+                code = 0
+        elif code == UNKNOWN_EXIT:
+            code = 0
+        if code in (2, 3) and job.session_id is None and job._on_open_failed is not None and not job._stopping:
+            retry, job._on_open_failed = job._on_open_failed, None
+            job._proc, job.pid, job.state = None, None, "resolving"
+            log.info("job %s: mpv could not open the stream (exit %s)", job.id, code)
+            retry(code)
+            return
+        if code == 0 and job.session_id is None:
+            # mpv is gone; give the ingester a moment to commit its last events
+            # before concluding that nothing was played.
+            job._exited_at = job._exited_at or time.time()
+            if time.time() - job._exited_at < SESSION_GRACE_S:
+                return
+        job.exit_code = code
+        if getattr(proc, "is_player", False):          # the TV's player screen, not an mpv process
+            err = (proc.handle.error or {}).get("message")
+            if code == 0 and job.session_id:
+                job.state, job.message = "ended", "player closed"
+            elif code == 0:
+                job.state, job.message = "ended", "player closed before playback started"
+            else:
+                job.state = "failed"
+                job.message = f"the player reported an error: {err}" if err else "the player could not play this"
+        elif code == 0 and job.session_id:
+            job.state, job.message = "ended", _MPV_EXIT[0]
+        elif code == 0:
+            job.state, job.message = "ended", "mpv closed before playback started"
+        elif job._stopping:
+            job.state, job.message = "ended", "stopped"
+        elif job.session_id and code not in _MPV_EXIT or job.session_id and code == 1:
+            job.state, job.message = "ended", "mpv ended unexpectedly; your place is saved"
+        else:
+            job.state = "failed"
+            job.message = _MPV_EXIT.get(code, f"mpv exited with code {code}")
+        log.info("job %s: %s (exit %s)", job.id, job.state, code)

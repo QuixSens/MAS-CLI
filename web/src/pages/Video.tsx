@@ -5,7 +5,7 @@ import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Notice, PlayFailure, Progress } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { clock, duration, relative, titleHref } from "../format";
-import { go, useApi, usePlay, useToasts } from "../hooks";
+import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
 import { isTv, useFeature } from "../tv/tv";
 
 const PROVIDER: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u",
@@ -223,6 +223,30 @@ export function VideoDiscoverPage({ query: params }: { query: URLSearchParams })
 
 // ------------------------------------------------------------------ Title page
 
+type Known = VideoRelease & { source: string; copy: string; stable: string };
+/** One source's release listing: asking, asking again (after a partial or failed answer), or settled. */
+type ListState = "loading" | "retrying" | "partial" | "failed" | "done";
+// A source whose list came back partial (a page it could not read, its catalog being refreshed) or that failed
+// for a reason that may pass is asked again: three times, waiting longer each time, then the page says so.
+const REASK_MS = [2000, 5000, 12000];
+
+function useReask(r: Loaded<VideoReleases>, path: string | null): ListState {
+  const [tries, setTries] = useState(0);
+  useEffect(() => setTries(0), [path]);
+  const transient = !!r.error && (!(r.error instanceof ApiError) || r.error.status >= 500 || r.error.status === 0);
+  const again = !r.loading && (!!r.data?.incomplete || transient);
+  const reload = r.reload;
+  useEffect(() => {
+    if (!again || tries >= REASK_MS.length) return;
+    const timer = window.setTimeout(() => { setTries((n) => n + 1); reload(); }, REASK_MS[tries]);
+    return () => window.clearTimeout(timer);
+  }, [again, tries, reload, r.data, r.error]);
+  if (path === null || (r.loading && !r.data)) return "loading";
+  if (again) return tries < REASK_MS.length ? "retrying" : r.error ? "failed" : "partial";
+  if (r.error) return "failed";
+  return r.loading ? "retrying" : "done";
+}
+
 export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const provider = query.get("p") ?? "moviebox";
   const subject = query.get("s") ?? "";
@@ -256,7 +280,9 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     `title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subj)}${e ? `&e=${encodeURIComponent(e)}` : ""}`;
   const shownSeason = season ?? sel?.season ?? t?.seasons[0]?.number ?? 1;
 
-  const rel = useApi<VideoReleases>(t && sel ? `/video/releases?${base}&season=${sel.season}&episode=${sel.episode}` : null);
+  const relPath = t && sel ? `/video/releases?${base}&season=${sel.season}&episode=${sel.episode}` : null;
+  const rel = useApi<VideoReleases>(relPath, { exact: true });
+  const relState = useReask(rel, relPath);
   // The same title on the other providers: their releases are listed below this copy's.
   const copies = useApi<{ items: VideoCopy[]; pending?: string[] }>(t ? `/video/copies?${base}` : null);
   const others = (copies.data?.items ?? []).filter((c) => !(c.provider === provider && c.subject === subject));
@@ -271,24 +297,38 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   // Release and subtitle picks stay state: their ids are scoped to this server session, meaningless after a restart.
   // Every source's releases for the episode; the pick is the viewer's, else the file played last time,
   // else the best graded one across all sources (it may change as slower sources answer).
+  // The viewer's pick is kept as copy|file|quality: a source listed again (it was partial, or a play failed)
+  // hands out new release ids for the same files, and the pick must survive that.
   const [picked, setPicked] = useState<string>("");
-  const [known, setKnown] = useState<Record<string, VideoRelease & { source: string; copy: string }>>({});
+  const [known, setKnown] = useState<Record<string, Known>>({});
   const remember = useCallback((items: VideoRelease[], source: string, copy: string) => {
     setKnown((k) => {
-      // A copy listed again (after a failed play) replaces its old entries.
+      // A copy listed again replaces its old entries (merged by file, never duplicated).
       const kept = Object.fromEntries(Object.entries(k).filter(([, r]) => r.copy !== copy));
-      return Object.assign(kept, ...items.map((r) => ({ [r.release_id]: { ...r, source, copy } })));
+      return Object.assign(kept, ...items.map((r) => ({ [r.release_id]: { ...r, source, copy, stable: `${copy}|${r.filename}|${r.quality ?? ""}` } })));
     });
   }, []);
+  // How far each other source's listing is (this copy's is relState): the page says when discovery is still going.
+  const [listing, setListing] = useState<Record<string, ListState>>({});
+  const report = useCallback((copy: string, s: ListState) => setListing((m) => (m[copy] === s ? m : { ...m, [copy]: s })), []);
   useEffect(() => { setPicked(""); setKnown({}); }, [sel?.season, sel?.episode]);
   useEffect(() => { if (rel.data) remember(rel.data.items, provider, `${provider}|${subject}`); }, [rel.data, provider, subject, remember]);
   const ranked = useMemo(() => Object.values(known).sort(better), [known]);
+  const byStable = useMemo(() => new Map(ranked.map((r) => [r.stable, r.release_id])), [ranked]);
   const best = ranked.find((r) => !r.down && !r.theatre && !r.other_title) ?? null;
   const lastPlayed = ranked.find((r) => r.last_played && !r.down) ?? null;
-  const release = (picked && known[picked] ? picked : "") || lastPlayed?.release_id || best?.release_id || ranked[0]?.release_id || "";
-  const setRelease = setPicked;
+  // Not offered any more, or another episode: the release most like the one the viewer plays (same resolution).
+  const alike = useMemo(() => ranked.filter((r) => (r.match ?? 0) > 0 && !r.down && !r.theatre && !r.other_title)
+    .sort((a, b) => (b.match ?? 0) - (a.match ?? 0))[0] ?? null, [ranked]);
+  const pickedId = (picked && byStable.get(picked)) || "";
+  const release = pickedId || lastPlayed?.release_id || alike?.release_id || best?.release_id || ranked[0]?.release_id || "";
+  const setRelease = (id: string) => setPicked(known[id]?.stable ?? "");
   const chosen = known[release] ?? null;
   const sourceCount = new Set(ranked.map((r) => r.copy)).size;
+  // Sources not finished yet (asking, or asking again after a partial / failed answer); copies still being found.
+  const stillAsking = [relState, ...others.map((c) => listing[`${c.provider}|${c.subject}`] ?? "loading")]
+    .filter((s) => s === "loading" || s === "retrying").length;
+  const discovering = stillAsking > 0 || copiesPending.length > 0 || (copies.loading && !copies.data);
   const caps = useApi<{ items: VideoCaption[] }>(chosen?.captions ? `/video/captions?release=${chosen.release_id}` : null);
   const [caption, setCaption] = useState<string>("");
   useEffect(() => setCaption(""), [release]);
@@ -396,8 +436,11 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
                 <div className="segmented" role="group">
                   {t.dubs.map((d) => (
                     // Replace, not push: switching audio refines this page, so Back should still leave it.
+                    // The episode on screen goes along (the dub's own "up next" would start at S1E1);
+                    // a dub without that episode falls back to its own.
                     <button key={d.subject} aria-pressed={d.current}
-                      onClick={() => !d.current && go(titlePath(d.subject, eParam), { replace: true })}>{d.label}</button>
+                      onClick={() => !d.current && go(titlePath(d.subject, t.series && sel ? epKey(sel.season, sel.episode) : eParam),
+                        { replace: true })}>{d.label}</button>
                   ))}
                 </div>
               </div>
@@ -405,7 +448,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             <div className="hero-actions">
               <button className="btn primary" disabled={!!busy || !release} onClick={() => play(target, label)}>
                 <Icon name="play" size={14} />
-                {!release ? (rel.loading ? "Finding releases…" : "No release") :
+                {!release ? (discovering ? "Finding releases…" : "No release") :
                   resumable ? `Resume${what ? ` ${what}` : ""} · ${clock(st!.resume_target)}` :
                   t.series ? `${anyHistory ? "Play" : "Start watching"} ${what}` : anyHistory && st?.watched ? "Watch again" : "Play"}
               </button>
@@ -490,18 +533,20 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
         <PlayFailure failure={failure} />
         {chosen && (
           <div className="release-pick" role="status">
-            <span className="faint">{release === picked ? "Your pick" : release === lastPlayed?.release_id ? "Played last time" : "Best available"}:</span>
+            <span className="faint">{pickedId && release === pickedId ? "Your pick" : release === lastPlayed?.release_id ? "Played last time" : release === alike?.release_id ? "Your usual quality" : "Best available"}:</span>
             <b>{PROVIDER[chosen.source] ?? chosen.source}</b>
             <span>{[chosen.quality, chosen.tier, size(chosen.size_bytes)].filter(Boolean).join(" · ")}</span>
             {ranked.length > 1 && <span className="faint">· {ranked.length} releases from {sourceCount} source{sourceCount === 1 ? "" : "s"}.
               If it will not open, the next best of the same quality plays instead.</span>}
+            {discovering && <span className="faint">· Still asking {stillAsking || copiesPending.length} source{(stillAsking || copiesPending.length) === 1 ? "" : "s"}; the list grows as they answer.</span>}
           </div>
         )}
         <SourceReleases name={PROVIDER[t.provider] ?? t.provider} here loading={rel.loading && !rel.data} error={rel.error}
-          retry={rel.reload} items={rel.data?.items} release={release} best={best?.release_id} onPick={setRelease} what={what} />
+          retry={rel.reload} items={rel.data?.items} state={relState} incomplete={rel.data?.incomplete}
+          release={release} best={best?.release_id} onPick={setRelease} what={what} />
         {sel && others.map((c) => (
           <CopyReleases key={`${c.provider}|${c.subject}`} copy={c} season={sel.season} episode={sel.episode}
-            release={release} best={best?.release_id} listed={listed} onPick={setRelease} onLoad={remember} what={what} />
+            release={release} best={best?.release_id} listed={listed} onPick={setRelease} onLoad={remember} onState={report} what={what} />
         ))}
         {copies.loading && !copies.data && <div className="faint">Looking for this title on the other sources…</div>}
         {copiesPending.length > 0 && (
@@ -624,21 +669,33 @@ function ReleaseRow({ r, release, best, onPick }: { r: VideoRelease; release: st
 }
 
 /** One source's releases for the selected film / episode. */
-function SourceReleases({ name, here, href, loading, error, retry, items, release, best, onPick, what }: {
+function SourceReleases({ name, here, href, loading, error, retry, items, state, incomplete, release, best, onPick, what }: {
   name: string; here?: boolean; href?: string; loading: boolean; error: Error | null; retry?: () => void;
-  items: VideoRelease[] | undefined; release: string; best?: string; onPick: (id: string) => void; what: string;
+  items: VideoRelease[] | undefined; state: ListState; incomplete?: string | null; release: string; best?: string;
+  onPick: (id: string) => void; what: string;
 }) {
   const head = (
     <div className="section-head" style={{ marginTop: 12 }}>
       <h3>{href ? <a href={href}>{name}</a> : name}{here ? " · this page" : ""}{items?.length ? ` · ${items.length}` : ""}</h3>
     </div>
   );
-  if (error) return <>{head}{retry ? <ErrorState error={error} retry={retry} /> : <div className="faint">{error.message}</div>}</>;
+  // A partial answer is said so, and asked again by itself (a few times); never shown as all there is.
+  const partial = incomplete && (
+    <div className="faint" role="status">
+      {state === "retrying" ? `${name} could not read everything (${incomplete}); asking again…`
+        : <>Some of {name}'s releases may be missing ({incomplete}). {retry && <button className="btn ghost" style={{ padding: "2px 8px", fontSize: 12 }} onClick={retry}>Ask again</button>}</>}
+    </div>
+  );
+  if (error && !items?.length) {
+    if (state === "retrying") return <>{head}<div className="faint" role="status">{name} did not answer ({error.message}); asking again…</div></>;
+    return <>{head}{retry ? <ErrorState error={error} retry={retry} /> : <div className="faint">{error.message}</div>}</>;
+  }
   if (loading) return <>{head}<div className="faint">Asking {name} for releases…</div></>;
-  if (!items?.length) return <>{head}<div className="faint">No releases on {name}{what ? ` for ${what}` : ""} right now.</div></>;
+  if (!items?.length) return <>{head}{partial || <div className="faint">No releases on {name}{what ? ` for ${what}` : ""} right now.</div>}</>;
   return (
     <>
       {head}
+      {partial}
       <div className="panel list" role="radiogroup" aria-label={`${name} releases`}>
         {[...items].sort(better).map((r) => <ReleaseRow key={r.release_id} r={r} release={release} best={best} onPick={onPick} />)}
       </div>
@@ -647,17 +704,22 @@ function SourceReleases({ name, here, href, loading, error, retry, items, releas
 }
 
 /** Another provider's copy of this title: its releases for the same film / episode. */
-function CopyReleases({ copy, season, episode, release, best, listed, onPick, onLoad, what }: {
+function CopyReleases({ copy, season, episode, release, best, listed, onPick, onLoad, onState, what }: {
   copy: VideoCopy; season: number; episode: number; release: string; best?: string; listed: number;
-  onPick: (id: string) => void; onLoad: (items: VideoRelease[], source: string, copy: string) => void; what: string;
+  onPick: (id: string) => void; onLoad: (items: VideoRelease[], source: string, copy: string) => void;
+  onState: (copy: string, state: ListState) => void; what: string;
 }) {
   const q = `provider=${encodeURIComponent(copy.provider)}&subject=${encodeURIComponent(copy.subject)}`;
-  const r = useApi<VideoReleases>(`/video/releases?${q}&season=${season}&episode=${episode}`);
+  const path = `/video/releases?${q}&season=${season}&episode=${episode}`;
+  const r = useApi<VideoReleases>(path, { exact: true });
+  const state = useReask(r, path);
+  const key = `${copy.provider}|${copy.subject}`;
   const reload = r.reload;
   useEffect(() => { if (listed) reload(); }, [listed, reload]);
-  useEffect(() => { if (r.data) onLoad(r.data.items, copy.provider, `${copy.provider}|${copy.subject}`); },
-    [r.data, copy.provider, copy.subject, onLoad]);
+  useEffect(() => { if (r.data) onLoad(r.data.items, copy.provider, key); }, [r.data, copy.provider, key, onLoad]);
+  useEffect(() => { onState(key, state); }, [key, state, onState]);
   const name = `${PROVIDER[copy.provider] ?? copy.provider}${copy.title ? ` — ${copy.title}${copy.year ? ` (${copy.year})` : ""}` : ""}`;
   return <SourceReleases name={name} href={titleHref(copy.provider, copy.subject)} loading={r.loading && !r.data}
-    error={r.error} items={r.data?.items} release={release} best={best} onPick={onPick} what={what} />;
+    error={r.error} retry={reload} items={r.data?.items} state={state} incomplete={r.data?.incomplete}
+    release={release} best={best} onPick={onPick} what={what} />;
 }

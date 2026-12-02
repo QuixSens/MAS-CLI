@@ -168,6 +168,69 @@ class TitlePageCopies(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(a["q"] == "The Night Manager" for op, a in v._bridge.calls if op == "search"))
 
 
+class DhindoraCopies(unittest.IsolatedAsyncioTestCase):
+    """Dhindora (2026-11-28): the title page's sources must not depend on which audio was opened first or
+    on a narrower search run since. Real listings: MovieBox has the original, its Hindi dub and an empty
+    placeholder; the hub sites spell it the same way MovieBox does."""
+
+    def setUp(self):
+        self._first = mb.SEARCH_FIRST_S
+        mb.SEARCH_FIRST_S = 0.05
+        self.addCleanup(setattr, mb, "SEARCH_FIRST_S", self._first)
+
+    def answers(self):
+        wide = {"moviebox": [show("moviebox", "8482", "Dhindora [Hindi] S1-S2", "2021"),
+                             show("moviebox", "5093", "Dhindora S1-S2", "2021"),
+                             show("moviebox", "6315", "Dhindora", "2021")],
+                "hdhub4u": [show("hdhub4u", "/series/dhindora/", "Dhindora", "2021")],
+                "moviesdrive": [show("moviesdrive", "/series/dhindora/", "Dhindora", "2021")]}
+        narrow = {"moviebox": [show("moviebox", "5093", "Dhindora S1-S2", "2021"),
+                               show("moviebox", "8482", "Dhindora [Hindi] S1-S2", "2021")]}
+        return {p: (lambda a, p=p: (narrow if "season" in a["q"].lower() else wide).get(p, [])) for p in mb.PROVIDERS}
+
+    async def test_every_audio_sees_the_same_sources(self):
+        v = service(self.answers())
+        await v.search_all("Dhindhora")
+        want = {("moviebox", "5093"), ("moviebox", "8482"), ("moviebox", "6315"), ("hdhub4u", "/series/dhindora/"),
+                ("moviesdrive", "/series/dhindora/")}
+        for subject in ("5093", "8482", "5093"):
+            r = await v.copies("moviebox", subject)
+            self.assertEqual({(c["provider"], c["subject"]) for c in r["items"]}, want, subject)
+
+    async def test_a_narrower_search_does_not_shrink_a_known_group(self):
+        v = service(self.answers())
+        await v.search_all("Dhindhora")
+        await v.search_all("Dhindhora Season 2")           # finds MovieBox's two listings only
+        r = await v.copies("moviebox", "5093")
+        self.assertIn(("moviesdrive", "/series/dhindora/"), {(c["provider"], c["subject"]) for c in r["items"]})
+        self.assertEqual(len(v._groups[("moviebox", "5093")]), 5)     # the playback fallback walks all of them
+
+
+class ReleaseCompleteness(unittest.IsolatedAsyncioTestCase):
+    """A source that could not read everything says so (`incomplete`), so the page asks again."""
+
+    async def test_the_bridge_reason_reaches_the_page_and_an_old_bare_list_still_works(self):
+        rel = {"release_id": "r1", "filename": "Dhindora S02E01 – 2160p [3.09 GB]", "quality": "2160p", "resolution": 2160}
+        v = service({"releases": {"items": [rel], "incomplete": "the catalog index is being refreshed"}})
+        v._last_filename = lambda *_: None
+        r = await v.releases("moviesdrive", "/series/dhindora/", 2, 1)
+        self.assertEqual(r["incomplete"], "the catalog index is being refreshed")
+        self.assertEqual([x["quality"] for x in r["items"]], ["2160p"])
+        v._bridge.answers["releases"] = [rel]                 # an Android .so built before this change
+        r = await v.releases("moviesdrive", "/series/dhindora/", 2, 1)
+        self.assertIsNone(r["incomplete"])
+        self.assertEqual(len(r["items"]), 1)
+
+    async def test_every_listing_is_logged_with_its_outcome(self):
+        v = service({"releases": {"items": [], "incomplete": "2 page(s) could not be read"}})
+        v._last_filename = lambda *_: None
+        with self.assertLogs("watchweb.moviebox", "INFO") as logs:
+            await v.releases("movies4u", "/series/x/", 1, 3)
+        line = next(m for m in logs.output if "op=releases" in m)
+        self.assertIn("result=partial s1e3 n=0", line)
+        self.assertIn("could not be read", line)
+
+
 class HubDomains(unittest.TestCase):
     """The hub sites' current domains reach the bridge (2026-11-06: every built-in one was dead)."""
 

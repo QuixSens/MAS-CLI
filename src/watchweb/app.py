@@ -29,13 +29,14 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from watchtracker import actions, daemon
+from watchtracker import actions, choices, daemon, player_ctl
 from watchtracker import identity as ident_mod
 from watchtracker import library as lib
 from watchtracker import works as works_mod
 from watchtracker.db import connect, schema_version, transaction
 from watchtracker.identity import display_label, durations_compatible
 from watchtracker.model import resume_target
+from watchtracker.winproc import mpv_instance_alive
 from watchtracker.works import Title, Works, provider_of as key_provider, same_work
 
 from . import __version__, views
@@ -122,6 +123,8 @@ def _q_int(request: Request, name: str, default: int, lo: int, hi: int) -> int:
     return max(lo, min(hi, v))
 
 
+# Players the website starts carry this in their environment (and so in the tracker's records).
+OWNER = "web"
 AUDIO_LANG = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?")
 
 
@@ -155,7 +158,9 @@ class WebApp:
         self._art_inflight: dict[str, asyncio.Task] = {}
         self.should_exit = None            # set by the server: callable that stops it
         self.jobs = Jobs(paths, find_session=self._find_session, ensure_daemon=self._ensure_daemon,
-                         mpv_env=mpv_env, mpv_extra_args=mpv_extra_args)
+                         mpv_env=mpv_env, mpv_extra_args=mpv_extra_args, find_failed=self._find_failed,
+                         stop_others=None if on_tv else self._stop_others)
+        self.single_player = True          # a new film ends the one the website started before (tests may turn it off)
         web_cache = web_cache or paths.cache / "web"        # artwork files + index (tests: a scratch folder)
         self.images = Images(web_cache / "img")
         self.anilist = AniList(anilist_transport)
@@ -174,6 +179,7 @@ class WebApp:
         self.video = VideoService(paths, cfg, self.jobs, self.images, tracker_states=self._video_states,
                                   resume_for=self._video_resume, bridge_env=video_bridge_env, exe=video_exe,
                                   artwork=self.artwork, player_host=player_host)
+        self.video.choices_for, self.video.record_choice = self._choices_for, self._record_choice
         routes = [
             Route("/launch", self.launch),
             Route("/_launcher/token", self.launcher_token, methods=["POST"]),
@@ -234,6 +240,7 @@ class WebApp:
             Route("/api/v1/img/{token}", self.api(self.image)),
             Route("/api/v1/art/{media_id:int}", self.api(self.art)),
             Route("/api/v1/now-playing", self.api(self.now_playing)),
+            Route("/api/v1/players/{session_id}/stop", self.api(self.player_stop, body=True), methods=["POST"]),
             Route("/api/v1/diagnostics", self.api(self.diagnostics)),
         ]
         if frontend_dir and (frontend_dir / "index.html").exists():
@@ -289,6 +296,68 @@ class WebApp:
                           " ORDER BY s.started_at DESC LIMIT 1",
                           (pid, since_ms)).fetchone()
         return r[0] if r else None
+
+    def _find_failed(self, pid, since_ms) -> bool:
+        """Whether the tracker saw this player fail to open what it was given."""
+        with self.ro() as c:
+            return c.execute("SELECT 1 FROM playback_session s JOIN player_instance i ON i.id = s.instance_id"
+                             " WHERE i.pid = ? AND s.started_at >= ? AND s.state = 'failed' LIMIT 1",
+                             (pid, since_ms)).fetchone() is not None
+
+    def _stop_others(self, job) -> None:
+        """End every player the website started before `job`'s (blocking): the ones it has jobs for, and the ones
+        an earlier run of the website left playing (owner 'web' in the tracker's records)."""
+        if not self.single_player:
+            return
+        mine, done = {job.pid}, set()
+        for other in self.jobs.active():
+            if other is job or other.pid is None:
+                continue
+            if other.created_at > job.created_at:         # a newer request: its player stays
+                mine.add(other.pid)
+                continue
+            other._stopping = True
+            done.add(other.pid)
+            r = self._end_player(other)
+            log.info("job %s replaces job %s: player %s %s in %d ms", job.id, other.id, r.pid, r.how, r.ms)
+        with self.ro() as c:
+            rows = c.execute("SELECT id, pid, started_at, ipc_path FROM player_instance WHERE status = 'active'"
+                             " AND owner = ? AND pid IS NOT NULL AND started_at < ?",
+                             (OWNER, int(job.created_at * 1000))).fetchall()
+        for row in rows:
+            if row["pid"] in done or row["pid"] in mine or not mpv_instance_alive(row["pid"], row["started_at"]):
+                continue
+            r = player_ctl.stop_instance(row)
+            log.info("job %s replaces an earlier player: %s %s in %d ms", job.id, row["pid"], r.how, r.ms)
+
+    def _end_player(self, job):
+        """Stop a job's player (blocking). anime-sh is told first, so that it does not roll on to the next episode."""
+        pid = job.pid
+        if job.kind == "anime" and job._handle is not None:
+            job._handle.quit()
+        with self.ro() as c:
+            row = c.execute("SELECT pid, started_at, ipc_path FROM player_instance WHERE pid=? AND status='active'"
+                            " ORDER BY started_at DESC LIMIT 1", (pid,)).fetchone()
+        return player_ctl.stop_instance(row) if row else player_ctl.stop(pid)
+
+    def _choice_keys(self, c, key: str, meta=None) -> list[str]:
+        """The identity keys of one film / episode on every source known to hold the same work, its own first."""
+        parts = parse_key(key)
+        if parts is None:
+            return [key]
+        provider, subject, season, episode = parts
+        tag = f":s{season}e{episode}" if season > 0 or episode > 0 else ""
+        others = self._sibling_titles(c, identity_key(provider, subject, 0, 0), meta)
+        return [key] + [other + tag for other, _ in others if parse_key(other)]
+
+    def _choices_for(self, key: str, meta=None) -> list[dict]:
+        with self.ro() as c:
+            return choices.lookup(c, self._choice_keys(c, key, meta))
+
+    def _record_choice(self, provider, subject, season, episode, release: dict, basis: str) -> bool:
+        with self.rw() as c:
+            return choices.record(c, identity_key=identity_key(provider, subject, season, episode), provider=provider,
+                                  subject=subject, season=season, episode=episode, release=release, basis=basis)
 
     def _need(self, feature: str, what: str) -> None:
         """Desktop-only features answer 409 not_on_tv on the TV app."""
@@ -1155,9 +1224,51 @@ class WebApp:
                     j._task.cancel()
                     return {"ok": True, "result": "cancelled before the player started"}
                 return {"ok": True, "result": "not running"}
-            # Known limit (Phase 3 report): local and MovieBox players are stopped by closing mpv.
-            raise BadRequest("close the mpv window to stop this one", 409, "not_stoppable")
+            return {"ok": True, "result": self._stop_job(j)}
+        if self.player_host is None and j.pid is not None and j.state in ("launching", "playing"):
+            j._stopping = True
+            self._end_player(j)                         # quit; and if it does not respond, the rest of the ladder
+            return {"ok": True, "result": "quit sent to mpv"}
         return {"ok": True, "result": self.anime.stop(j)}
+
+    def _stop_job(self, j) -> str:
+        """Stop a local / video job (runs off the event loop). Never leaves a player behind: one still being
+        started is ended as soon as its pid is known (VideoService._launch)."""
+        if j.state not in ("resolving", "launching", "playing"):
+            return "not running"
+        j._stopping = True
+        if j.pid is None:
+            if j._task is not None and not j._task.done():
+                if j._loop is not None:
+                    j._loop.call_soon_threadsafe(j._task.cancel)
+                else:
+                    j._task.cancel()
+            return "cancelled before the player started"
+        r = self._end_player(j)
+        log.info("job %s stopped: player %s %s in %d ms", j.id, r.pid, r.how, r.ms)
+        return f"player {r.how}"
+
+    def player_stop(self, request, body):
+        """Stop the player of an active session (Now playing), whoever started it - also one that hangs."""
+        _obj(body or {}, set())
+        if self.player_host is not None:
+            raise BadRequest("stop it from the player screen", 409, "not_on_desktop")
+        with self.ro() as c:
+            row = c.execute("SELECT i.pid, i.started_at, i.ipc_path FROM playback_session s JOIN player_instance i"
+                            " ON i.id = s.instance_id WHERE s.id = ? AND s.state = 'active'",
+                            (request.path_params["session_id"],)).fetchone()
+        if row is None:
+            raise BadRequest("that player is not running any more", 404, "not_found")
+        for j in self.jobs.active():
+            if j.pid == row["pid"]:
+                j._stopping = True
+                if j.kind == "anime" and j._handle is not None:
+                    j._handle.quit()
+        r = player_ctl.stop_instance(row)
+        log.info("player %s stopped from the page: %s in %d ms", r.pid, r.how, r.ms)
+        if not r.stopped:
+            raise BadRequest(f"the player could not be stopped ({r.detail})", 409, "not_stoppable")
+        return {"ok": True, **r.dto()}
 
     def job(self, request):
         j = self.jobs.get(request.path_params["job_id"])
@@ -1600,7 +1711,9 @@ class WebApp:
             " s.duration, s.active_seconds, s.paused, i.pid FROM playback_session s"
             " LEFT JOIN player_instance i ON i.id = s.instance_id WHERE s.state = 'active'"
             " ORDER BY s.started_at DESC").fetchall()
-        return [{**dict(r), "label": display_label(c, r["media_id"]) if r["media_id"] else None} for r in rows]
+        return [{**dict(r), "label": display_label(c, r["media_id"]) if r["media_id"] else None,
+                 "responding": not (r["pid"] and self.player_host is None and player_ctl.window_hung(r["pid"]))}
+                for r in rows]
 
     def now_playing(self, request):
         with self.ro() as c:

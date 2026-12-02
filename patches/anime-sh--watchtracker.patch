@@ -1399,7 +1399,7 @@ index 3305d38..b786b2f 100644
      async def add_history(
          self, anime_id: AnimeId, episode: float, *, provider: str | None,
 diff --git a/src/anime_sh/infra/players/mpv.py b/src/anime_sh/infra/players/mpv.py
-index bbec374..aa2344b 100644
+index bbec374..6a69e0c 100644
 --- a/src/anime_sh/infra/players/mpv.py
 +++ b/src/anime_sh/infra/players/mpv.py
 @@ -10,8 +10,10 @@ reader thread that feeds an asyncio queue.
@@ -1436,7 +1436,71 @@ index bbec374..aa2344b 100644
  
  
  def _ipc_path() -> str:
-@@ -156,27 +165,42 @@ class MpvPlaybackHandle:
+@@ -52,7 +61,8 @@ class _Transport:
+     def __init__(self, path: str) -> None:
+         self._path = path
+         self._win = sys.platform == "win32"
+-        self._fp = None  # file-like for Windows pipe
++        self._pipe = None  # WinPipe on Windows
++        self._rest = b""   # bytes read past the last complete line
+         self._sock: socket.socket | None = None
+ 
+     def connect(self, timeout: float = 10.0, proc=None) -> None:
+@@ -66,7 +76,9 @@ class _Transport:
+                 raise PlayerError(f"mpv exited (code {proc.returncode}) before IPC was ready")
+             try:
+                 if self._win:
+-                    self._fp = open(self._path, "r+b", buffering=0)
++                    from .winpipe import WinPipe
++
++                    self._pipe = WinPipe(self._path)
+                 else:
+                     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                     s.connect(self._path)
+@@ -80,8 +92,7 @@ class _Transport:
+     def send(self, obj: dict) -> None:
+         data = (json.dumps(obj) + "\n").encode()
+         if self._win:
+-            self._fp.write(data)
+-            self._fp.flush()
++            self._pipe.write(data)
+         else:
+             self._sock.sendall(data)
+ 
+@@ -90,13 +101,14 @@ class _Transport:
+         # under this blocking read; treat that as a clean EOF, not a crash.
+         try:
+             if self._win:
+-                buf = b""
+-                while not buf.endswith(b"\n"):
+-                    ch = self._fp.read(1)
+-                    if not ch:
+-                        return buf
+-                    buf += ch
+-                return buf
++                while b"\n" not in self._rest:
++                    chunk = self._pipe.read()
++                    if not chunk:
++                        line, self._rest = self._rest, b""
++                        return line
++                    self._rest += chunk
++                line, _, self._rest = self._rest.partition(b"\n")
++                return line + b"\n"
+             chunks = b""
+             while not chunks.endswith(b"\n"):
+                 ch = self._sock.recv(1)
+@@ -109,8 +121,8 @@ class _Transport:
+ 
+     def close(self) -> None:
+         try:
+-            if self._win and self._fp is not None:
+-                self._fp.close()
++            if self._win and self._pipe is not None:
++                self._pipe.close()
+             elif self._sock is not None:
+                 self._sock.close()
+         except OSError:
+@@ -156,39 +168,57 @@ class MpvPlaybackHandle:
          self._send("observe_property", 1, "time-pos")
          self._send("observe_property", 2, "duration")
          self._send("observe_property", 3, "pause")
@@ -1484,7 +1548,23 @@ index bbec374..aa2344b 100644
                  return
  
      async def seek(self, seconds: int) -> None:
-@@ -225,6 +249,34 @@ def resolve_binary(binary: str) -> str | None:
+         self._send("seek", seconds, "absolute")
+ 
+     async def stop(self) -> None:
+-        self._send("quit")
++        # Sending can take as long as its time limit when mpv does not respond: never on the event loop.
++        await asyncio.to_thread(self._send, "quit")
+         self._t.close()
+         try:
+             await asyncio.to_thread(self._proc.wait, 5)
+         except Exception:
+             self._proc.terminate()
++            with contextlib.suppress(Exception):
++                await asyncio.to_thread(self._proc.wait, 5)
+ 
+     async def wait(self) -> None:
+         """Block until playback finishes (EOF or the window is closed)."""
+@@ -225,6 +255,34 @@ def resolve_binary(binary: str) -> str | None:
      return found
  
  
@@ -1519,7 +1599,7 @@ index bbec374..aa2344b 100644
  # Buffering defaults for streamed HLS. mpv was given none of these, so it ran on
  # its default `--demuxer-readahead-secs=1` — one second of lookahead for a stream
  # that arrives in multi-second segments, each of which may pass through the local
-@@ -242,6 +294,24 @@ _BUFFER_ARGS = (
+@@ -242,6 +300,24 @@ _BUFFER_ARGS = (
  )
  
  
@@ -1544,7 +1624,7 @@ index bbec374..aa2344b 100644
  class MpvPlayer:
      name = "mpv"
  
-@@ -253,11 +323,14 @@ class MpvPlayer:
+@@ -253,11 +329,14 @@ class MpvPlayer:
          return resolve_binary(self._binary) is not None
  
      async def play(
@@ -1560,7 +1640,7 @@ index bbec374..aa2344b 100644
  
          path = _ipc_path()
          args = [
-@@ -265,9 +338,11 @@ class MpvPlayer:
+@@ -265,9 +344,11 @@ class MpvPlayer:
              f"--input-ipc-server={path}",
              f"--force-media-title={title}",
              "--no-terminal",
@@ -1575,7 +1655,7 @@ index bbec374..aa2344b 100644
              "--keep-open=no",
              "--idle=no",
              "--user-agent=" + (stream.headers.get("User-Agent") or _DEFAULT_UA),
-@@ -286,10 +361,16 @@ class MpvPlayer:
+@@ -286,10 +367,16 @@ class MpvPlayer:
          if extra_headers:
              fields = ",".join(f"{k}: {v}" for k, v in extra_headers.items())
              args.append(f"--http-header-fields={fields}")
@@ -1616,6 +1696,148 @@ index 6aba789..baa1ecb 100644
 +        context: PlaybackContext | None = None,
      ) -> NullPlaybackHandle:
          return NullPlaybackHandle(stream, title, start_s)
+diff --git a/src/anime_sh/infra/players/winpipe.py b/src/anime_sh/infra/players/winpipe.py
+new file mode 100644
+index 0000000..4670ce7
+--- /dev/null
++++ b/src/anime_sh/infra/players/winpipe.py
+@@ -0,0 +1,136 @@
++"""A Windows named pipe that can be read and written at the same time.
++
++A pipe opened with ``open(path, "r+b")`` is a *synchronous* handle: Windows runs
++its operations one after the other, so a write waits until a read in progress
++returns. The player's reader thread always has a read in progress, and mpv only
++answers it when it has something to say - not while it is paused, waiting for
++the network, or not responding. Every command then blocked its caller, which is
++the event loop: "stop" on a paused episode froze the application, and so did
++opening a stream that never produced a frame.
++
++Overlapped I/O has no such ordering, and a write can be given a time limit.
++"""
++
++from __future__ import annotations
++
++import ctypes
++import threading
++import time
++from ctypes import wintypes
++
++WRITE_TIMEOUT_S = 3.0
++
++_GENERIC_RW = 0xC0000000
++_OPEN_EXISTING = 3
++_FILE_FLAG_OVERLAPPED = 0x40000000
++_ERROR_IO_PENDING = 997
++_INFINITE = 0xFFFFFFFF
++
++
++class _OVERLAPPED(ctypes.Structure):
++    _fields_ = [
++        ("Internal", ctypes.c_void_p),
++        ("InternalHigh", ctypes.c_void_p),
++        ("Offset", wintypes.DWORD),
++        ("OffsetHigh", wintypes.DWORD),
++        ("hEvent", wintypes.HANDLE),
++    ]
++
++
++def _kernel32():
++    k = ctypes.WinDLL("kernel32", use_last_error=True)
++    pov = ctypes.POINTER(_OVERLAPPED)
++    k.CreateFileW.restype = wintypes.HANDLE
++    k.CreateFileW.argtypes = [
++        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
++        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
++    ]
++    k.CreateEventW.restype = wintypes.HANDLE
++    k.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
++    for fn in (k.ReadFile, k.WriteFile):
++        fn.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, pov]
++    k.GetOverlappedResult.argtypes = [wintypes.HANDLE, pov, ctypes.POINTER(wintypes.DWORD), wintypes.BOOL]
++    k.CancelIoEx.argtypes = [wintypes.HANDLE, pov]
++    k.CloseHandle.argtypes = [wintypes.HANDLE]
++    k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
++    return k
++
++
++class WinPipe:
++    """One client end of a named pipe. Raises OSError when it cannot be opened,
++    written to in time, or has been closed; a read returns b"" at the end."""
++
++    def __init__(self, path: str) -> None:
++        self._k = _kernel32()
++        h = self._k.CreateFileW(path, _GENERIC_RW, 0, None, _OPEN_EXISTING, _FILE_FLAG_OVERLAPPED, None)
++        if h is None or h == wintypes.HANDLE(-1).value:
++            raise OSError(ctypes.get_last_error(), f"cannot open pipe {path}")
++        self._h = h
++        self._state = threading.Condition()
++        self._busy = 0          # operations in progress: the handle is closed after the last one
++        self._closed = False
++        self._write_lock = threading.Lock()
++
++    def _begin(self) -> None:
++        with self._state:
++            if self._closed:
++                raise OSError("pipe is closed")
++            self._busy += 1
++
++    def _end(self) -> None:
++        with self._state:
++            self._busy -= 1
++            if self._closed and self._busy == 0:
++                self._k.CloseHandle(self._h)
++                self._h = None
++
++    def _io(self, fn, buf, size: int, timeout_ms: int) -> int:
++        k = self._k
++        self._begin()
++        event = k.CreateEventW(None, True, False, None)
++        try:
++            ov = _OVERLAPPED()
++            ov.hEvent = event
++            n = wintypes.DWORD()
++            if not fn(self._h, buf, size, None, ctypes.byref(ov)):
++                err = ctypes.get_last_error()
++                if err != _ERROR_IO_PENDING:
++                    raise OSError(err, "pipe broken")
++                if k.WaitForSingleObject(event, timeout_ms) != 0:
++                    k.CancelIoEx(self._h, ctypes.byref(ov))
++                    # Wait for the cancellation: the kernel writes into ov until then.
++                    k.GetOverlappedResult(self._h, ctypes.byref(ov), ctypes.byref(n), True)
++                    raise TimeoutError("the player did not take the command in time")
++            if not k.GetOverlappedResult(self._h, ctypes.byref(ov), ctypes.byref(n), True):
++                raise OSError(ctypes.get_last_error(), "pipe broken")
++            return n.value
++        finally:
++            k.CloseHandle(event)
++            self._end()
++
++    def write(self, data: bytes, timeout: float = WRITE_TIMEOUT_S) -> None:
++        with self._write_lock:
++            deadline = time.monotonic() + timeout
++            while data:
++                left = max(0, int((deadline - time.monotonic()) * 1000))
++                n = self._io(self._k.WriteFile, ctypes.create_string_buffer(data, len(data)), len(data), left)
++                data = data[n:]
++
++    def read(self, size: int = 65536) -> bytes:
++        buf = ctypes.create_string_buffer(size)
++        try:
++            got = self._io(self._k.ReadFile, buf, size, _INFINITE)  # first: buf is filled by the call
++            return buf.raw[:got]
++        except OSError:
++            return b""
++
++    def close(self) -> None:
++        with self._state:
++            if self._closed:
++                return
++            self._closed = True
++            if self._busy:
++                self._k.CancelIoEx(self._h, None)      # ends a read in progress; its thread closes the handle
++            else:
++                self._k.CloseHandle(self._h)
++                self._h = None
 diff --git a/src/anime_sh/providers/anizone/provider.py b/src/anime_sh/providers/anizone/provider.py
 index ded9678..8aec2c5 100644
 --- a/src/anime_sh/providers/anizone/provider.py

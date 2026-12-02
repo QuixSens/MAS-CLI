@@ -7,7 +7,7 @@
 //!     {"id": 7, "ok": true, "result": {...}}
 //!     {"id": 7, "ok": false, "error": {"kind": "timeout", "message": "..."}}
 //! Error kinds: bad_request, not_found, unavailable, timeout, provider, no_stream,
-//! unsupported, player, io.
+//! unsupported, player, io, not_seekable.
 //!
 //! Every provider, resolver and player call is MovieBox-TUI's own code. What is
 //! re-implemented here is only the glue that lives in its TUI (`impl App`):
@@ -132,6 +132,19 @@ fn cat_key(provider: ProviderKind, id: &str, season: usize, episode: usize) -> S
     format!("{}|{id}|{season}|{episode}", provider.cache_key())
 }
 
+/// Whether a file can be read from the middle (byte ranges). Unknown counts as yes: the player finds out.
+async fn can_seek(url: &str, headers: &[(String, String)]) -> bool {
+    let Ok(client) = moviebox_tui::net::http_client_builder().build() else { return true };
+    let mut req = client.get(url).header("Range", "bytes=4096-4099");
+    for (name, value) in headers {
+        req = req.header(name.as_str(), value.as_str());
+    }
+    match tokio::time::timeout(Duration::from_secs(8), req.send()).await {
+        Ok(Ok(res)) => !res.status().is_success() || res.status().as_u16() == 206,
+        _ => true,
+    }
+}
+
 fn host_of(url: &str) -> String {
     url.split('/').take(3).collect::<Vec<_>>().join("/")
 }
@@ -245,6 +258,9 @@ impl Bridge {
         let id = arg_str(req, "subject")?.to_string();
         let season = arg_usize(req, "season", 0);
         let episode = arg_usize(req, "episode", 0);
+        // Why the list may be incomplete (a hub site skipped a page or answered from an old index):
+        // the website asks again rather than taking it as all there is.
+        let mut incomplete: Option<String> = None;
         let list: Vec<Release> = if let Some(cat) = &self.catalog {
             let v = cat["releases"].get(cat_key(provider, &id, season, episode)).cloned().unwrap_or(json!([]));
             serde_json::from_value(v).map_err(|e| err("provider", format!("test catalog: {e}")))?
@@ -254,8 +270,10 @@ impl Bridge {
         } else if provider.is_hub_site() {
             let client = self.svc.hub(provider)
                 .ok_or_else(|| err("unavailable", format!("{} client could not be created", provider.label())))?;
-            within(35, ReleaseProvider::episode_streams(client, &id, season, episode)).await?
-                .map_err(provider_err)?
+            let (list, why) = within(35, client.releases_checked(&id, season, episode)).await?
+                .map_err(provider_err)?;
+            incomplete = why;
+            list
         } else {
             let client = self.svc.fourk_client.as_ref()
                 .ok_or_else(|| err("unavailable", "4KHDHub client could not be created"))?;
@@ -281,7 +299,13 @@ impl Bridge {
             }));
             store.insert(rid, StoredRelease { provider, subject_id: id.clone(), season, episode, release });
         }
-        Ok(Value::Array(out))
+        if let Some(cat) = &self.catalog {
+            // Tests: catalog["incomplete"][key] makes that listing say it is partial.
+            if let Some(why) = cat["incomplete"].get(cat_key(provider, &id, season, episode)).and_then(Value::as_str) {
+                incomplete = Some(why.to_string());
+            }
+        }
+        Ok(json!({"items": out, "incomplete": incomplete}))
     }
 
     fn stored(&self, rid: &str) -> Result<StoredRelease, OpError> {
@@ -402,6 +426,14 @@ impl Bridge {
         };
         let details = self.details_cached(s.provider, &s.subject_id).await?;
         let source = self.playback_source(&s).await?;
+        // Resuming needs a seekable file: from one that is not, the player would silently start at the beginning.
+        if resume.is_some()
+            && req.get("need_seek").and_then(Value::as_bool).unwrap_or(false)
+            && !player::is_dash_url(&source.url)
+            && !can_seek(&source.url, &source.headers).await
+        {
+            return Err(err("not_seekable", format!("{} cannot be resumed (its server does not support seeking)", source.source_label)));
+        }
         let provider_key = s.provider.cache_key();
         let mut item = WatchHistoryItem::from_details(provider_key, &details, s.season, s.episode);
         item.stream_filename = Some(s.release.filename.clone());

@@ -1,0 +1,46 @@
+# PROJECT_CONTEXT — read this first
+
+Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-02.
+Directory map: [PROJECT-MAP.md](../PROJECT-MAP.md) · Diagrams: [ARCHITECTURE.md](ARCHITECTURE.md#diagrams) · Details: the linked doc per topic.
+This is an index, not a substitute for reading the code you change. Update it when an entry point, a table or a flow below changes.
+
+## What it is
+A local watch tracker + website (Windows desktop; the same backend and UI also run inside an Android TV app). Python 3.13 (Starlette/uvicorn, SQLite), React + TypeScript (Vite), bundled mpv with Lua scripts, a Rust bridge to MovieBox-TUI's engine, and anime-sh as a library. Everything lives in this folder; user data only in `data\`.
+
+## Where to look first
+
+| Task | Look at |
+|---|---|
+| Player UI, keys, menus, volume | `src/mpv/portable_config/scripts/wt-player/main.lua` ([PLAYER.md](PLAYER.md)); closing keys: `src/mpv/portable_config/input.conf` |
+| Stalled streams / slow opens in the player | `wt-player/recover.lua`; open window + limit: `main.lua` ("start-file"); DASH proxy: `apps/MovieBox-Tui/src/proxy.rs` |
+| Stopping / focusing / hung mpv | `src/watchtracker/player_ctl.py` (the only place that ends a player; `PlayerWatch` runs in `daemon.py`) |
+| Play request → mpv | `src/watchweb/app.py` `play` → `moviebox.py` (`_run`, `_next_release`) / `anime.py` / `jobs.py` (`start_local`, `_watch`) |
+| Continue Watching / resume | which title: `app.py` `_resumable`, `watchtracker/library.py`; position: `_video_resume`, `_anime_resume`, `watchtracker/model.py`; route: `watchtracker/actions.py` |
+| Remembered quality / source | `src/watchtracker/choices.py` (table `release_choice`), `moviebox.py` (`_wanted`, `similarity`, `_pick_for`), page: `web/src/pages/Video.tsx` |
+| What a title is, copies on several sources | `src/watchtracker/identity.py`, `works.py` ([TRACKING-MODEL.md](TRACKING-MODEL.md), [FILMS.md](FILMS.md)) |
+| Recording playback | `watchtracker.lua` → `data\spool\*.jsonl` → `watchtracker/ingest.py` → `progress.py` |
+| Sources, search, releases | `src/moviebox-bridge/src/main.rs`, `apps/MovieBox-Tui/src/providers/`, `moviebox.py` ([WEB.md](WEB.md)) |
+| Anime | `src/watchweb/anime.py`, `apps/anime-sh/src/anime_sh/` ([ANIME.md](ANIME.md)) |
+| Schema | `src/watchtracker/migrations/` (v5; a copy is made to `data\backups\pre-migration-*` before any change) |
+| TV app | `android/`, `src/watchweb/tvplayer.py`, `android_host.py` ([TV.md](TV.md)) |
+
+## Entry points and commands
+* Site `Start-Web.ps1` / `Stop-Web.ps1` (port 47615), tracker `Start-/Stop-WatchTracker.ps1`, CLI `watch.ps1` ([CLI.md](CLI.md)).
+* Build: `cd web; npm run build` · `scripts\Build-MovieBoxBridge.ps1` (stop the site first) · Android `scripts\Build-AndroidTV.ps1`.
+* Tests: `Test-WatchTracker.ps1 [-Only unit|integration|web]`; player UI (opens windows): `python -m unittest tests.mpvui.test_player_robust` (also `test_player_ui`, `test_player_nav`; `WT_TEST_MPV_DIR` = a separate mpv folder, so the real player is untouched).
+* **Edit → live copy:** `src\mpv\portable_config` → `vendor\mpv\portable_config` (Setup, or `tests.mpvui.driver.sync_config()`); `apps\anime-sh\src\anime_sh` → `envs\anime-sh\anime_sh`; after changing `apps\`, regenerate `patches\` ([MODIFICATIONS.md](MODIFICATIONS.md)). Python changes need a site / tracker restart.
+* Config: `config\watchtracker.toml`, `config\metadata.toml`; player state `data\mpv\wt-player.json`. Logs: `logs\web.log`, `daemon.log`, `mpv\wt-player.log`, `moviebox\`.
+
+## Data in one paragraph
+`media` (film / series / episode, unique `identity_key`) ← `work` (the same film / show across sources) · `player_instance` (one mpv: pid, owner, ipc_path) → `playback_session` → `session_segment` / `session_event` / `completion` · `media_progress` (derived, rebuilt by `progress.recompute`) · `release_choice` (what release is played, by identity key; a viewer's pick is replaced only by another pick) · `watchlist`, `kv`. Only the ingester writes history; spool lines are idempotent by (instance, seq).
+
+## Decisions that are easy to break
+* One film at a time from the website: a new player ends the earlier ones **after** it has started. Closing the website does not stop a film; a player that hangs (window and core dead for 30 s) is ended by the tracker.
+* Never open an mpv pipe with a plain `open()` while another thread reads it: writes then block (the 2026-12 anime freeze). Use `player_ctl.request` / `winpipe.WinPipe`.
+* The interface draws only what changes, and its full-width shading lives in `osd-msg1`: in the overlay it was re-uploaded every frame (3–5 GB at 3200×2000).
+* Resuming refuses a source that cannot seek (`need_seek` → `not_seekable`), otherwise the film starts at 0 and overwrites the place.
+* An mpv that exits before its pid is known has `UNKNOWN_EXIT`, never 0: the tracker's session decides whether it failed.
+* No title-specific logic; identity is never a display name or a URL.
+
+## Known limits
+Hub-site mirrors die often: Continue walks on (same quality → other sources → lower) and can take up to a minute. Seek-bar previews only for local files. Release preferences cover MovieBox / hub titles; anime keeps its own provider and audio memory. The TV app needs its own rebuild to get shared changes.

@@ -234,6 +234,15 @@ export function NowPlayingBar() {
   const stop = async (j: Job) => {
     try { await post(`/jobs/${j.id}/stop`, {}); } catch (e) { push({ kind: "error", title: "Could not stop", body: (e as Error).message }); }
   };
+  const [stopping, setStopping] = useState<string | null>(null);
+  // Any player, whoever started it - also one that has stopped responding.
+  const stopPlayer = async (n: NowPlaying) => {
+    setStopping(n.id);
+    try { await post(`/players/${encodeURIComponent(n.id)}/stop`, {}); }
+    catch (e) { push({ kind: "error", title: "Could not stop", body: (e as Error).message }); }
+    finally { setStopping(null); }
+  };
+  const desktop = useFeature("local");
   if (!items.length && !opening.length) return null;
   return (
     <div className="now-playing" aria-live="polite">
@@ -245,7 +254,7 @@ export function NowPlayingBar() {
             <b className="ellipsis">{j.label}</b>
           </div>
           <span className="np-status ellipsis">{jobStatus(j) ?? ""}</span>
-          {j.kind === "anime" ? <button className="btn small" onClick={() => stop(j)}>Cancel</button> : <span />}
+          {j.kind === "anime" || desktop ? <button className="btn small" onClick={() => stop(j)}>Cancel</button> : <span />}
         </div>
       ))}
       {items.slice(0, 2).map((n) => {
@@ -255,7 +264,7 @@ export function NowPlayingBar() {
           <div key={n.id} className="np-item">
             <div className={`np-eq ${n.paused ? "paused" : ""}`} aria-hidden="true"><i /><i /><i /></div>
             <div className="ellipsis">
-              <div className="faint">{n.paused ? "Paused" : "Now playing"} · {launcherLabel(n.source_app, n.launcher)}</div>
+              <div className="faint">{n.responding === false ? "Not responding" : n.paused ? "Paused" : "Now playing"} · {launcherLabel(n.source_app, n.launcher)}</div>
               {n.media_id ? <a href={`#/media/${n.media_id}`} className="ellipsis"><b>{n.label}</b></a>
                 : <b>Identifying…</b>}
             </div>
@@ -263,7 +272,9 @@ export function NowPlayingBar() {
               <span>{clock(n.last_position)} / {clock(n.duration)}</span>
               <Progress value={ratio} />
             </div>
-            {job ? <button className="btn small" onClick={() => stop(job)}><Icon name="x" size={13} />Stop</button>
+            {desktop ? <button className="btn small" disabled={stopping === n.id} onClick={() => stopPlayer(n)}>
+                <Icon name="x" size={13} />{stopping === n.id ? "Stopping…" : "Stop"}</button>
+              : job ? <button className="btn small" onClick={() => stop(job)}><Icon name="x" size={13} />Stop</button>
               : <span className="faint nowrap">in the mpv window</span>}
           </div>
         );

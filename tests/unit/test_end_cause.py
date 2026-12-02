@@ -31,7 +31,7 @@ class EndCauseTest(unittest.TestCase):
                             " WHERE m.identity_key=?", (f"anilist:777:e{episode}",))
 
     def test_schema_is_v4_with_a_nullable_cause(self):
-        self.assertEqual(dbmod.schema_version(self.env.conn), 4)
+        self.assertEqual(dbmod.schema_version(self.env.conn), 5)
         cols = {r[1]: r for r in self.env.conn.execute("PRAGMA table_info(playback_session)")}
         self.assertIn("end_cause", cols)
         self.assertEqual(cols["end_cause"][3], 0)           # nullable: old rows stay as they are
@@ -76,7 +76,7 @@ class EndCauseTest(unittest.TestCase):
         c.commit()
         self.assertEqual(dbmod.schema_version(c), 3)
         dbmod.migrate(c)
-        self.assertEqual(dbmod.schema_version(c), 4)
+        self.assertEqual(dbmod.schema_version(c), 5)
         after = [tuple(r) for r in c.execute(f"SELECT {cols} FROM playback_session ORDER BY id")]
         self.assertEqual(before, after)
         self.assertEqual([r[0] for r in c.execute("SELECT end_cause FROM playback_session")], [None, None])

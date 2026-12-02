@@ -122,3 +122,59 @@ Phase 0 spikes and their evidence: [phase0/PHASE0-REPORT.md](phase0/PHASE0-REPOR
 Schema v3 (2026-10-25) adds canonical works: one `work` per film / show that every source's
 record links to, a manual-completion-aware status, and film pages with metadata and ratings.
 Details, rules and limits: [FILMS.md](FILMS.md).
+
+## Diagrams
+
+Checked against the code 2026-12-02. Components and their files: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
+```mermaid
+flowchart LR
+  subgraph UI
+    web["web/src (React)"]
+  end
+  subgraph site["website process (watchweb)"]
+    app["app.py routes"] --> jobs["jobs.py"]
+    app --> vid["moviebox.py"] & ani["anime.py"]
+  end
+  web <-->|"/api/v1 on 127.0.0.1"| app
+  vid <-->|JSON lines| br["moviebox-bridge (Rust)"]
+  ani --> sh["anime-sh (library)"]
+  br -->|starts| mpv
+  br -->|DASH| side["sidecar proxy"] --> mpv
+  sh -->|"starts + IPC"| mpv
+  jobs -->|local files| mpv["mpv + wt-player + watchtracker.lua"]
+  mpv -->|events| spool["data/spool/*.jsonl"] --> dmn["tracker daemon (ingest, PlayerWatch)"]
+  dmn --> db[("watch.db")]
+  app --> db
+  app -->|"player_ctl: quit, close, terminate"| mpv
+  dmn -->|"PlayerWatch: hung players"| mpv
+```
+
+Playback lifecycle:
+
+```mermaid
+stateDiagram-v2
+  [*] --> resolving: play request (a newer one cancels it)
+  resolving --> launching: mpv started, pid known, earlier players ended
+  resolving --> resolving: no stream / cannot seek - next release
+  launching --> playing: tracker saw the first frame (release_choice recorded)
+  launching --> resolving: could not open (exit 2, or the session failed)
+  playing --> ended: closed, finished, Stop, or replaced
+  playing --> playing: stalled 25 s - source reopened in place (recover.lua)
+  playing --> ended: frozen - Stop ladder or PlayerWatch, session kept to its last checkpoint
+  resolving --> failed: nothing left to try
+```
+
+Continue Watching and quality:
+
+```mermaid
+flowchart TD
+  C["Continue / History: media id"] --> K["identity_key + keys of the same work on other sources"]
+  K --> W{"release_choice? (picked before automatic, newest first)"}
+  W -->|"this film / episode"| E["that file"]
+  W -->|"another episode of the show"| S["the most similar release of that resolution"]
+  W -->|none| L["MovieBox history file, else best graded"]
+  E -->|not offered or will not open| S
+  S -->|none here| O["same resolution on other sources"] -->|none| N["nearest lower quality"]
+  E & S & L & O & N --> P["start at the newest position of any copy; the source must be seekable"]
+```

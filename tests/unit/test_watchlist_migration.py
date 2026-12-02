@@ -74,8 +74,8 @@ class Migration0002(unittest.TestCase):
 
     def test_backup_then_migrate_preserving_rows(self):
         self.assertEqual(schema_version(self.conn), 1)
-        self.assertEqual(migrate(self.conn), [2, 3, 4])       # v3 (works) and v4 (end_cause) follow in the same run
-        self.assertEqual(schema_version(self.conn), 4)
+        self.assertEqual(migrate(self.conn), [2, 3, 4, 5])       # v3 (works) and v4 (end_cause) follow in the same run
+        self.assertEqual(schema_version(self.conn), 5)
         # Backup: one file, v1, integrity ok, identical rows.
         b = self.backups()
         self.assertEqual(len(b), 1)

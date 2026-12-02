@@ -17,9 +17,11 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MPV = ROOT / "vendor" / "mpv" / "mpv.exe"
+# WT_TEST_MPV_DIR: a folder with its own mpv.exe, so the interface can be developed while the real player is in use
+MPV_DIR = Path(os.environ.get("WT_TEST_MPV_DIR") or ROOT / "vendor" / "mpv")
+MPV = MPV_DIR / "mpv.exe"
 SRC_CFG = ROOT / "src" / "mpv" / "portable_config"
-DST_CFG = ROOT / "vendor" / "mpv" / "portable_config"
+DST_CFG = MPV_DIR / "portable_config"
 
 
 def sync_config():
@@ -40,7 +42,8 @@ class Player:
         self.data = data_dir or (ROOT / "tmp" / "ux" / "data")
         self.data.mkdir(parents=True, exist_ok=True)
         env = {**os.environ, "WATCHTRACKER_DATA_DIR": str(self.data), "WATCHTRACKER_AUTOSTART": "0",
-               "WATCHTRACKER_SPOOL_DIR": str(self.data / "spool")}
+               "WATCHTRACKER_SPOOL_DIR": str(self.data / "spool"), "WATCHTRACKER_LOG_DIR": str(self.data / "logs")}
+        (self.data / "logs").mkdir(exist_ok=True)
         args = [str(MPV), "--idle=no", f"--input-ipc-server={self.pipe}", f"--geometry={geometry}", f"--autofit={size[0]}x{size[1]}",
                 "--keep-open=no", "--no-terminal"]
         for k, v in (opts or {}).items():
@@ -80,7 +83,7 @@ class Player:
             if "STATE " in line:
                 out.update({k: v for k, v in re.findall(r"(\w+)=(\S+)", line.split("STATE ", 1)[1]) if k not in out})
                 seen += 1
-                if seen == 2:
+                if seen == 3:
                     break
         return out
 

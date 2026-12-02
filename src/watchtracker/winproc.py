@@ -203,6 +203,9 @@ class FileLock:
         return True
 
 
+UNKNOWN_EXIT = -1
+
+
 class ProcessWatch:
     """A process started by someone else (e.g. mpv started by the MovieBox
     bridge), watched like a Popen: poll() is None while it runs, then its exit
@@ -221,7 +224,9 @@ class ProcessWatch:
         if not IS_WINDOWS and pid:
             self._start_ms = process_info(pid).create_ms     # pid-reuse guard: there is no handle to keep
         if self._h is None and not pid_alive(pid):
-            self._code = 0              # already gone: its exit code is unknown
+            # Already gone before it could be watched. Its exit code is lost - and 0 ("closed by the viewer") would be a
+            # guess: a stream that fails at once ends mpv before its pid gets here.
+            self._code = UNKNOWN_EXIT if IS_WINDOWS else 0
 
     def _poll_posix(self) -> int | None:
         try:                            # our own child: reap it for the real exit code
@@ -247,7 +252,7 @@ class ProcessWatch:
         if self._h is None:             # no access: liveness only
             if pid_alive(self.pid):
                 return None
-            self._code = 0
+            self._code = UNKNOWN_EXIT
             return self._code
         code = wintypes.DWORD()
         if _k32.GetExitCodeProcess(self._h, ctypes.byref(code)) and code.value == STILL_ACTIVE:
