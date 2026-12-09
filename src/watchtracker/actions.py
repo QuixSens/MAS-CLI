@@ -23,6 +23,7 @@ class ResumePlan:
     # mpv        play `target` in the bundled mpv
     # anime-sh   open the show in anime-sh (`app_args`)
     # moviebox   resume from MovieBox-TUI's Continue Watching (short-lived stream links)
+    # drive      a Google Drive file: the website plays it through its local server (`target` = file id)
     # unavailable  no playable source is known
     route: str
     target: str | None = None
@@ -46,6 +47,12 @@ def resume_plan(conn, cfg: Config, media_id: int, *, from_start: bool = False) -
         return ResumePlan(m["id"], label, pos, "anime-sh", app_args=("play", f"anilist:{aid}", "-e", f"{ep:g}"))
     if key.startswith("moviebox:"):
         return ResumePlan(m["id"], label, pos, "moviebox")
+    if key.startswith("drive:"):
+        # A file in the user's Google Drive: the website plays it again through its local server.
+        s = conn.execute("SELECT locator FROM media_source WHERE media_id=? AND kind='other' AND locator LIKE 'drive:%'"
+                         " ORDER BY last_seen DESC LIMIT 1", (m["id"],)).fetchone()
+        if s is not None:
+            return ResumePlan(m["id"], label, pos, "drive", target=s["locator"].split(":", 1)[1], target_kind="other")
     for s in conn.execute(
             "SELECT * FROM media_source WHERE media_id=? AND replayable=1 ORDER BY last_seen DESC", (m["id"],)):
         if s["kind"] == "file" and Path(s["locator"]).exists():

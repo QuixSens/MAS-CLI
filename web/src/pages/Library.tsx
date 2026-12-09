@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { post, type Home, type Video, type Item, type Session, type WatchlistEntry } from "../api";
+import { post, type Home, type Video, type Item, type UpNextItem, type Session, type WatchlistEntry } from "../api";
 import { Art } from "../components/Art";
 import { Empty, EpisodeChip, ErrorState, Loading, Notice, OriginChip, Progress, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
@@ -187,9 +187,9 @@ function Hero({ item, onDone }: { item: Item; onDone: () => void }) {
             <EpisodeChip item={item} />
             <OriginChip origin={item.origin} provider={item.provider} />
             <span>{clock(item.resume_target)} of {clock(item.duration)}</span>
-            {left && <span>· {left}</span>}
-            <span>· {relative(item.last_watched_at)}</span>
-            {item.copies.length > 0 && <span>· Also on {alsoOn(item)}</span>}
+            {left && <span>{left}</span>}
+            <span>{relative(item.last_watched_at)}</span>
+            {item.copies.length > 0 && <span>Also on {alsoOn(item)}</span>}
           </div>
           <Progress value={item.progress} thick />
           <div className="hero-actions">
@@ -206,19 +206,27 @@ function Hero({ item, onDone }: { item: Item; onDone: () => void }) {
 // ------------------------------------------------------------------ Continue watching
 
 export function ContinuePage() {
-  const { data, error, loading, reload } = useApi<{ items: Item[] }>("/continue");
+  const { data, error, loading, reload } = useApi<{ items: Item[]; up_next?: UpNextItem[] }>("/continue");
+  const next = data?.up_next ?? [];
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Continue watching</h1>
-          <p>Titles you stopped part-way, newest first, at the position the tracker recorded.
-            Finished titles and stops in the first 30 seconds are not listed.</p>
+          <p>Everything you stopped part-way, newest first.</p>
         </div>
       </div>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading shape="cards" rows={6} /> :
-        data && data.items.length === 0 ? <Empty icon="play" title="Nothing to continue">Start something and stop part-way - it will wait here.</Empty> :
-        <div className="grid-cards">{data?.items.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}</div>}
+        data && data.items.length === 0 && next.length === 0 ? <Empty icon="play" title="Nothing to continue">Start something and stop part-way - it will wait here.</Empty> :
+        <>
+          {(data?.items.length ?? 0) > 0 && <div className="grid-cards">{data?.items.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}</div>}
+          {next.length > 0 && (
+            <section className="section">
+              <div className="section-head"><h2>Up next</h2></div>
+              <div className="grid-cards">{next.map((i) => <UpNextCard key={i.group} item={i} onDone={reload} />)}</div>
+            </section>
+          )}
+        </>}
     </>
   );
 }
@@ -240,8 +248,7 @@ export function HistoryPage() {
       <div className="page-head">
         <div>
           <h1>History</h1>
-          <p>Everything played in the bundled mpv, from every app. Viewing time excludes pauses, seeks and buffering;
-            "seen" is the share of the title actually played.</p>
+          <p>Everything you played, from every app.</p>
         </div>
       </div>
       <div className="toolbar">
@@ -345,7 +352,7 @@ export function WatchlistPage() {
       <div className="page-head">
         <div>
           <h1>Watchlist</h1>
-          <p>Shared across anime, movies, series and local files. Entries linked to a title in your library show its progress.</p>
+          <p>Anime, movies and series to watch later.</p>
         </div>
       </div>
       <form className="panel" style={{ padding: 16, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }} onSubmit={add}>

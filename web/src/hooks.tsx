@@ -270,7 +270,8 @@ export type PlayTarget =
   | { media: { media_id: number } }
   | { anime: { anilist: number; episode: number; audio?: "sub" | "dub"; source?: string } }
   | { video: { release_id: string; caption_id?: string } }
-  | { download: { download_id: string } };
+  | { download: { download_id: string } }
+  | { drive: { file_id: string } };
 
 const WAITING = new Set(["resolving", "launching"]);
 

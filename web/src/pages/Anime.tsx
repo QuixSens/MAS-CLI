@@ -66,7 +66,7 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
       <div className="page-head">
         <div>
           <h1>Discover anime</h1>
-          <p>From AniList directly. Search is forgiving about spelling; streams are looked up through anime-sh when you press Play.</p>
+          
         </div>
         <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
           <Icon name="search" size={16} />
@@ -240,10 +240,10 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
             {aka.length > 0 && <div className="faint hero-extra">Also known as: {aka.join(" · ")}</div>}
             <div className="hero-facts">
               {episodesN != null && !film && <span>{episodesN} episode{episodesN === 1 ? "" : "s"}</span>}
-              {durMin != null && <span>{film ? "" : "· "}{durMin} min{i && !film ? " per episode" : ""}</span>}
-              {dates.length > 0 && <span>· {dates.join(" – ")}</span>}
-              {!i && a.score != null && <span>· {a.score}% on AniList</span>}
-              {nextEp && <span>· Episode {nextEp.episode} airs {dateTime(nextEp.at)} ({until(nextEp.at)})</span>}
+              {durMin != null && <span>{durMin} min{i && !film ? " per episode" : ""}</span>}
+              {dates.length > 0 && <span>{dates.join(" – ")}</span>}
+              {!i && a.score != null && <span>{a.score}% on AniList</span>}
+              {nextEp && <span>Episode {nextEp.episode} airs {dateTime(nextEp.at)} ({until(nextEp.at)})</span>}
             </div>
             {infoPending && <div aria-hidden="true" className="film-skel"><div className="skeleton line" /><div className="skeleton line" style={{ width: "60%" }} /></div>}
             {isTv() && actionsEl}

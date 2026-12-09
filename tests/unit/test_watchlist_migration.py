@@ -79,7 +79,7 @@ class Migration0002(unittest.TestCase):
         # Backup: one file, v1, integrity ok, identical rows.
         b = self.backups()
         self.assertEqual(len(b), 1)
-        self.assertRegex(b[0].name, r"^pre-migration-v1-v4-\d{8}-\d{6}\.db$")
+        self.assertRegex(b[0].name, r"^pre-migration-v1-v5-\d{8}-\d{6}\.db$")
         with closing(sqlite3.connect(b[0])) as bc:
             self.assertEqual(bc.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(bc.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 1)

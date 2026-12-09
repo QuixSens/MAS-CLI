@@ -173,7 +173,7 @@ class TvAnime(TvBase):
     def test_1_session_info_and_the_tv_refusals(self):
         s = self.get("/api/v1/session")
         self.assertEqual((s["platform"], s["features"]),
-                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "stop_any": True}))
+                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "drive": False, "stop_any": True}))
         for path in ("/api/v1/local", "/api/v1/local/files", "/api/v1/video/downloads", "/api/v1/video/inspect?release=v1",
                      "/api/v1/frame/1", "/api/v1/local/thumb/abc"):
             r = self.c.get(path)
@@ -724,7 +724,7 @@ class DesktopUnchanged(unittest.TestCase):
     def test_session_info_and_features(self):
         s = self.c.get("/api/v1/session").json()
         self.assertEqual((s["ok"], s["platform"], s["features"]),
-                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "stop_any": False}))
+                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "drive": True, "stop_any": False}))
         self.assertIsNone(self.app.player_host)
 
     def test_desktop_endpoints_are_not_refused(self):

@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT — read this first
 
-Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-08.
+Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-10.
 Directory map: [PROJECT-MAP.md](../PROJECT-MAP.md) · Diagrams: [ARCHITECTURE.md](ARCHITECTURE.md#diagrams) · Details: the linked doc per topic.
 This is an index, not a substitute for reading the code you change. Update it when an entry point, a table or a flow below changes.
 
@@ -22,9 +22,29 @@ A local watch tracker + website (Windows desktop; the same backend and UI also r
 | Sources, search, releases | `src/moviebox-bridge/src/main.rs`, `apps/MovieBox-Tui/src/providers/`, `moviebox.py` ([WEB.md](WEB.md)) |
 | Hub-site addresses (they move) | `src/watchtracker/hubdomains.py` (two lists + last good + built-in, DNS as the bridge does it, redirects, newN successors); an address whose /sitemap.xml is missing is a landing mirror, not the site; re-checked when a site fails: `moviebox.py` `_hub_trouble`. Sites: 4KHDHub, HDHub4u, MoviesDrive, Movies4u, DudeFilms, KMMovies, VegaMovies, RogMovies (V-Cloud links: `hubcloud.rs` `resolve_vcloud`), ZinkMovies, CineVood. HubCloud search links (MoviesDrive): `hubsite/recover.rs`. File hosts besides HubCloud: `hubcloud.rs` `resolve_gdflix` / `resolve_mcloud` / `resolve_fastdl` / `resolve_vegadrive` (FilePress / GDTOT unsupported: human check / no instant link) |
 | Next / previous episode (MovieBox, hub sites) | `moviebox.py` `_follow_episodes` → mpv `user-data/wt/nav` over the per-pid pipe; `wt-player/nav.lua` `from_items`; end of file → next episode, same source, closest quality. While the next one starts, the player shows a loading card fed by `user-data/wt/switch` (`_report_if_failed`); a failure says why and the player keeps listening |
+| My Drive / Save to Drive / OlaMovies | `src/watchweb/mydrive.py` (rclone; file id = Google file ID), `olamovies.py` (browser links only, never automate its Turnstile/hold); Drive plays: `identity.resolve_drive` (keys `drive:<title>[:yYYYY][:sN:eN]`, source `other` locator `drive:<id>`), `app.py` `_play_drive`; GDFlix redirect hosts: `moviebox.py` `_drive_page`, bridge `drive_page`, engine `GDFLIX_HOSTS` |
+| One resume point across copies | `library.py` `_resume_lead` / `resume_copy` (a stop under `resumable_min_seconds` never beats a real position or a completion), `app.py` `_same_item`, `_newest_copy`, `_counts_more` |
 | Anime | `src/watchweb/anime.py`, `apps/anime-sh/src/anime_sh/` ([ANIME.md](ANIME.md)) |
 | Schema | `src/watchtracker/migrations/` (v5; a copy is made to `data\backups\pre-migration-*` before any change) |
 | TV app | `android/`, `src/watchweb/tvplayer.py`, `android_host.py` ([TV.md](TV.md)) |
+
+## Website (web/src) map
+Hash routes in `main.tsx` (`#/home`, `continue`, `history`, `stats`, `watchlist`, `local`, `drive`, `discover`, `title?p=<provider>&s=<subject>`, `work/<id>` film page, `media/<id>`, `anime[/<id>]`, `settings`).
+
+| Page / piece | File |
+|---|---|
+| Home, Continue, History, Watchlist | `pages/Library.tsx` (Home hero = `Hero`) |
+| Movie/series title page: hero, episodes, releases list | `pages/Video.tsx` (`ReleaseRow`, `ReleaseList`, `QualityFilter`, `groupReleases`) |
+| Release names → readable text | `releases.ts` (`bucket`, `describe`, `leftover`, `titleOf`, `size`) |
+| Film page (one film across sources, ratings) | `pages/FilmPage.tsx` (`WatchPanel`, `CopyRow`, `RatingsSection`) |
+| Anime discover + title | `pages/Anime.tsx` |
+| My Drive page, Drive/OlaMovies panels on title pages | `pages/Drive.tsx` (`DriveRow`, `ElsewherePanels part="drive"/"ola"`) |
+| Cards, chips, play buttons | `components/Media.tsx`; small parts (`Menu` ⋯ popover, `Progress`, `Empty`, rails): `components/Bits.tsx`; icons `components/Icon.tsx` |
+| API types + fetch, hooks (`useApi`, `usePlay`, toasts) | `api.ts`, `hooks.tsx`; formatting `format.ts`; styles one file `styles.css` |
+| TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` |
+
+UI conventions (the owner's preference): minimal, clean, only useful things. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
+Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\shot.py <outdir> <route without #/>` (headless Edge, local-only helper).
 
 ## Entry points and commands
 * Site `Start-Web.ps1` / `Stop-Web.ps1` (port 47615), tracker `Start-/Stop-WatchTracker.ps1`, CLI `watch.ps1` ([CLI.md](CLI.md)).

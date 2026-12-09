@@ -108,6 +108,7 @@ export const ORIGIN_LABEL: Record<string, string> = {
   anime: "Anime",
   moviebox: "MovieBox",
   local: "Local file",
+  drive: "My Drive",
   url: "Stream",
   other: "Video",
 };

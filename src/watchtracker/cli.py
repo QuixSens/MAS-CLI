@@ -250,6 +250,10 @@ def cmd_resume(ctx: Ctx) -> int:
         _out("MovieBox streams use short-lived links, so it is resumed from MovieBox itself:")
         _out("  .\\run-moviebox.ps1   then open it from Continue Watching (the position is synced).")
         return 0
+    if plan.route == "drive":
+        _out(f"{label}: a file in your Google Drive, resume position {fmt_clock(pos)}.")
+        _out("Play it from the website: My Drive (or Continue Watching).")
+        return 0
     if plan.route == "unavailable":
         _out(f"{label}: no playable source is available (file moved or the stream link was not replayable).")
         _out(f"Resume position is {fmt_clock(pos)}; play the file with: .\\watch.ps1 play <path> --start {int(pos)}")

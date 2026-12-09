@@ -73,6 +73,12 @@ class EndCauseTest(unittest.TestCase):
         c.execute("DROP INDEX IF EXISTS idx_session_cause")
         c.execute("ALTER TABLE playback_session DROP COLUMN end_cause")
         c.execute("DELETE FROM schema_migrations WHERE version=4")
+        # ... and undo v5 (players and release choices), which follows it
+        c.execute("DROP TABLE IF EXISTS release_choice")
+        c.execute("DROP INDEX IF EXISTS idx_instance_status")
+        c.execute("ALTER TABLE player_instance DROP COLUMN owner")
+        c.execute("ALTER TABLE player_instance DROP COLUMN ipc_path")
+        c.execute("DELETE FROM schema_migrations WHERE version=5")
         c.commit()
         self.assertEqual(dbmod.schema_version(c), 3)
         dbmod.migrate(c)

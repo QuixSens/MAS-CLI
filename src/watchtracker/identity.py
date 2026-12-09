@@ -347,6 +347,40 @@ def resolve_other(conn, locator: str, *, duration=None, media_title=None) -> int
     return mid
 
 
+def resolve_drive(conn, ident: dict, *, duration=None, media_title=None) -> int:
+    """A file in the user's Google Drive played through the website's local rclone server. Named like a
+    local file (title, year, SxxEyy parsed from the Drive path) under `drive:` keys, so it joins the
+    film's or show's work by title; `drive:<file id>` (an "other" source) says which Drive file it was."""
+    file_id = str(ident.get("file_id") or "").strip()[:64]
+    path = str(ident.get("path") or "").strip()
+    parsed = parse_path(path) if path else None
+    if parsed is None or not parsed.title:
+        return resolve_other(conn, f"drive:{file_id}", duration=duration, media_title=media_title)
+    if parsed.kind not in ("movie", "episode"):     # "Inception.mkv": My Drive holds films and shows
+        parsed.kind, parsed.category = "movie", "film"
+    title = parsed.title
+    norm = normalize_title(title) or hashlib.sha1(path.lower().encode()).hexdigest()[:12]
+    key = "drive:" + _local_key(parsed, norm).split(":", 1)[1]
+    parent_id = None
+    if parsed.kind == "episode":
+        pkey = f"drive:{norm}" + (f":y{parsed.year}" if parsed.year else "")
+        parent_id = upsert_media(conn, key=pkey, kind="series", category=parsed.category, title=title,
+                                 title_source="filename", provenance="drive", confidence=parsed.confidence,
+                                 provisional=True, year=parsed.year)
+    existing = get_by_key(conn, key)
+    if existing is not None and not durations_compatible(existing["duration"], duration):
+        key = f"{key}#{file_id[:12]}"          # same name, another cut: a record of its own
+    mid = upsert_media(conn, key=key, kind=parsed.kind, category=parsed.category, title=title,
+                       title_source="filename", provenance="drive", confidence=parsed.confidence,
+                       provisional=parsed.confidence < 0.7, year=parsed.year, parent_id=parent_id,
+                       season_number=parsed.season, episode_number=parsed.episode, duration=duration)
+    if media_title and media_title != title:
+        add_alias(conn, mid, media_title, "media-title")
+    if file_id:
+        add_source(conn, mid, "other", f"drive:{file_id}", replayable=False)
+    return mid
+
+
 def resolve_session(conn, *, identity: dict | None, locator: str | None, locator_abs: str | None,
                     stripped: bool, size=None, duration=None, media_title=None, tags=None,
                     session_id=None) -> tuple[int | None, str]:
@@ -357,6 +391,8 @@ def resolve_session(conn, *, identity: dict | None, locator: str | None, locator
             return resolve_anime_sh(conn, identity, duration=duration, media_title=media_title), "anime-sh"
         if src == "moviebox" and identity.get("subject_id"):
             return resolve_moviebox(conn, identity, duration=duration, media_title=media_title), "moviebox"
+        if src == "drive" and (identity.get("path") or identity.get("file_id")):
+            return resolve_drive(conn, identity, duration=duration, media_title=media_title), "drive"
     kind = locator_kind(locator)
     if kind == "file" and locator_abs:
         return resolve_file(conn, locator_abs, size=size, duration=duration,

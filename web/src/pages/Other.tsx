@@ -16,7 +16,7 @@ export function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>Settings & diagnostics</h1>
-          <p>The website only reads and presents what the tracker records. Tracking itself runs in mpv and the background tracker, with or without this page open.</p>
+          
         </div>
         <button className="btn" onClick={reload}><Icon name="refresh" size={15} />Refresh</button>
       </div>

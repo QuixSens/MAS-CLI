@@ -1,7 +1,7 @@
 // Typed client for the local backend (src/watchweb). Shapes mirror
 // src/watchweb/views.py and app.py; the backend's API tests pin the same keys.
 
-export type Origin = "anime" | "moviebox" | "local" | "url" | "other";
+export type Origin = "anime" | "moviebox" | "local" | "drive" | "url" | "other";
 export type Status = "watched" | "in_progress" | "started" | "unwatched";
 
 export interface PlayCapability {
@@ -454,6 +454,31 @@ export interface VideoTitle {
   work_id: number | null;
 }
 
+export interface DriveStatus {
+  installed: boolean;
+  connected: boolean;
+  connecting: boolean;
+  account: string | null;
+  serving: boolean;
+}
+
+export interface DriveFile {
+  file_id: string;
+  name: string;
+  folder: string;
+  size_bytes: number | null;
+  modified: string | null;
+  position: number | null;
+  duration: number | null;
+  watched: boolean;
+}
+
+export interface OlaFiles {
+  post: { name: string; year: string; url: string } | null;
+  files: { filename: string; size: string | null; quality: string | null; group: string | null; url: string;
+    pack?: boolean | null }[];
+}
+
 export interface VideoRelease {
   release_id: string;
   filename: string;
@@ -463,6 +488,7 @@ export interface VideoRelease {
   codec: string | null;
   language: string | null;
   mirrors: string[];
+  drive_page?: string | null; // a file page that can copy the file into your Google Drive (GDFlix)
   host: string | null;
   dash: boolean;
   captions: boolean;

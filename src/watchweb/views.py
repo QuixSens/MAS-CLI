@@ -12,7 +12,7 @@ from watchtracker.identity import display_label
 from watchtracker.model import resume_target
 
 ORIGINS = (("anilist:", "anime"), ("mal:", "anime"), ("moviebox:", "moviebox"), ("local:", "local"),
-           ("url:", "url"), ("other:", "other"))
+           ("drive:", "drive"), ("url:", "url"), ("other:", "other"))
 # Where a title is resumed in Phase 1. Anime and MovieBox titles are listed
 # and tracked like everything else, but are played from their apps until the
 # website integrates them (Phases 2 and 3).
@@ -22,6 +22,8 @@ PLAY_ELSEWHERE = {"anime": "anime-sh is not installed here (envs\\anime-sh); res
 # whether the MovieBox bridge is built (Phase 3: MovieBox and 4KHDHub titles).
 ANIME_IN_WEB = {"enabled": False}
 VIDEO_IN_WEB = {"enabled": False}
+# Set by the app: whether My Drive plays here (not on the TV).
+DRIVE_IN_WEB = {"enabled": False}
 VIDEO_PROVIDERS = ("moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood")
 # Set by the app: the artwork index (None until then, e.g. views used on their own).
 ARTWORK = {"index": None}
@@ -69,7 +71,7 @@ def item(conn, cfg, row, works=None) -> dict:
     film = r.get("kind") == "movie" or (r.get("kind") == "video" and origin == "local")   # a feature-length file
     # A film with a work can always ask for a poster: another source's copy, or the work's metadata.
     resolvable = show["anime"] is not None or (show["video"] is not None and VIDEO_IN_WEB["enabled"]) \
-        or (work_id is not None and film and origin == "local")
+        or (work_id is not None and film and origin in ("local", "drive"))
     alt = [works.titles[m].key for m in works.members(show["id"]) if m != show["id"] and m in works.titles] \
         if works is not None else []
     if work_id is not None and works.imdb.get(work_id):
@@ -127,6 +129,10 @@ def play_capability(conn, cfg, media_id, origin) -> dict:
     if plan is None:
         return {"web": False, "reason": "unknown title"}
     if plan.route == "mpv" and plan.target_kind == "file":
+        return {"web": True, "reason": None}
+    if plan.route == "drive":
+        if not DRIVE_IN_WEB["enabled"]:
+            return {"web": False, "reason": "Drive files play from the website on the PC (My Drive)."}
         return {"web": True, "reason": None}
     if plan.route == "mpv":
         return {"web": False, "reason": "Online streams are not played from the website yet."}

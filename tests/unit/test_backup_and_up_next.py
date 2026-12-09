@@ -94,6 +94,13 @@ class UpNext(unittest.TestCase):
         self.watch(5, 4, to=300.0, t=10_000)
         self.assertEqual(self.nexts(), [])
 
+    def test_a_next_episode_opened_for_seconds_stays_up_next(self):
+        # Under Continue watching's 30 s it is not listed there; dropping it here too lost the show (Panchayat
+        # S4E5 stopped at 8 s, 2026-12-10).
+        self.watch(5, 3, t=0)
+        self.watch(5, 4, to=8.0, t=10_000)
+        self.assertEqual(self.nexts(), [("anilist:5:e3", 4)])
+
     def test_a_rewatch_skips_to_the_first_unfinished(self):
         self.watch(5, 3, t=0)
         self.watch(5, 4, t=10_000)

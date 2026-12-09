@@ -67,6 +67,18 @@
       "strip": 0
     },
     {
+      "id": "rclone",
+      "group": "drive",
+      "version": "1.76.0",
+      "publisher": "rclone/rclone",
+      "license": "MIT",
+      "url": "https://downloads.rclone.org/v1.76.0/rclone-v1.76.0-windows-amd64.zip",
+      "sha256": "8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc",
+      "kind": "archive",
+      "dest": "tools/rclone",
+      "strip": 1
+    },
+    {
       "id": "rustc",
       "group": "rust",
       "version": "1.99.1 (58cf8f9c3 2026-10-13)",

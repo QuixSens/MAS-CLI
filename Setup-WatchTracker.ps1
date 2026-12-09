@@ -24,10 +24,11 @@
     applied are left alone.
 
 .PARAMETER Groups
-    Which artifact groups to fetch. Default: core, streams, ffmpeg, rust.
+    Which artifact groups to fetch. Default: core, streams, ffmpeg, drive, rust.
       core     mpv + Python (required)
       streams  yt-dlp for mpv's streaming-page support
       ffmpeg   ffmpeg for anime-sh downloads and the test media generator
+      drive    rclone for My Drive (videos in your own Google Drive)
       rust     Rust + llvm-mingw toolchain to build MovieBox-TUI
 .PARAMETER SkipAnimeSh
     Do not install anime-sh's Python dependencies.
@@ -43,7 +44,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string[]]$Groups = @('core', 'streams', 'ffmpeg', 'rust'),
+    [string[]]$Groups = @('core', 'streams', 'ffmpeg', 'drive', 'rust'),
     [switch]$SkipAnimeSh,
     [switch]$SkipMovieBoxBuild,
     [switch]$Offline,

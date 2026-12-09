@@ -145,6 +145,16 @@ async fn can_seek(url: &str, headers: &[(String, String)]) -> bool {
     }
 }
 
+/// The file page of a host that can copy the file into the viewer's own Google Drive (GDFlix: log in with
+/// "RClone [Drive Connect]" on a Google account kept for this). The website opens it in the browser; nothing here
+/// signs in or handles a Google token.
+fn drive_page(release: &Release) -> Value {
+    release.mirrors.iter()
+        .map(|m| m.resolver_url.as_str())
+        .find(|u| u.starts_with("https://") && { let h = host_of(u).to_ascii_lowercase(); ["gdflix.", "fastdlserver.", "gdlink.", "only-apis."].iter().any(|g| h.contains(g)) })
+        .map_or(Value::Null, |u| Value::String(u.to_string()))
+}
+
 fn host_of(url: &str) -> String {
     url.split('/').take(3).collect::<Vec<_>>().join("/")
 }
@@ -293,6 +303,7 @@ impl Bridge {
                 "codec": release.codec, "language": release.language, "size_bytes": release.size_bytes,
                 "resolution": release.resolution_u64(),
                 "mirrors": release.mirrors.iter().map(|m| m.label.clone()).collect::<Vec<_>>(),
+                "drive_page": drive_page(&release),
                 "host": if url.is_empty() { Value::Null } else { Value::String(host_of(url)) },
                 "dash": player::is_dash_url(url),
                 "captions": provider == ProviderKind::MovieBox && release.resource_id.is_some(),

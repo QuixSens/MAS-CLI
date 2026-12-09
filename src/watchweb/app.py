@@ -29,7 +29,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from watchtracker import actions, choices, daemon, player_ctl
+from watchtracker import actions, choices, daemon, launch, player_ctl
 from watchtracker import identity as ident_mod
 from watchtracker import library as lib
 from watchtracker import works as works_mod
@@ -48,6 +48,8 @@ from .images import POSTER, THUMB, WIDE, Images
 from .jobs import Jobs
 from .localmedia import LocalIndex, PlayPathError, check_play_path, tracker_state, VIDEO_EXTENSIONS
 from .metadata import Keys, MetadataError, MetadataService
+from .mydrive import DriveError, MyDrive
+from .olamovies import OlaError, OlaMovies
 from .moviebox import PROVIDER_ERROR, PROVIDER_LABEL, PROVIDERS as VIDEO_PROVIDERS, VideoError, VideoService, identity_key, parse_key, valid_subject
 from .security import COOKIE, SESSION_TTL_S, Envelope, Sessions
 from .settings import SettingsError, WebSettings
@@ -145,7 +147,8 @@ class WebApp:
             player_host.bind(paths)
         self.platform = "android-tv" if player_host is not None else "desktop"
         on_tv = player_host is not None
-        self.features = {"local": not on_tv, "downloads": not on_tv, "inspect": not on_tv, "stop_any": on_tv}
+        self.features = {"local": not on_tv, "downloads": not on_tv, "inspect": not on_tv, "drive": not on_tv,
+                         "stop_any": on_tv}
         self.port = port
         self.sessions = Sessions()
         self.settings = WebSettings(paths.data / "web" / "settings.json")
@@ -172,6 +175,8 @@ class WebApp:
         self.anime_info = AnimeInfo(self.anilist, self.metadata, self.images)      # anime pages' catalogue half
         self.frames = Frames(web_cache / "frames", ffmpeg or paths.root / "vendor" / "ffmpeg" / "ffmpeg.exe")
         self._identify_locks: dict[int, threading.Lock] = {}
+        self.ola = OlaMovies(web_cache / "olamovies.json")      # OlaMovies files: links the browser opens
+        self.drive = MyDrive(paths.root, paths.data, paths.logs)  # the viewer's own Google Drive, via rclone
         self.anime = AnimeService(paths, cfg, self.jobs, self.images, tracker_states=self._anime_states,
                                   resume_for=self._anime_resume, write_back=self._anime_write_back,
                                   container_factory=anime_container_factory, anilist=self.anilist,
@@ -238,6 +243,12 @@ class WebApp:
             Route("/api/v1/video/download", self.api(self.video_download, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/video/downloads", self.api(self.video_downloads, feature="downloads")),
             Route("/api/v1/video/inspect", self.api(self.video_inspect, feature="inspect")),
+            Route("/api/v1/olamovies", self.api(self.olamovies_files)),
+            Route("/api/v1/drive", self.api(self.drive_status, feature="drive")),
+            Route("/api/v1/drive/connect", self.api(self.drive_connect, body=True, feature="drive"), methods=["POST"]),
+            Route("/api/v1/drive/disconnect", self.api(self.drive_disconnect, body=True, feature="drive"), methods=["POST"]),
+            Route("/api/v1/drive/files", self.api(self.drive_files, feature="drive")),
+            Route("/api/v1/drive/find", self.api(self.drive_find, feature="drive")),
             Route("/api/v1/video/download/cancel", self.api(self.video_download_cancel, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/img/{token}", self.api(self.image)),
             Route("/api/v1/art/{media_id:int}", self.api(self.art)),
@@ -251,6 +262,7 @@ class WebApp:
             routes.append(Route("/", self.no_frontend))
         views.ANIME_IN_WEB["enabled"] = self.anime.available
         views.VIDEO_IN_WEB["enabled"] = self.video.available
+        views.DRIVE_IN_WEB["enabled"] = bool(self.features.get("drive"))
         self.starlette = Starlette(routes=routes, exception_handlers={404: self.not_found, 405: self.not_allowed},
                                    lifespan=self._lifespan)
         self.asgi = Envelope(self.starlette, port_ref=lambda: self.port, sessions=self.sessions,
@@ -271,6 +283,7 @@ class WebApp:
             await run_in_threadpool(self.artwork.flush)
             if self.player_host is not None:
                 await self.player_host.aclose()      # open items end with "quit", the instance says bye
+            await run_in_threadpool(self.drive.stop)    # the local rclone server
             self.jobs.stop()
 
     def _touch(self):
@@ -379,7 +392,8 @@ class WebApp:
             try:
                 if feature is not None:
                     self._need(feature, {"local": "Local media", "downloads": "Downloads",
-                                         "inspect": "Inspect and frame previews"}.get(feature, feature))
+                                         "inspect": "Inspect and frame previews",
+                                         "drive": "My Drive"}.get(feature, feature))
                 payload = None
                 if body:
                     try:
@@ -566,7 +580,7 @@ class WebApp:
     def _up_next(self, c, shown: set) -> list[dict]:
         """The next episode of shows finished up to the latest one (one card per show, across sources)."""
         works = self._works(c)
-        rows = [r for r in lib.up_next(c) if works.show_key(r) not in shown]
+        rows = [r for r in lib.up_next(c, started_s=self.cfg.tracking.resumable_min_seconds) if works.show_key(r) not in shown]
         nexts = {r["id"]: r["next_episode"] for r in rows}
         items = self._grouped(c, rows, self._show_key, 12)
         for it in items:
@@ -576,7 +590,9 @@ class WebApp:
     def continue_watching(self, request):
         limit = _q_int(request, "limit", 60, 1, 200)
         with self.ro() as c:
-            return {"items": self._grouped(c, self._resumable(c, min(limit * 5, 1000)), self._show_key, limit)}
+            items = self._grouped(c, self._resumable(c, min(limit * 5, 1000)), self._show_key, limit)
+            # Shows waiting on their next episode belong here too (Home shows the same "Up next").
+            return {"items": items, "up_next": self._up_next(c, {i["group"] for i in items})}
 
     def history(self, request):
         type_ = request.query_params.get("type") or None
@@ -1097,12 +1113,16 @@ class WebApp:
         """One validated target: local (a file id from a scan), media (a title the
         tracker knows; anime titles go to anime-sh, MovieBox titles to the bridge),
         anime (AniList id + episode) or video (a release id from a release list)."""
-        b = _obj(body, {"local", "media", "anime", "video", "download", "from_start"})
+        b = _obj(body, {"local", "media", "anime", "video", "download", "drive", "from_start"})
         from_start = b.get("from_start", False)
         if not isinstance(from_start, bool):
             raise BadRequest("from_start must be true or false")
-        if sum(k in b for k in ("local", "media", "anime", "video", "download")) != 1:
-            raise BadRequest("name exactly one target: local, media, anime, video or download")
+        if sum(k in b for k in ("local", "media", "anime", "video", "download", "drive")) != 1:
+            raise BadRequest("name exactly one target: local, media, anime, video, download or drive")
+        if "drive" in b:
+            self._need("drive", "My Drive")
+            t = _obj(b["drive"], {"file_id"}, {"file_id"})
+            return await run_in_threadpool(self._play_drive, _str(t["file_id"], "file_id", max_len=64), from_start)
         if "download" in b:
             self._need("downloads", "Downloads")
             t = _obj(b["download"], {"download_id"}, {"download_id"})
@@ -1134,31 +1154,49 @@ class WebApp:
                 # never a hard-coded sub: the tracker's row knows the episode, not the audio.
                 audio, _why = await self.anime.preferred_audio(aid)
                 return await self._play_anime(aid, ep, audio, None, from_start, label=plan.label)
+            if plan.route == "drive":
+                self._need("drive", "My Drive")
+                return await run_in_threadpool(self._play_drive, plan.target, from_start, media_id)
             if plan.route == "moviebox":
                 key = await run_in_threadpool(self._identity_of, media_id)
                 job = await self.video.play_identity(key, from_start=from_start, label=plan.label)
                 return 202, job.dto()
         return await run_in_threadpool(self._play_file, b, from_start)
 
+    def _same_item(self, c, media_id: int) -> list[int]:
+        """Every record of the same film or episode across the work's sources (Drive, local file, the hub sites),
+        lengths permitting; `media_id` first."""
+        row = c.execute("SELECT id, kind, parent_id, season_number, episode_number, duration, work_id FROM media WHERE id=?",
+                        (media_id,)).fetchone()
+        if row is None:
+            return [media_id]
+        out = [media_id]
+        if row["kind"] in ("movie", "video") and row["work_id"] is not None:
+            cands = [(m,) for m in works_mod.members(c, row["work_id"]) if m != media_id]
+            rows = [c.execute("SELECT id, duration FROM media WHERE id=?", m).fetchone() for m in cands]
+        elif row["kind"] == "episode" and row["parent_id"] is not None:
+            series = c.execute("SELECT work_id FROM media WHERE id=?", (row["parent_id"],)).fetchone()
+            shows = [m for m in works_mod.members(c, series["work_id"])] if series and series["work_id"] is not None else []
+            rows = [c.execute("SELECT id, duration FROM media WHERE parent_id=? AND season_number IS ? AND episode_number=?"
+                              " AND merged_into IS NULL AND id != ?",
+                              (s, row["season_number"], row["episode_number"], media_id)).fetchone() for s in shows]
+        else:
+            rows = []
+        out += [r["id"] for r in rows if r is not None and durations_compatible(row["duration"], r["duration"])]
+        return out
+
+    def _newest_copy(self, c, ids: list[int]) -> int | None:
+        """Of several records of one film / episode, the one to resume from (the newest; a short peek aside)."""
+        return lib.resume_copy(c, self.cfg, ids)
+
     def _film_resume(self, c, media_id: int, own: float) -> float:
-        """Where to start a film's local copy: the newest resume point among all copies of the film whose
-        length fits this file (watched half on MovieBox -> the file continues there); else its own."""
-        row = c.execute("SELECT kind, work_id, duration FROM media WHERE id=?", (media_id,)).fetchone()
-        if row is None or row["kind"] not in ("movie", "video") or row["work_id"] is None:
+        """Where to start a Drive / local copy of a film or episode: the resume point of whichever copy of it was
+        watched most recently (watched half on MovieBox -> the file continues there); else its own."""
+        best = self._newest_copy(c, self._same_item(c, media_id))
+        if best is None or best == media_id:
             return own
-        best = None
-        for m in works_mod.members(c, row["work_id"]):
-            r = c.execute("SELECT m.duration, mp.resume_position, mp.resume_at, mp.latest_completed, mp.last_completed_at,"
-                          " mp.last_watched_at FROM media m JOIN media_progress mp ON mp.media_id = m.id WHERE m.id=?",
-                          (m,)).fetchone()
-            if r is None or not durations_compatible(row["duration"], r["duration"]):
-                continue
-            if best is None or (lib._state_at(r), bool(r["latest_completed"])) > (lib._state_at(best[1]), bool(best[1]["latest_completed"])):
-                best = (m, r)
-        if best is None or best[0] == media_id:
-            return own
-        r = best[1]
-        return resume_target(r["resume_position"], bool(r["latest_completed"]), self.cfg.tracking.resume_completed)
+        plan = actions.resume_plan(c, self.cfg, best)
+        return plan.position if plan else own
 
     def _identity_of(self, media_id):
         with self.ro() as c:
@@ -1423,7 +1461,9 @@ class WebApp:
             if r["kind"] == "series" or (r["last_watched_at"] is None and r["resume_position"] is None
                                          and not r["watched"]):
                 continue                  # no viewing recorded (e.g. removed from the history): no state
-            k = "movie" if r["identity_key"] == base else r["identity_key"][len(base) + 1:]
+            # by number, not by key text: Drive / local episodes are keyed ":s4:e5", MovieBox-TUI ones ":s4e5"
+            k = "movie" if r["identity_key"] == base or r["kind"] != "episode" else \
+                f"s{r['season_number'] or 0}e{int(r['episode_number'] or 0)}"
             target = resume_target(r["resume_position"], bool(r["latest_completed"]), self.cfg.tracking.resume_completed)
             out[k] = {"media_id": r["id"], "resume_target": target, "resume_position": r["resume_position"],
                       "duration": r["duration"], "watched": bool(r["watched"]),
@@ -1456,9 +1496,18 @@ class WebApp:
             for other, other_provider in self._sibling_titles(c, base, meta):
                 for k, st in self._states_of(c, other).items():
                     mine = out.get(k)
-                    if mine is None or (st["last_watched_at"] or 0) > (mine["last_watched_at"] or 0):
-                        out[k] = {**st, "elsewhere": other_provider}
+                    if mine is None or self._counts_more(st, mine):
+                        out[k] = {**st, "elsewhere": other_provider or other.split(":", 1)[0]}   # drive / local
         return out
+
+    def _counts_more(self, a: dict, b: dict) -> bool:
+        """Two copies' states of one movie / episode: whether `a` is the one to show (the newest; a short peek
+        does not take over from a real position or a completion - as library._resume_lead)."""
+        def real(x):
+            return bool(x["watched"]) or (x["resume_position"] or 0) >= self.cfg.tracking.resumable_min_seconds
+        if real(a) != real(b):
+            return real(a)
+        return (a["last_watched_at"] or 0) > (b["last_watched_at"] or 0)
 
     def _video_resume(self, key, meta=None) -> float | None:
         """The tracker's resume point for one movie / episode (the same rule as `watch resume`), taken from
@@ -1478,10 +1527,10 @@ class WebApp:
                         ids.append(r["id"])
             if not ids:
                 return None
-            q = ",".join("?" * len(ids))
-            best = c.execute(f"SELECT media_id FROM media_progress WHERE media_id IN ({q})"
-                             " ORDER BY COALESCE(resume_at, last_watched_at, 0) DESC LIMIT 1", ids).fetchone()
-            plan = actions.resume_plan(c, self.cfg, best[0] if best else ids[0])
+            # the film's / episode's Drive and local copies too (the work links them)
+            ids += [m for m in self._same_item(c, ids[0])[1:] if m not in ids]
+            best = self._newest_copy(c, ids)
+            plan = actions.resume_plan(c, self.cfg, best if best is not None else ids[0])
         return plan.position if plan else None
 
     def _video_target(self, request, *, episode: bool):
@@ -1598,6 +1647,107 @@ class WebApp:
             raise BadRequest("this title has no film page", 409, "not_a_film")
         log.info("film opened from %s %s: media %s, work %s%s", provider, subject, mid, wid, "" if known else " (new record)")
         return {"media_id": mid, "work_id": wid, "created": known is None}
+
+    # ------------------------------------------------------------ OlaMovies + My Drive
+    def _title_query(self, request) -> tuple[str, int | None, int, int]:
+        title = _str(request.query_params.get("title"), "title", max_len=200)
+        year = _q_int(request, "year", 0, 0, 3000) or None
+        return title, year, _q_int(request, "season", 0, 0, 1000), _q_int(request, "episode", 0, 0, 100000)
+
+    def olamovies_files(self, request):
+        title, year, season, episode = self._title_query(request)
+        series = request.query_params.get("series") == "1"
+        try:
+            return self.ola.lookup(title, year, series, season, episode)
+        except OlaError as e:
+            raise BadRequest(f"OlaMovies: {e}", 502, "olamovies_failed") from None
+
+    def _drive(self, fn, *args, **kw):
+        try:
+            return fn(*args, **kw)
+        except DriveError as e:
+            raise BadRequest(str(e), e.status, e.code) from None
+
+    def drive_status(self, request):
+        st = self.drive.status()
+        if st["connected"]:
+            st["account"] = self.drive.account()
+        return st
+
+    def drive_connect(self, request, body):
+        b = _obj(body or {}, {"client_id", "client_secret", "cancel", "reconnect"})
+        if b.get("cancel") is True:
+            return self._drive(self.drive.cancel)
+        if b.get("reconnect") is True:
+            return self._drive(self.drive.reconnect)
+        cid = _str(b.get("client_id"), "client_id", max_len=250, required=False) or None
+        secret = _str(b.get("client_secret"), "client_secret", max_len=120, required=False) or None
+        return self._drive(self.drive.connect, cid, secret)
+
+    def drive_disconnect(self, request, body):
+        return self._drive(self.drive.disconnect)
+
+    def drive_files(self, request):
+        files = self._drive(self.drive.files, fresh=request.query_params.get("fresh") == "1")
+        return {"files": self._drive_states(files)}
+
+    def drive_find(self, request):
+        title, year, season, episode = self._title_query(request)
+        if not self.drive.connected():
+            return {"connected": False, "files": []}
+        return {"connected": True, "files": self._drive_states(self._drive(self.drive.find, title, season, episode, year))}
+
+    def _drive_rows(self, c, file_ids) -> dict:
+        """file id -> the tracker's record of that Drive file (and its progress), for files played before."""
+        ids = list(file_ids)
+        if not ids:
+            return {}
+        rows = c.execute(
+            "SELECT s.locator, m.id, mp.resume_position, mp.duration, mp.watched FROM media_source s"
+            " JOIN media m ON m.id = s.media_id AND m.merged_into IS NULL"
+            " LEFT JOIN media_progress mp ON mp.media_id = m.id"
+            " WHERE s.kind='other' AND s.locator IN (%s) ORDER BY s.last_seen" % ",".join("?" * len(ids)),
+            [f"drive:{i}" for i in ids]).fetchall()
+        return {r["locator"].split(":", 1)[1]: r for r in rows}      # the newest record wins
+
+    def _drive_states(self, files: list[dict]) -> list[dict]:
+        """Each file with what the tracker knows of it (resume point, watched)."""
+        with self.ro() as c:
+            rows = self._drive_rows(c, [f["file_id"] for f in files])
+        out = []
+        for f in files:
+            r = rows.get(f["file_id"])
+            out.append({**f, "position": r["resume_position"] if r else None, "duration": r["duration"] if r else None,
+                        "watched": bool(r["watched"]) if r else False})
+        return out
+
+    def _play_drive(self, file_id: str, from_start: bool, media_id: int | None = None):
+        path = self.drive.path_of(file_id)
+        if path is None:
+            # Played from a title page or Continue Watching: the list is not loaded yet (or stale).
+            for fresh in (False, True):
+                self._drive(lambda: self.drive.files(fresh=fresh))
+                path = self.drive.path_of(file_id)
+                if path is not None:
+                    break
+        if path is None:
+            raise BadRequest("that file is no longer in your Drive (moved or deleted?); open My Drive", 404, "unknown_file")
+        url = self._drive(self.drive.url_of, path)
+        start, label = 0.0, path.rpartition("/")[2]
+        with self.ro() as c:
+            row = self._drive_rows(c, [file_id]).get(file_id)
+            mid = media_id or (row["id"] if row is not None else None)
+            if mid is not None:
+                label = display_label(c, mid)
+                if not from_start:
+                    plan = actions.resume_plan(c, self.cfg, mid)
+                    # watched half on MovieBox or a hub site -> the Drive copy continues there
+                    start = self._film_resume(c, mid, plan.position if plan else 0.0)
+        ident = launch.encode_identity({"src": "drive", "file_id": file_id, "path": path})
+        job = self.jobs.start_local(url, start=start, label=label, target={"drive": {"file_id": file_id}},
+                                    extra=[f"--script-opts-append=watchtracker-identity={ident}",
+                                           f"--force-media-title={label}"])
+        return (500 if job.state == "failed" else 202), job.dto()
 
     async def video_releases(self, request):
         return await self.video.releases(*self._video_target(request, episode=True))

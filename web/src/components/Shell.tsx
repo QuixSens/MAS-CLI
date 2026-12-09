@@ -17,6 +17,7 @@ const NAV: { page: string; label: string; icon: string }[] = [
   { page: "history", label: "History", icon: "history" },
   { page: "stats", label: "Statistics", icon: "chart" },
   { page: "local", label: "Local Media", icon: "folder" },
+  { page: "drive", label: "My Drive", icon: "database" },
 ];
 
 export function Sidebar({ page, mode, setMode, diag }: {

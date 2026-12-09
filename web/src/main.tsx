@@ -6,6 +6,7 @@ import { HistoryNav, NowPlayingBar, Search, Sidebar, Toasts, TvNav, type Mode } 
 import { ToastProvider, usePoll, useRoute } from "./hooks";
 import { ContinuePage, HistoryPage, HomePage, WatchlistPage } from "./pages/Library";
 import { LocalPage } from "./pages/Local";
+import { DrivePage } from "./pages/Drive";
 import { FilmPage } from "./pages/FilmPage";
 import { MediaPage } from "./pages/MediaPage";
 import { SettingsPage } from "./pages/Other";
@@ -79,7 +80,7 @@ function App({ tv }: { tv: boolean }) {
   };
   useEffect(() => {
     const titles: Record<string, string> = { home: "Home", continue: "Continue watching", history: "History", stats: "Statistics",
-      watchlist: "Watchlist", local: "Local media", search: "Search", settings: "Settings", discover: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
+      watchlist: "Watchlist", local: "Local media", drive: "My Drive", search: "Search", settings: "Settings", discover: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
     document.title = `${titles[route.page] ?? "Watch Tracker"} · Watch Tracker`;
   }, [route.page]);
 
@@ -103,6 +104,7 @@ function App({ tv }: { tv: boolean }) {
     case "stats": page = <StatsPage />; break;
     case "watchlist": page = <WatchlistPage />; break;
     case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Local media is not on this device">Files on the PC are only browsable from the PC.</Empty>; break;
+    case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="My Drive is on the PC">Drive files play in the PC's player.</Empty>; break;
     case "search": page = tv ? <SearchPage initial={loadMode()} /> : <Empty icon="compass" title="Page not found" action={<a className="btn" href="#/home">Go home</a>} />; break;
     case "media": page = <MediaPage key={route.param} id={route.param} raw={route.query.get("raw") === "1"} />; break;
     case "work": page = <FilmPage key={route.param} id={route.param} />; break;

@@ -16,8 +16,7 @@ export function StatsPage() {
       <div className="page-head">
         <div>
           <h1>Statistics</h1>
-          <p>Viewing time is wall-clock time actually spent playing - pauses, seeks and buffering are excluded.
-            Content played is media time, which differs at other speeds.</p>
+          <p title="Viewing time excludes pauses, seeks and buffering. Content played is media time, which differs at other speeds.">Time actually spent watching.</p>
         </div>
         <div className="segmented" role="group" aria-label="Period">
           {PERIODS.map(([v, l]) => <button key={v} aria-pressed={period === v} onClick={() => setPeriod(v)}>{l}</button>)}

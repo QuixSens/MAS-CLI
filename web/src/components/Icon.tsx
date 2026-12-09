@@ -28,6 +28,11 @@ const PATHS: Record<string, string> = {
   back: "M19 12H5m6 6-6-6 6-6",
   video: "M3 6h12v12H3zm12 4 6-3v10l-6-3",
   download: "M12 3v12m-5-5 5 5 5-5M4 19h16",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  cloud: "M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.75 4.75 0 0 1-.5 9.5z",
+  layers: "M12 3 2 8l10 5 10-5zM2 13l10 5 10-5",
+  external: "M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  chevron: "M6 9l6 6 6-6",
 };
 
 export function Icon({ name, size = 18, className }: { name: keyof typeof PATHS | string; size?: number; className?: string }) {
@@ -36,7 +41,7 @@ export function Icon({ name, size = 18, className }: { name: keyof typeof PATHS 
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true"
       fill={filled ? "currentColor" : "none"} stroke={filled ? "none" : "currentColor"}
-      strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      strokeWidth={name === "more" ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />
     </svg>
   );

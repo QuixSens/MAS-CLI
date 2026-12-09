@@ -2,25 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ApiError, get, post, type Video, type VideoCaption, type VideoCopy, type VideoProvider, type VideoRelease,
   type VideoDownload, type VideoReleases, type VideoState, type VideoTitle } from "../api";
 import { Art } from "../components/Art";
-import { Empty, ErrorState, Loading, Notice, PlayFailure, Progress } from "../components/Bits";
+import { Empty, ErrorState, Loading, Menu, PlayFailure, Progress } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { clock, duration, relative, titleHref } from "../format";
 import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
 import { isTv, useFeature } from "../tv/tv";
+import { ElsewherePanels } from "./Drive";
+import { BUCKETS, bucket as bucketOf, describe as describeName, leftover, size } from "../releases";
 
 const PROVIDER: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u",
   moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies",
-  vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", all: "All sources" };
+  vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", all: "All sources",
+  drive: "My Drive", local: "a local file" };
 const PROVIDERS = ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood"] as const;
 type SearchFailure = { code: string; message: string };
 
 export { titleHref }; // lives in format.ts so Media/Library can use it without an import cycle
-
-function size(bytes: number | null): string | null {
-  // MovieBox sometimes reports one placeholder size (~0.8 MB) for every release; no film is that small.
-  if (!bytes || bytes < 50e6) return null;
-  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
-}
 
 /** Higher first; releases that just failed last. */
 function better(a: VideoRelease, b: VideoRelease): number {
@@ -171,7 +168,7 @@ export function VideoDiscoverPage({ query: params }: { query: URLSearchParams })
       <div className="page-head">
         <div>
           <h1>Discover movies & series</h1>
-          <p>MovieBox-TUI's own catalog and providers. Releases and streams are looked up when you open a title.</p>
+          
         </div>
         <div className="toolbar">
           <div className="segmented" role="group" aria-label="Provider">
@@ -357,9 +354,11 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   // Sources not finished yet (asking, or asking again after a partial / failed answer); copies still being found.
   const stillAsking = [relState, ...others.map((c) => listing[`${c.provider}|${c.subject}`] ?? "loading")]
     .filter((s) => s === "loading" || s === "retrying").length;
+  const failedSources = [relState, ...others.map((c) => listing[`${c.provider}|${c.subject}`])].filter((s) => s === "failed").length;
   const discovering = stillAsking > 0 || copiesPending.length > 0 || (copies.loading && !copies.data);
   const caps = useApi<{ items: VideoCaption[] }>(chosen?.captions ? `/video/captions?release=${chosen.release_id}` : null);
   const [caption, setCaption] = useState<string>("");
+  const [quality, setQuality] = useState<string>("all");
   useEffect(() => setCaption(""), [release]);
 
   const { play, busy, failure } = usePlay(() => detail.reload());
@@ -387,9 +386,9 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     const timer = window.setTimeout(reloadDownloads, 2000);
     return () => window.clearTimeout(timer);
   }, [downloads.data, downloading, reloadDownloads]);
-  const startDownload = async () => {
+  const startDownload = async (id: string) => {
     try {
-      await post("/video/download", { release_id: release });
+      await post("/video/download", { release_id: id });
       push({ kind: "success", title: "Downloading", body: "It is listed under Downloads below; play it from there." });
       reloadDownloads();
     } catch (e) {
@@ -454,17 +453,14 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
           <Art title={t.title} shape="poster" image={poster} showTitle={false} />
           <div className="anime-meta">
             <div className="card-meta" style={{ flexWrap: "wrap" }}>
-              <span className="chip">{PROVIDER[t.provider] ?? t.provider}</span>
-              <span className="chip outline">{t.series ? "Series" : "Movie"}</span>
-              {year && <span className="faint">{year}</span>}
-              {genres.length > 0 && <span className="faint">· {genres.slice(0, 3).join(", ")}</span>}
+              <span className="faint">{[t.series ? "Series" : "Movie", year, genres.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}</span>
             </div>
             <h1 className="hero-title">{t.title}</h1>
             <div className="hero-facts">
               {facts.filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
             </div>
             {description && <p className="synopsis">{description}</p>}
-            {st?.elsewhere && <div className="faint">Progress from {PROVIDER[st.elsewhere] ?? st.elsewhere}</div>}
+            {st?.elsewhere && resumable && <div className="faint">Continues where you left off on {PROVIDER[st.elsewhere] ?? st.elsewhere}</div>}
             {t.dubs.length > 1 && (
               <div className="toolbar" aria-label="Audio">
                 <span className="faint">Audio</span>
@@ -492,17 +488,11 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
                   <Icon name="restart" size={15} />Start over
                 </button>
               )}
-              {canDownload && (
-                <button className="btn" disabled={!release} onClick={startDownload}
-                  title="Save the selected release, then play it from Downloads (best for big remuxes and hosts that cannot seek)">
-                  <Icon name="download" size={15} />Download
-                </button>
-              )}
-              <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Add to watchlist</button>
+              <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Watchlist</button>
               {!t.series && (t.work_id != null
-                ? <a className="btn ghost" href={`#/work/${t.work_id}`}><Icon name="film" size={15} />Film page →</a>
-                : <button className="btn ghost" disabled={opening} onClick={openFilm}><Icon name="film" size={15} />{opening ? "Opening…" : "Film page →"}</button>)}
-              {mediaId != null && <a className="btn ghost" href={`#/media/${mediaId}?raw=1`}><Icon name="history" size={15} />History</a>}
+                ? <a className="btn ghost" href={`#/work/${t.work_id}`}><Icon name="film" size={15} />Film page</a>
+                : <button className="btn ghost" disabled={opening} onClick={openFilm}><Icon name="film" size={15} />{opening ? "Opening…" : "Film page"}</button>)}
+              {t.series && mediaId != null && <a className="btn ghost" href={`#/media/${mediaId}?raw=1`}><Icon name="history" size={15} />History</a>}
             </div>
           </div>
         </div>
@@ -532,10 +522,10 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
                   return (
                     <button key={e.number} role="listitem" aria-pressed={isSel}
                       className={`ep ${watched ? "watched" : ""} ${isSel ? "current" : ""}`}
-                      title={[e.title, s?.last_watched_at ? `last watched ${relative(s.last_watched_at)} · ${duration(s.viewing_seconds)} viewed` : null].filter(Boolean).join(" · ") || undefined}
+                      title={[e.title, s?.elsewhere ? `played on ${PROVIDER[s.elsewhere] ?? s.elsewhere}` : null, s?.last_watched_at ? `last watched ${relative(s.last_watched_at)} · ${duration(s.viewing_seconds)} viewed` : null].filter(Boolean).join(" · ") || undefined}
                       onClick={() => go(titlePath(subject, epKey(seasonObj.number, e.number)), { replace: true })}>
                       <span className="ep-num">{e.number}</span>
-                      <span className="ep-sub">{watched && <Icon name="check" size={12} />}{sub}{s?.elsewhere ? ` · ${PROVIDER[s.elsewhere] ?? s.elsewhere}` : ""}</span>
+                      <span className="ep-sub">{watched && <Icon name="check" size={12} />}{sub}</span>
                       {partial && s?.duration ? <Progress value={s.resume_target / s.duration} /> : null}
                     </button>
                   );
@@ -544,58 +534,53 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
               <div className="ep-legend">
                 <span><i style={{ background: "var(--good)" }} />Watched</span>
                 <span><i style={{ background: "var(--accent)" }} />Selected</span>
-                <span>Pick an episode, then a release below. Playback resumes where the tracker last saw you.</span>
               </div>
             </>
           )}
         </section>
       )}
 
+      {!isTv() && sel && <ElsewherePanels key={`d${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
+        season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="drive" />}
+
       <section className="section">
         <div className="section-head">
           <h2>Releases{t.series && sel ? ` · ${tag(sel.season, sel.episode)}` : ""}</h2>
-          {chosen?.captions && (
-            <div className="toolbar">
-              <label className="faint" htmlFor="subs">Subtitles</label>
-              <select id="subs" className="select" value={caption} onChange={(e) => setCaption(e.target.value)}
+          <div className="toolbar">
+            <QualityFilter ranked={ranked} value={quality} onChange={setQuality} />
+            {chosen?.captions && (
+              <select id="subs" className="select" value={caption} onChange={(e) => setCaption(e.target.value)} aria-label="Subtitles"
                 disabled={caps.loading || !caps.data?.items.length}>
-                <option value="">{caps.loading ? "Loading subtitles…" : caps.data?.items.length ? "None (or built-in)" : "No external subtitles"}</option>
-                {caps.data?.items.map((c) => <option key={c.caption_id} value={c.caption_id}>{c.name}</option>)}
+                <option value="">{caps.loading ? "Loading subtitles…" : caps.data?.items.length ? "Subtitles: built-in only" : "No external subtitles"}</option>
+                {caps.data?.items.map((c) => <option key={c.caption_id} value={c.caption_id}>Subtitles: {c.name}</option>)}
               </select>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         <PlayFailure failure={failure} />
-        {chosen && (
-          <div className="release-pick" role="status">
-            <span className="faint">{pickedId && release === pickedId ? "Your pick" : release === lastPlayed?.release_id ? "Played last time" : release === alike?.release_id ? "Your usual quality" : "Best available"}:</span>
-            <b>{PROVIDER[chosen.source] ?? chosen.source}</b>
-            <span>{[chosen.quality, chosen.tier, size(chosen.size_bytes)].filter(Boolean).join(" · ")}</span>
-            {ranked.length > 1 && <span className="faint">· {ranked.length} releases from {sourceCount} source{sourceCount === 1 ? "" : "s"}.
-              If it will not open, the next best of the same quality plays instead.</span>}
-            {discovering && <span className="faint">· Still asking {stillAsking || copiesPending.length} source{(stillAsking || copiesPending.length) === 1 ? "" : "s"}; the list grows as they answer.</span>}
+        {/* Every source's releases in one list, best first. How each source's listing went is one quiet line;
+            its details (asking, failed, partial: ask again) open below it. The listings stay mounted either way. */}
+        <details className="rel-sources">
+          <summary>
+            {ranked.length > 0 && <span>{ranked.length} release{ranked.length === 1 ? "" : "s"} from {sourceCount} source{sourceCount === 1 ? "" : "s"}</span>}
+            {discovering && <span className="faint"><Icon name="loader" size={12} className="spin" /> asking {Math.max(stillAsking, copiesPending.length, 1)} more…</span>}
+            {failedSources > 0 && <span className="warn-text">{failedSources} did not answer</span>}
+            <span className="faint rel-sources-hint">Sources</span>
+          </summary>
+          <div className="source-status" aria-label="Sources">
+            <SourceStatus name={PROVIDER[t.provider] ?? t.provider} error={rel.error} retry={rel.reload}
+              items={rel.data?.items} state={relState} incomplete={rel.data?.incomplete} what={what} />
+            {sel && others.map((c) => (
+              <CopyReleases key={`${c.provider}|${c.subject}`} copy={c} season={sel.season} episode={sel.episode}
+                listed={listed} onLoad={remember} onState={report} what={what} />
+            ))}
+            {copiesPending.length > 0 && <span className="faint">Still searching {copiesPending.map((p) => PROVIDER[p] ?? p).join(", ")}…</span>}
           </div>
-        )}
-        {/* Every source's releases in one list, best first: the best one is never at the bottom of another
-            source's block. Each source's own state (asking, how many, failed) is one line above it. */}
-        <div className="source-status" aria-label="Sources">
-          <SourceStatus name={PROVIDER[t.provider] ?? t.provider} error={rel.error} retry={rel.reload}
-            items={rel.data?.items} state={relState} incomplete={rel.data?.incomplete} what={what} />
-          {sel && others.map((c) => (
-            <CopyReleases key={`${c.provider}|${c.subject}`} copy={c} season={sel.season} episode={sel.episode}
-              listed={listed} onLoad={remember} onState={report} what={what} />
-          ))}
-        </div>
-        <ReleaseList key={relPath ?? ""} ranked={ranked} release={release} best={best?.release_id} onPick={setRelease}
+        </details>
+        <ReleaseList key={relPath ?? ""} ranked={ranked} title={t.title} release={release} best={best?.release_id} onPick={setRelease}
+          onPlay={(id) => { setRelease(id); play({ video: { release_id: id, ...(caption && id === release ? { caption_id: caption } : {}) } }, label); }}
+          onDownload={canDownload ? startDownload : undefined} busy={!!busy} filter={quality}
           empty={discovering ? "Asking the sources for releases…" : `No source has releases${what ? ` for ${what}` : ""} right now.`} />
-        {copies.loading && !copies.data && <div className="faint">Looking for this title on the other sources…</div>}
-        {copiesPending.length > 0 && (
-          <div className="faint" role="status">Still searching {copiesPending.map((p) => PROVIDER[p] ?? p).join(", ")}…</div>
-        )}
-        {chosen && chosen.source !== provider && (
-          <div className="faint">Selected: a {PROVIDER[chosen.source] ?? chosen.source} release. Its progress is shared with this
-            title's other copies.</div>
-        )}
         {mine.length > 0 && (
           <>
             <div className="section-head" style={{ marginTop: 12 }}><h3>Downloads</h3></div>
@@ -627,10 +612,8 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             </div>
           </>
         )}
-        <Notice>Streams come from {[t.provider, ...others.map((c) => c.provider)].filter((p, i, a) => a.indexOf(p) === i)
-          .map((p) => PROVIDER[p] ?? p).join(", ")} through MovieBox-TUI's own engine and play {isTv()
-          ? <>on this TV. Press Back during playback to stop.</>
-          : <>in the bundled mpv: press <kbd>Q</kbd> or use the player's close button to stop, <kbd>?</kbd> for every shortcut.</>}</Notice>
+        {!isTv() && sel && <ElsewherePanels key={`${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
+          season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="ola" />}
       </section>
     </>
   );
@@ -664,13 +647,31 @@ function tracksLine(t: FileTracks): string {
   return [video, `Audio: ${audio.join(", ") || "none"}`, `Subtitles: ${subs.length ? subs.join(", ") : "none"}`].join(" · ");
 }
 
-function ReleaseRow({ r, release, best, onPick, source }: {
-  r: VideoRelease; release: string; best?: string; onPick: (id: string) => void; source?: string;
+const bucket = (r: VideoRelease) => bucketOf(r.resolution, r.quality, r.filename);
+
+/** One file, as several sources list it (MoviesDrive, ZinkMovies and HDHub4u often link the same upload). */
+type Group = { r: Known; also: Known[] };
+
+/** The same file on several sources -> one row: same quality bucket and size within 1 %. Best ranked first. */
+function groupReleases(ranked: Known[]): Group[] {
+  const out: Group[] = [];
+  for (const r of ranked) {
+    const g = r.size_bytes && r.size_bytes > 50e6 ? out.find((x) => x.r.size_bytes && bucket(x.r) === bucket(r)
+      && Math.abs(x.r.size_bytes - r.size_bytes!) / x.r.size_bytes < 0.01 && !!x.r.theatre === !!r.theatre) : undefined;
+    if (g && g.r.source !== r.source && !g.also.some((a) => a.source === r.source)) g.also.push(r);
+    else if (!g) out.push({ r, also: [] });
+  }
+  return out;
+}
+
+function ReleaseRow({ g, title, release, best, onPick, onPlay, onDownload, busy }: {
+  g: Group; title: string; release: string; best?: string; onPick: (id: string) => void; onPlay: (id: string) => void;
+  onDownload?: (id: string) => void; busy: boolean;
 }) {
+  const { r, also } = g;
   const canInspect = useFeature("inspect");
   const [tracks, setTracks] = useState<{ busy?: boolean; text?: string; error?: string }>({});
-  const inspect = async (e: { preventDefault(): void }) => {
-    e.preventDefault();
+  const inspect = async () => {
     setTracks({ busy: true });
     try {
       setTracks({ text: tracksLine(await get<FileTracks>(`/video/inspect?release=${encodeURIComponent(r.release_id)}`)) });
@@ -678,36 +679,94 @@ function ReleaseRow({ r, release, best, onPick, source }: {
       setTracks({ error: (err as Error).message });
     }
   };
+  const selected = r.release_id === release || also.some((a) => a.release_id === release);
+  const drive = r.drive_page ?? also.find((a) => a.drive_page)?.drive_page ?? null;
+  const what = describeName(r.filename, r.theatre ? null : r.tier) || leftover(r.filename, title) || "Release";
+  const sources = [r, ...also].map((x) => PROVIDER[x.source] ?? x.source);
+  const meta = [r.codec, r.language, sources.length > 2 ? `${sources[0]} +${sources.length - 1}` : sources.join(", ")].filter(Boolean).join(" · ");
+  const flags = [
+    r.release_id === best && <span key="b" className="chip good" title="Best of every source: resolution, how it was made, then size">Best</span>,
+    r.last_played && <span key="l" className="chip">Played last time</span>,
+    r.theatre && <span key="t" className="chip warn" title="Filmed in a cinema (CAM / TS / TC): poor picture and sound">Theatre recording</span>,
+    r.other_title && <span key="o" className="chip warn" title="The file is named after another title; the source may have filed it under the wrong show">Named “{r.other_title}”</span>,
+    r.down && <span key="d" className="chip warn" title="It would not open a moment ago; it is tried again in half an hour">Down just now</span>,
+  ].filter(Boolean);
   return (
-    <label className={`row release ${r.release_id === release ? "selected" : ""} ${r.down ? "down" : ""}`}>
-      <input type="radio" name="release" value={r.release_id} checked={r.release_id === release}
-        onChange={() => onPick(r.release_id)} />
-      <div className="row-title">
-        <b className="ellipsis" title={r.filename}>{r.filename}</b>
-        <div className="card-meta" style={{ flexWrap: "wrap" }}>
-          {source && <span className="chip">{source}</span>}
-          {r.quality && <span className="chip accent">{r.quality}</span>}
-          {r.release_id === best && <span className="chip good" title="The best graded release of every source: resolution (up to 1080p), how it was made, then size">Best</span>}
-          {r.tier && !r.theatre && <span className="chip outline">{r.tier}</span>}
-          {r.theatre && <span className="chip warn" title="Filmed in a cinema (CAM / TS / TC): poor picture and sound">Theatre recording</span>}
-          {r.other_title && <span className="chip warn" title="The file is named after another title; the source may have filed it under the wrong show">Named “{r.other_title}”</span>}
-          {r.down && <span className="chip warn" title="It would not open a moment ago; it is tried again in half an hour">Down just now</span>}
-          {r.dash && <span className="chip outline" title="Played through MovieBox's DASH stream proxy">DASH</span>}
-          {r.captions && <span className="chip outline">Subtitles</span>}
-          {r.last_played && <span className="chip good">Played last time</span>}
-          <span className="faint">{[size(r.size_bytes), r.codec, r.language, r.mirrors.length > 1 ? `${r.mirrors.length} mirrors` : null].filter(Boolean).join(" · ")}</span>
-          {canInspect && !r.dash && !tracks.text && (
-            <button className="btn ghost" style={{ padding: "2px 8px", fontSize: 12 }} disabled={tracks.busy} onClick={inspect}
-              title="Read the start of the file and show its real video, audio and subtitle tracks (labels are often wrong)">
-              {tracks.busy ? "Reading…" : "Inspect"}
-            </button>
-          )}
+    <div className={`rel ${selected ? "selected" : ""} ${r.down ? "down" : ""}`} onClick={() => onPick(r.release_id)}>
+      <input type="radio" name="release" className="sr-only" value={r.release_id} checked={selected}
+        onChange={() => onPick(r.release_id)} aria-label={[r.quality, what, size(r.size_bytes), sources[0]].filter(Boolean).join(", ")} />
+      <span className={`rel-q q-${bucket(r).toLowerCase()}`}>{bucket(r) === "Other" ? (r.quality ?? "?") : bucket(r)}</span>
+      <div className="rel-main" title={[r.filename, ...also.map((a) => a.filename)].filter((f, i, a) => a.indexOf(f) === i).join("\n")}>
+        <div className="rel-what">
+          <span className="ellipsis">{what}</span>
+          {flags}
         </div>
-        {tracks.text && <div className="faint" style={{ fontSize: 12 }}>File: {tracks.text}</div>}
-        {tracks.error && <div className="faint" style={{ fontSize: 12 }}>{tracks.error}</div>}
+        <div className="rel-meta ellipsis" title={sources.length > 2 ? `On ${sources.join(", ")}` : undefined}>{meta}</div>
+        {tracks.text && <div className="rel-tracks">{tracks.text}</div>}
+        {tracks.error && <div className="rel-tracks">{tracks.error}</div>}
       </div>
-      <span className="faint ellipsis col-optional">{r.host?.replace(/^https?:\/\//, "")}</span>
-    </label>
+      <span className="rel-size">{size(r.size_bytes) ?? ""}</span>
+      <div className="rel-actions">
+        <button className="btn small rel-play" disabled={busy} aria-label={`Play ${[r.quality, what].filter(Boolean).join(" ")}`}
+          onClick={(e) => { e.stopPropagation(); onPlay(r.release_id); }}>
+          <Icon name="play" size={13} />Play
+        </button>
+        {!isTv() && (
+          <Menu label="More for this release" items={[
+            onDownload && { label: "Download", icon: "download", onSelect: () => onDownload(r.release_id),
+              hint: "Save it, then play it from Downloads below (best for big files and hosts that cannot seek)" },
+            !!drive && { label: "Save to Drive", icon: "cloud", href: drive,
+              hint: "Opens the file's GDFlix page: sign in there with your Drive account to copy it into your Google Drive" },
+            canInspect && !r.dash && !tracks.text && { label: tracks.busy ? "Reading…" : "Inspect tracks", icon: "layers", onSelect: inspect,
+              hint: "Read the start of the file: its real video, audio and subtitle tracks (names are often wrong)" },
+          ]} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+const SHOWN_RELEASES = 8;
+
+/** Every source's releases of the selected film / episode, best first; one row per file, a quality filter on top. */
+function ReleaseList({ ranked, title, release, best, onPick, onPlay, onDownload, busy, empty, filter }: {
+  ranked: Known[]; title: string; release: string; best?: string; onPick: (id: string) => void; onPlay: (id: string) => void;
+  onDownload?: (id: string) => void; busy: boolean; empty: string; filter: string;
+}) {
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [filter]);
+  const groups = useMemo(() => groupReleases(ranked), [ranked]);
+  if (!ranked.length) return <div className="faint rel-empty">{empty}</div>;
+  const inFilter = filter === "all" ? groups : groups.filter((g) => bucket(g.r) === filter);
+  const top = all ? inFilter : inFilter.slice(0, SHOWN_RELEASES);
+  // The selected release stays visible even when it ranks lower down.
+  const sel = inFilter.find((g) => g.r.release_id === release || g.also.some((a) => a.release_id === release));
+  const shown = !sel || top.includes(sel) ? top : [...top, sel];
+  return (
+    <>
+      <div className="panel rels" role="radiogroup" aria-label="Releases, best first">
+        {shown.map((g) => <ReleaseRow key={g.r.release_id} g={g} title={title} release={release} best={best} onPick={onPick}
+          onPlay={onPlay} onDownload={onDownload} busy={busy} />)}
+      </div>
+      {inFilter.length > SHOWN_RELEASES && (
+        <button className="btn ghost small rel-more" onClick={() => setAll((a) => !a)}>
+          <Icon name="chevron" size={14} className={all ? "flip" : ""} />{all ? "Show fewer" : `Show ${inFilter.length - SHOWN_RELEASES} more`}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** The quality filter above the list: only the qualities there are, with how many files each. */
+function QualityFilter({ ranked, value, onChange }: { ranked: Known[]; value: string; onChange: (v: string) => void }) {
+  const groups = useMemo(() => groupReleases(ranked), [ranked]);
+  const counts = BUCKETS.map((b) => [b, groups.filter((g) => bucket(g.r) === b).length] as const).filter(([, n]) => n > 0);
+  if (counts.length < 2) return null;
+  return (
+    <div className="segmented" role="group" aria-label="Quality">
+      <button aria-pressed={value === "all"} onClick={() => onChange("all")}>All</button>
+      {counts.map(([b, n]) => <button key={b} aria-pressed={value === b} onClick={() => onChange(b)}>{b} <span className="faint">{n}</span></button>)}
+    </div>
   );
 }
 
@@ -732,32 +791,6 @@ function SourceStatus({ name, title, href, error, retry, items, state, incomplet
     <span className={`src ${tone}`} role="status" title={title}>
       <b>{href ? <a href={href}>{name}</a> : name}</b><span className="faint">·</span>{text}
     </span>
-  );
-}
-
-const SHOWN_RELEASES = 12;
-
-/** Every source's releases of the selected film / episode, best first (the order the Best pick uses). */
-function ReleaseList({ ranked, release, best, onPick, empty }: {
-  ranked: Known[]; release: string; best?: string; onPick: (id: string) => void; empty: string;
-}) {
-  const [all, setAll] = useState(false);
-  if (!ranked.length) return <div className="faint">{empty}</div>;
-  const top = all ? ranked : ranked.slice(0, SHOWN_RELEASES);
-  // The selected release stays visible even when it ranks lower down.
-  const shown = top.some((r) => r.release_id === release) ? top : [...top, ...ranked.filter((r) => r.release_id === release)];
-  return (
-    <>
-      <div className="panel list" role="radiogroup" aria-label="Releases, best first">
-        {shown.map((r) => <ReleaseRow key={r.release_id} r={r} release={release} best={best} onPick={onPick}
-          source={PROVIDER[r.source] ?? r.source} />)}
-      </div>
-      {ranked.length > SHOWN_RELEASES && (
-        <div><button className="btn ghost" onClick={() => setAll((a) => !a)}>
-          {all ? "Show the best only" : `Show all ${ranked.length} releases`}
-        </button></div>
-      )}
-    </>
   );
 }
 

@@ -640,7 +640,7 @@ index ef46b91..1e4167b 100644
                  headers,
                  subtitle: None,
 diff --git a/src/providers/fourkhdhub/hubcloud.rs b/src/providers/fourkhdhub/hubcloud.rs
-index f1a30af..8c08d40 100644
+index f1a30af..4bef383 100644
 --- a/src/providers/fourkhdhub/hubcloud.rs
 +++ b/src/providers/fourkhdhub/hubcloud.rs
 @@ -33,8 +33,17 @@ pub async fn resolve(
@@ -734,7 +734,7 @@ index f1a30af..8c08d40 100644
  pub async fn resolve_hubdrive(
      client: &reqwest::Client,
      drive_url: &str,
-@@ -107,6 +172,354 @@ pub async fn resolve_hubdrive(
+@@ -107,6 +172,358 @@ pub async fn resolve_hubdrive(
      resolve(client, &hubcloud_url, intent).await
  }
  
@@ -996,14 +996,18 @@ index f1a30af..8c08d40 100644
 +    Ok(out)
 +}
 +
-+/// A GDFlix file page (`https://<x>.gdflix.<tld>/file/<id>`; ZinkMovies, HDMovie2), or a link that redirects to one
-+/// (Bollyflix `dl.fastdlserver.<tld>/?id=…`).
++/// Hosts of GDFlix file pages and of the links that redirect to one: Bollyflix `dl.fastdlserver.<tld>/?id=…`;
++/// MoviesDrive (2026-12-10) `only-apis.com/file/<id>` -> gdflix.dad -> gdlink.dev -> gdflix.dev -> newN.gdflix.io.
++pub const GDFLIX_HOSTS: [&str; 4] = ["gdflix.", "fastdlserver.", "gdlink.", "only-apis."];
++
++/// A GDFlix file page (`https://<x>.gdflix.<tld>/file/<id>`; ZinkMovies, HDMovie2, MoviesDrive), or a link that
++/// redirects to one (see `GDFLIX_HOSTS`).
 +pub fn is_gdflix_url(raw: &str) -> bool {
 +    Url::parse(raw).is_ok_and(|u| {
 +        u.scheme() == "https"
 +            && u.host_str().is_some_and(|h| {
 +                let h = h.to_ascii_lowercase();
-+                h.contains("gdflix.") || h.contains("fastdlserver.")
++                GDFLIX_HOSTS.iter().any(|g| h.contains(g))
 +            })
 +    })
 +}
@@ -1089,7 +1093,7 @@ index f1a30af..8c08d40 100644
  pub async fn resolve_greenmotors(
      client: &reqwest::Client,
      drive_url: &str,
-@@ -126,11 +539,59 @@ pub async fn resolve_greenmotors(
+@@ -126,11 +543,59 @@ pub async fn resolve_greenmotors(
          resolve(client, &target_url, intent).await
      } else if target_url.contains("hubdrive.") {
          resolve_hubdrive(client, &target_url, intent).await
@@ -1149,7 +1153,7 @@ index f1a30af..8c08d40 100644
  fn validate_greenmotors_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
-@@ -297,7 +758,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
+@@ -297,7 +762,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
  fn validate_resolver_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
@@ -1161,7 +1165,7 @@ index f1a30af..8c08d40 100644
      {
          return Err(FourKHdHubError::InvalidUrl(raw.into()));
      }
-@@ -468,6 +932,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
+@@ -468,6 +936,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
      }
  }
  
@@ -1197,7 +1201,7 @@ index f1a30af..8c08d40 100644
  fn clean_label(label: &str) -> String {
      let clean = label.split_whitespace().collect::<Vec<_>>().join(" ");
      if clean.is_empty() {
-@@ -481,6 +974,69 @@ fn clean_label(label: &str) -> String {
+@@ -481,6 +978,70 @@ fn clean_label(label: &str) -> String {
  mod tests {
      use super::*;
  
@@ -1230,6 +1234,7 @@ index f1a30af..8c08d40 100644
 +        assert_eq!(gdflix_target("https://files.example/x.mkv").as_deref(), Some("https://files.example/x.mkv"));
 +        assert!(is_gdflix_url("https://new11.gdflix.io/file/go13V3PdUlHewSm"));
 +        assert!(is_gdflix_url("https://dl.fastdlserver.site/?id=LzkydjJD"));
++        assert!(is_gdflix_url("https://only-apis.com/file/6sizgvId1zS6STZ"));
 +        assert!(!is_gdflix_url("http://gdflix.vip/file/x"));
 +    }
 +
@@ -1267,7 +1272,7 @@ index f1a30af..8c08d40 100644
      #[test]
      fn validates_and_encodes_unencoded_playback_paths() {
          let raw = "https://cdn.example.com/0:/Game of Thrones/Game.of.Thrones.S01E01.[1080p].mkv";
-@@ -499,6 +1055,15 @@ mod tests {
+@@ -499,6 +1060,15 @@ mod tests {
          assert!(validate_playback_url("https://example.com/login.php").is_err());
      }
  
@@ -1283,7 +1288,7 @@ index f1a30af..8c08d40 100644
      #[test]
      fn scores_mirrors_by_priority() {
          assert_eq!(
-@@ -577,4 +1142,19 @@ mod tests {
+@@ -577,4 +1147,19 @@ mod tests {
              Some("TEST_PAYLOAD_ABC123")
          );
      }
@@ -1377,10 +1382,10 @@ index 8e12a39..540ed00 100644
  }
 diff --git a/src/providers/hubsite/client.rs b/src/providers/hubsite/client.rs
 new file mode 100644
-index 0000000..4660162
+index 0000000..41cc019
 --- /dev/null
 +++ b/src/providers/hubsite/client.rs
-@@ -0,0 +1,1039 @@
+@@ -0,0 +1,1040 @@
 +use super::imdb;
 +use super::index::{self, Entry, Group, PostFacts};
 +use super::page::{self, Link};
@@ -1430,9 +1435,9 @@ index 0000000..4660162
 +/// Post pages read for that per search (the answers are kept), and per title opened.
 +const SEARCH_FACT_POSTS: usize = 24;
 +const TITLE_FACT_POSTS: usize = 48;
-+const RESOLVER_HOSTS: [&str; 13] = [
++const RESOLVER_HOSTS: [&str; 15] = [
 +    "hubcloud.", "hubdrive.", "greenmotors.", "greenmountmotors.", "pixeldrain.", "skydrop.", "vcloud.", "gdflix.", "fastdlserver.",
-+    "mcloud.", "fastdl.", "m-drive.", "vegadrive.",
++    "gdlink.", "only-apis.", "mcloud.", "fastdl.", "m-drive.", "vegadrive.",
 +];
 +
 +pub struct Loaded {
@@ -1530,6 +1535,7 @@ index 0000000..4660162
 +    let host = host_of(href);
 +    for (needle, label) in [("hubcloud.", "HubCloud"), ("hubdrive.", "HubDrive"), ("greenmotors.", "GreenMotors"),
 +                            ("greenmountmotors.", "GreenMotors"), ("pixeldrain.", "Pixeldrain"), ("skydrop.", "Skydrop"), ("vcloud.", "V-Cloud"), ("gdflix.", "GDFlix"), ("fastdlserver.", "GDFlix"),
++                            ("gdlink.", "GDFlix"), ("only-apis.", "GDFlix"),
 +                            ("mcloud.", "M-Cloud"), ("fastdl.", "G-Direct"), ("m-drive.", "M-Drive"), ("vegadrive.", "M-Drive")] {
 +        if host.contains(needle) {
 +            return label.to_string();

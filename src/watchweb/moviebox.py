@@ -578,6 +578,18 @@ class _SearchRun:
         return not self.done or time.monotonic() - self.started < (SEARCH_FAILED_CACHE_S if failed else SEARCH_CACHE_S)
 
 
+def _drive_page(url) -> str | None:
+    """A file page that can copy the file into the viewer's Google Drive (GDFlix), shown as a link the
+    browser opens. Only an https GDFlix page, or a link that redirects to one (fastdlserver, gdlink, only-apis), passes."""
+    if not isinstance(url, str):
+        return None
+    from urllib.parse import urlsplit
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    ok = parts.scheme == "https" and any(g in host for g in ("gdflix.", "fastdlserver.", "gdlink.", "only-apis."))
+    return url if ok else None
+
+
 class VideoService:
     # Class default as well as the __init__ argument: code (and test doubles) that builds the service without
     # __init__ keeps the desktop behaviour (mpv started by the bridge).
@@ -994,7 +1006,7 @@ class VideoService:
         return {"release_id": token, "filename": r.get("filename"), "quality": r.get("quality"),
                 "resolution": r.get("resolution") or None, "size_bytes": r.get("size_bytes"),
                 "codec": r.get("codec"), "language": r.get("language"), "mirrors": r.get("mirrors") or [],
-                "host": r.get("host"), "dash": bool(r.get("dash")), "captions": bool(r.get("captions")),
+                "host": r.get("host"), "drive_page": _drive_page(r.get("drive_page")), "dash": bool(r.get("dash")), "captions": bool(r.get("captions")),
                 "last_played": bool(wanted) and bool(wanted.get("exact")) and wanted.get("provider") == provider
                 and wanted.get("subject") == subject and r.get("filename") == wanted.get("filename"),
                 "match": similarity(wanted, {**r, "tier": grade["tier"]}, provider) if wanted else 0,

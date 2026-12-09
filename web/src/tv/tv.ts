@@ -52,7 +52,7 @@ export function useTvFlag(): boolean {
 
 export interface SessionInfo {
   platform?: "desktop" | "android-tv";
-  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; stop_any?: boolean };
+  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; drive?: boolean; stop_any?: boolean };
 }
 
 let session: SessionInfo | null = null;
@@ -63,7 +63,7 @@ export function loadSession(): Promise<SessionInfo | null> {
   return asked;
 }
 
-export type Feature = "local" | "downloads" | "inspect";
+export type Feature = "local" | "downloads" | "inspect" | "drive";
 
 /**
  * Is a desktop-only feature available here? Always on the desktop. On the TV the session decides;

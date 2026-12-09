@@ -104,10 +104,12 @@ def resumable(conn, cfg: Config, limit=50) -> list[dict]:
     return out
 
 
-def up_next(conn, *, within_days: int = UP_NEXT_DAYS, limit: int = 100) -> list[dict]:
+def up_next(conn, *, within_days: int = UP_NEXT_DAYS, limit: int = 100, started_s: float = 30.0) -> list[dict]:
     """Shows whose newest finished episode was recent and whose next one has not been
     started, newest first: the finished episode's row, plus `next_episode`. Not a
-    list of everything unfinished, so a show left alone for a while drops off."""
+    list of everything unfinished, so a show left alone for a while drops off.
+    `started_s`: the next episode counts as started (Continue watching lists it) from this position on;
+    one opened for a few seconds stays up next, or the show would be in neither list."""
     since = now_ms() - within_days * 86_400_000
     rows = conn.execute(
         "SELECT m.*, mp.*, COALESCE(p.episode_count, m.episode_count) AS show_episodes"
@@ -130,7 +132,7 @@ def up_next(conn, *, within_days: int = UP_NEXT_DAYS, limit: int = 100) -> list[
             n += 1
         if r["show_episodes"] and n > r["show_episodes"]:
             continue                                           # finished the show
-        if n in states and (states[n]["resume_position"] or 0) > 0:
+        if n in states and (states[n]["resume_position"] or 0) >= started_s:
             continue                                           # already started: Continue watching has it
         d = dict(r)
         d["next_episode"] = n
@@ -366,8 +368,30 @@ def _state_at(r) -> int:
     return max(r["resume_at"] or 0, r["last_completed_at"] or 0, r["last_watched_at"] or 0)
 
 
+def _resume_lead(rows, cfg: Config):
+    """Of several copies of one film / episode, the one whose state counts: the newest - except that a peek (a
+    position under the resumable minimum, not a completion) does not take over from a copy with a real resume
+    point or a completion (opening the Drive copy for 20 s does not lose the 1:10:00 watched on MovieBox)."""
+    def real(r):
+        return bool(r["latest_completed"]) or (r["resume_position"] or 0) >= cfg.tracking.resumable_min_seconds
+    pool = [r for r in rows if real(r)] or list(rows)
+    return max(pool, key=lambda r: (_state_at(r), bool(r["latest_completed"]), -r["id"]))
+
+
+def resume_copy(conn, cfg: Config, ids) -> int | None:
+    """`_resume_lead` over media ids (the website resumes a film's / episode's copies from there)."""
+    ids = list(ids)
+    if not ids:
+        return None
+    q = ",".join("?" * len(ids))
+    rows = conn.execute(f"SELECT media_id AS id, resume_position, resume_at, latest_completed, last_completed_at,"
+                        f" last_watched_at FROM media_progress WHERE media_id IN ({q})", ids).fetchall()
+    return _resume_lead(rows, cfg)["id"] if rows else None
+
+
 def work_progress(conn, cfg: Config, work_id: int) -> dict | None:
-    """A film's status across all of its sources, by one rule: the newest state wins. Each source's
+    """A film's status across all of its sources, by one rule: the newest state wins (a short peek at another copy
+    aside, see `_resume_lead`). Each source's
     copy keeps its own resume point; the work is "completed" when the newest thing that happened to
     any copy is a completion (a tracked one, or a person's mark), "in progress" when it is a resumable
     position, and so on. Ties go to the completion, then to the oldest record, so the answer is the
@@ -381,7 +405,7 @@ def work_progress(conn, cfg: Config, work_id: int) -> dict | None:
         " mp.latest_completed, mp.watched, mp.completion_count, mp.last_completed_at, mp.last_watched_at,"
         " mp.total_active_seconds, mp.session_count FROM media m LEFT JOIN media_progress mp ON mp.media_id = m.id"
         f" WHERE m.id IN ({q})", ids).fetchall()
-    lead = max(rows, key=lambda r: (_state_at(r), bool(r["latest_completed"]), -r["id"]))
+    lead = _resume_lead(rows, cfg)
     target = resume_target(lead["resume_position"], bool(lead["latest_completed"]), cfg.tracking.resume_completed)
     if lead["latest_completed"]:
         status = "watched"

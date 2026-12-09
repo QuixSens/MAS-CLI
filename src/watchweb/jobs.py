@@ -140,7 +140,7 @@ class Jobs:
         job._attached_at, job._exited_at, job._noticed_slow = time.time(), None, False
         self._wake.set()
 
-    def start_local(self, path: str, *, start: float, label: str, target: dict) -> Job:
+    def start_local(self, path: str, *, start: float, label: str, target: dict, extra: list[str] | None = None) -> Job:
         with self._lock:
             for j in self._jobs.values():
                 if j._path == path and j.state == "launching" and time.time() - j.created_at < DEDUPE_S:
@@ -153,7 +153,7 @@ class Jobs:
                     self._jobs.pop(old.id, None)
         try:
             self.ensure_daemon()
-            extra = list(self.mpv_extra_args)
+            extra = list(self.mpv_extra_args) + list(extra or [])
             if self.mpv_env.get("WATCHWEB_TEST_IPC_DIR"):
                 extra.append(f"--input-ipc-server=\\\\.\\pipe\\watchweb-test-{job.id}")
             proc = launch.spawn_detached(self.paths, path, start=start, source="web", extra=extra,

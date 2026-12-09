@@ -153,3 +153,45 @@ export function RailSection({ title, link, posters, children }: {
     </section>
   );
 }
+
+/** A small "⋯" menu: a button and the actions it opens. Closes on a pick, Escape or a click elsewhere. */
+export function Menu({ label, items }: {
+  label: string;
+  items: ({ label: string; icon?: string; onSelect?: () => void; href?: string; hint?: string } | null | false | undefined)[];
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  const shown = items.filter(Boolean) as { label: string; icon?: string; onSelect?: () => void; href?: string; hint?: string }[];
+  if (!shown.length) return null;
+  return (
+    <div className="menu" ref={box}>
+      <button className="btn ghost icon-btn" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((o) => !o); }}>
+        <Icon name="more" size={18} />
+      </button>
+      {open && (
+        <div className="menu-pop" role="menu">
+          {shown.map((it) => it.href ? (
+            <a key={it.label} role="menuitem" href={it.href} target="_blank" rel="noopener noreferrer" title={it.hint}
+              onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
+              {it.icon && <Icon name={it.icon} size={15} />}<span>{it.label}</span><Icon name="external" size={13} className="menu-ext" />
+            </a>
+          ) : (
+            <button key={it.label} role="menuitem" title={it.hint}
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(false); it.onSelect?.(); }}>
+              {it.icon && <Icon name={it.icon} size={15} />}<span>{it.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

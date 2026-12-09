@@ -17,8 +17,7 @@ export function LocalPage() {
       <div className="page-head">
         <div>
           <h1>Local media</h1>
-          <p>Video files in the folders you add here. Playing one opens it in the bundled mpv; the tracker recognises
-            it again later even after a rename (by content), so its history and resume position follow it.</p>
+          <p>Videos in your folders. Progress follows a file even after it is renamed.</p>
         </div>
         <button className="btn primary" onClick={() => setAdding((a) => !a)}><Icon name="plus" size={16} />Add folder</button>
       </div>

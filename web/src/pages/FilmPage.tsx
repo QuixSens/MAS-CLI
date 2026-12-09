@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, post, type Rating, type WorkMetadata, type WorkPage, type WorkSource, type Item } from "../api";
 import { Art } from "../components/Art";
-import { Empty, ErrorState, Notice, OriginChip, Progress, RailSection, StatusChip } from "../components/Bits";
+import { Empty, ErrorState, Menu, Notice, Progress, RailSection, StatusChip } from "../components/Bits";
 import { ConfirmDialog } from "../components/Confirm";
 import { Icon } from "../components/Icon";
-import { PlayButtons } from "../components/Media";
 import { clock, dateTime, duration, relative, sourceLabel, titleHref } from "../format";
-import { go, libraryChanged, useApi, useToasts } from "../hooks";
+import { go, libraryChanged, useApi, usePlay, useToasts } from "../hooks";
 import { SessionsTable } from "./Library";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "The website could not reach its server.");
@@ -97,8 +96,7 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
 
       <div className="film-cols">
         <div className="film-side">
-          <Activity wp={wp} />
-          <PlaySection wp={wp} />
+          <WatchPanel wp={wp} />
           <Notes wp={wp} />
         </div>
         <div className="film-main">
@@ -277,81 +275,81 @@ function RatingsSection({ m, pending }: { m: WorkMetadata | null; pending: boole
   }
   if (!m) return null;
   const { ratings: r, weighted: w } = m;
+  const ok = (x?: Rating | null) => !!x && (x.status === "ok" || x.status === "embed") && (x.status === "embed" ? !!x.embed : x.value != null);
+  const rt = [ok(r.rt_tomatometer) && <Metric key="t" r={r.rt_tomatometer} unit="% of critics positive" name="Tomatometer" />,
+    ok(r.rt_audience) && <Metric key="a" r={r.rt_audience} unit="% audience" name="Audience score" />].filter(Boolean);
+  const missing = [!ok(r.letterboxd) && "Letterboxd", !ok(r.imdb) && "IMDb", r.tmdb && !ok(r.tmdb) && "TMDB",
+    !rt.length && "Rotten Tomatoes"].filter(Boolean) as string[];
+  if (!ok(r.letterboxd) && !ok(r.imdb) && !ok(r.tmdb) && !rt.length) {
+    return <section className="section"><h2>Ratings</h2><p className="faint">No ratings found for this film yet.</p></section>;
+  }
   return (
     <section className="section">
       <h2>Ratings</h2>
       <div className="rating-grid">
-        <article className="rating-card two" aria-label="Letterboxd rating">
-          <h3>Letterboxd</h3>
-          {r.letterboxd.status === "embed" && r.letterboxd.embed
-            ? <LetterboxdEmbed r={r.letterboxd} title={m.title ?? "this film"} />
-            : <Metric r={r.letterboxd} unit="out of 5" />}
-        </article>
-        <article className="rating-card" aria-label="IMDb rating">
-          <h3>IMDb</h3>
-          <Metric r={r.imdb} unit="out of 10" />
-        </article>
-        {r.tmdb && (  // absent from a server started before this field existed
-          <article className="rating-card" aria-label="TMDB rating">
-            <h3>TMDB</h3>
-            <Metric r={r.tmdb} unit="out of 10 · TMDB users" />
+        {w.score != null && (
+          <article className="rating-card weighted" aria-label="Combined score">
+            <h3>Combined <span className="faint rating-small">approximate</span></h3>
+            <div className="rating-value">{w.score.toFixed(1)}<span className="rating-of"> / 10</span></div>
+            <div className="rating-unit">from {w.sources_used} sources</div>
+            <button className="btn ghost small" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+              {why ? "Hide" : "How it's calculated"}</button>
+            {why && (
+              <>
+                <div style={{ overflowX: "auto" }}>
+                  <table className="table compact">
+                    <thead><tr><th>Source</th><th className="num">/10</th><th className="num">Weight</th><th className="num">Points</th></tr></thead>
+                    <tbody>
+                      {w.contributions.map((c) => (
+                        <tr key={c.key}><td>{c.label}</td><td className="num">{c.normalised.toFixed(1)}</td>
+                          <td className="num">{Math.round(c.effective_weight * 100)}%</td><td className="num">{c.points.toFixed(2)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="muted film-explain">{w.explanation}</p>
+                {w.missing.length > 0 && <p className="faint rating-small">Not counted (never treated as 0): {w.missing.map((x) => x.label).join(", ")}.</p>}
+                <div className="faint rating-small">Not endorsed by Letterboxd, IMDb or Rotten Tomatoes.</div>
+              </>
+            )}
           </article>
         )}
-        <article className="rating-card two" aria-label="Rotten Tomatoes ratings">
-          <h3>Rotten Tomatoes</h3>
-          <div className="rating-pair">
-            <Metric r={r.rt_tomatometer} unit="% of critics positive" name="Tomatometer" />
-            <Metric r={r.rt_audience} unit="% audience" name="Audience score" />
-          </div>
-        </article>
-        <article className="rating-card weighted" aria-label="Custom weighted score">
-          <h3>Custom weighted score <span className="chip warn">approximate</span></h3>
-          {w.score != null ? (
-            <>
-              <div className="rating-value">{w.score.toFixed(1)}<span className="rating-of"> / 10</span></div>
-              <div className="rating-unit">blend of {w.sources_used} sources below — not an official score</div>
-            </>
-          ) : <div className="rating-value off">Needs at least {w.min_sources} ratings</div>}
-          {w.contributions.length > 0 && (
-            <div style={{ overflowX: "auto" }}>
-              <table className="table compact">
-                <thead><tr><th>Source</th><th className="num">/10</th><th className="num">Base</th><th className="num">Used</th><th className="num">Points</th></tr></thead>
-                <tbody>
-                  {w.contributions.map((c) => (
-                    <tr key={c.key}>
-                      <td>{c.label}</td><td className="num">{c.normalised.toFixed(1)}</td>
-                      <td className="num">{Math.round(c.weight * 100)}%</td>
-                      <td className="num">{Math.round(c.effective_weight * 100)}%</td>
-                      <td className="num">{c.points.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {w.missing.length > 0 && (
-            <ul className="film-list faint">
-              {w.missing.map((x) => <li key={x.key}>{x.label}: not counted (never treated as 0)</li>)}
-            </ul>
-          )}
-          <button className="btn ghost small" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
-            {why ? "Hide" : "How is this calculated?"}</button>
-          {why && <p className="muted film-explain">{w.explanation}</p>}
-          <div className="faint rating-small">Not endorsed by Letterboxd, IMDb or Rotten Tomatoes.</div>
-        </article>
+        {ok(r.imdb) && <article className="rating-card" aria-label="IMDb rating"><h3>IMDb</h3><Metric r={r.imdb} unit="out of 10" /></article>}
+        {rt.length > 0 && (
+          <article className={`rating-card ${rt.length > 1 ? "two" : ""}`} aria-label="Rotten Tomatoes ratings">
+            <h3>Rotten Tomatoes</h3>
+            <div className="rating-pair">{rt}</div>
+          </article>
+        )}
+        {ok(r.tmdb) && <article className="rating-card" aria-label="TMDB rating"><h3>TMDB</h3><Metric r={r.tmdb!} unit="out of 10 · TMDB users" /></article>}
+        {ok(r.letterboxd) && (
+          <article className="rating-card two" aria-label="Letterboxd rating">
+            <h3>Letterboxd</h3>
+            {r.letterboxd.status === "embed" && r.letterboxd.embed
+              ? <LetterboxdEmbed r={r.letterboxd} title={m.title ?? "this film"} />
+              : <Metric r={r.letterboxd} unit="out of 5" />}
+          </article>
+        )}
       </div>
+      {missing.length > 0 && <div className="faint rating-small">No rating found on {missing.join(", ")}.</div>}
     </section>
   );
 }
 
-// ------------------------------------------------------------------ activity
+// ------------------------------------------------------------------ watch: one resume point, every copy
 
-function Activity({ wp }: { wp: WorkPage }) {
+/** Your progress on the film and how to play it. The copies (My Drive, a hub site, a local file) share one resume
+ * point: whichever was watched last; each plays from there. */
+function WatchPanel({ wp }: { wp: WorkPage }) {
   const { state, work } = wp;
   const [busy, setBusy] = useState(false);
   const { push } = useToasts();
-  const lead = (wp.sources.find((s) => s.is_lead) ?? wp.sources[0]) as Item | undefined;
+  const { play, busy: playing } = usePlay(libraryChanged);
+  const lead = wp.sources.find((s) => s.is_lead) ?? wp.sources[0];
+  const playable = wp.sources.filter((s) => s.play.web);
+  const first = lead?.play.web ? lead : playable[0];
   const chipItem = { ...(lead ?? {}), status: state.status, completion_count: state.completion_count } as Item;
+  const resumable = state.progress > 0 && !state.completed && state.resume_target > 0;
   const set = async (completed: boolean) => {
     setBusy(true);
     try {
@@ -364,51 +362,58 @@ function Activity({ wp }: { wp: WorkPage }) {
       setBusy(false);
     }
   };
+  const facts = [
+    state.last_watched_at ? `Last watched ${relative(state.last_watched_at)}${lead && wp.sources.length > 1 ? ` on ${sourceLabel(lead.origin, lead.provider)}` : ""}` : "Not watched yet",
+    state.completion_count ? `completed ${state.completion_count > 1 ? `${state.completion_count}×` : ""}${state.last_completed_at ? ` ${relative(state.last_completed_at)}` : ""}`.replace("completed  ", "completed ") : null,
+    state.viewing_seconds ? `${duration(state.viewing_seconds)} viewed` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <section className="panel film-panel" aria-labelledby="film-activity">
-      <h2 id="film-activity">Your activity</h2>
-      <div className="film-chips"><StatusChip item={chipItem} />
-        {state.completed_by === "manual" && <span className="chip outline">marked by you</span>}</div>
-      {state.progress > 0 && !state.completed && (
+    <section className="panel film-panel" aria-labelledby="film-watch">
+      <div className="watch-head">
+        <h2 id="film-watch">Watch</h2>
+        <span title={state.rule}><StatusChip item={chipItem} /></span>
+        {state.completed_by === "manual" && <span className="chip outline">marked by you</span>}
+      </div>
+      {resumable && (
         <div className="film-progress">
           <Progress value={state.progress} thick />
-          <span className="faint">Resume at {clock(state.resume_target)} of {clock(state.duration)}</span>
+          <span className="faint">{clock(state.resume_target)} of {clock(state.duration)}</span>
         </div>
       )}
-      <dl className="kv film-kv">
-        <dt>Completed</dt><dd>{state.completion_count ? `×${state.completion_count}${state.last_completed_at ? ` · last ${relative(state.last_completed_at)}` : ""}` : "not yet"}</dd>
-        <dt>Last watched</dt><dd>{state.last_watched_at ? relative(state.last_watched_at) : "never"}</dd>
-        <dt>Viewing time</dt><dd>{duration(state.viewing_seconds)} · {state.session_count} session{state.session_count === 1 ? "" : "s"}</dd>
-      </dl>
+      <div className="faint watch-facts">{facts}</div>
       <div className="toolbar">
-        {!state.completed && <button className="btn" disabled={busy} onClick={() => set(true)} aria-label="Mark this film completed">
-          <Icon name="check" size={15} />Mark completed</button>}
-        {state.manual_marks > 0 && <button className="btn ghost" disabled={busy} onClick={() => set(false)} aria-label="Remove your manual completed mark">
-          Mark not completed</button>}
+        {first && (
+          <button className="btn primary" disabled={!!playing} onClick={() => play({ media: { media_id: first.id } }, first.label)}>
+            <Icon name="play" size={14} />{resumable ? `Resume ${clock(state.resume_target)}` : state.completed ? "Watch again" : "Play"}
+          </button>
+        )}
+        {first && resumable && (
+          <button className="btn icon-btn" disabled={!!playing} title="Start over" aria-label="Start over"
+            onClick={() => play({ media: { media_id: first.id } }, first.label, { fromStart: true })}><Icon name="restart" size={15} /></button>
+        )}
+        {!state.completed && <button className="btn ghost" disabled={busy} onClick={() => set(true)}><Icon name="check" size={15} />Mark completed</button>}
+        {state.manual_marks > 0 && <button className="btn ghost" disabled={busy} onClick={() => set(false)}>Undo completed</button>}
       </div>
-      <details className="faint film-rule"><summary>How the status is decided</summary><p>{state.rule}</p></details>
-    </section>
-  );
-}
-
-// ------------------------------------------------------------------ play
-
-function PlaySection({ wp }: { wp: WorkPage }) {
-  return (
-    <section className="panel film-panel" aria-labelledby="film-play">
-      <h2 id="film-play">Play</h2>
+      {wp.sources.length > 0 && (
+        <div className="copies">
+          <div className="copies-head faint">{wp.sources.length > 1 ? "Your copies · each continues from the same point" : "Your copy"}</div>
+          {wp.sources.map((s) => <CopyRow key={s.id} s={s} workId={work.id} many={wp.sources.length > 1} play={play} busy={!!playing} />)}
+        </div>
+      )}
       {wp.sources.length === 0 && <p className="faint">No playable copy is recorded for this film.</p>}
-      {wp.sources.map((s) => <SourceRow key={s.id} s={s} workId={wp.work.id} many={wp.sources.length > 1} />)}
     </section>
   );
 }
 
-function SourceRow({ s, workId, many }: { s: WorkSource; workId: number; many: boolean }) {
+function CopyRow({ s, workId, many, play, busy }: {
+  s: WorkSource; workId: number; many: boolean; busy: boolean;
+  play: ReturnType<typeof usePlay>["play"];
+}) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [splitting, setSplitting] = useState(false);
   const { push } = useToasts();
   const split = async () => {
-    setBusy(true);
+    setSplitting(true);
     try {
       const r = await post<{ work_id: number }>(`/works/${workId}/split`, { media_id: s.id });
       setOpen(false);
@@ -418,30 +423,31 @@ function SourceRow({ s, workId, many }: { s: WorkSource; workId: number; many: b
     } catch (e) {
       push({ kind: "error", title: "Could not split it", body: msg(e) }, 10000);
     } finally {
-      setBusy(false);
+      setSplitting(false);
     }
   };
   const video = s.show?.video;
   const label = sourceLabel(s.origin, s.provider);
+  const file = s.files[0];
   return (
-    <div className="film-source-row">
-      <div className="film-chips">
-        <OriginChip origin={s.origin} provider={s.provider} />
-        {s.is_lead && <span className="chip outline" title="The copy you watched most recently">Latest</span>}
-        <StatusChip item={s} />
-        <span className="faint">{s.resume_target > 0 ? `${clock(s.resume_target)} / ${clock(s.duration)}` : s.duration ? `${clock(s.duration)} long` : ""}</span>
+    <div className="copy-row">
+      <div className="copy-main">
+        <b>{label}</b>
+        <span className="faint ellipsis" title={file ? file.path : undefined}>
+          {file ? (file.exists ? file.path.split(/[\\/]/).pop() : "file missing") : s.last_watched_at ? `watched ${relative(s.last_watched_at)}` : ""}
+        </span>
       </div>
-      {s.progress > 0 && !s.watched && <Progress value={s.progress} />}
-      {s.files.map((f) => (
-        <div key={f.path} className={`mono ellipsis ${f.exists ? "muted" : "faint"}`} title={f.exists ? f.path : `${f.path} (file not found)`}>
-          {f.path}{!f.exists && " (missing)"}</div>
-      ))}
-      <div className="toolbar">
-        <PlayButtons item={s} onDone={libraryChanged} compact />
-        {video && <a className="btn ghost small" href={titleHref(video.provider, video.subject)}>Choose release</a>}
-        {many && <button className="btn ghost small" onClick={() => setOpen(true)} aria-label={`${label} copy: not the same film?`}>Not the same film?</button>}
+      <div className="copy-actions">
+        {s.play.web ? (
+          <button className="btn small" disabled={busy} onClick={() => play({ media: { media_id: s.id } }, s.label)}>
+            <Icon name="play" size={12} />Play</button>
+        ) : <span className="faint" title={s.play.reason ?? ""}>not playable here</span>}
+        <Menu label={`More for the ${label} copy`} items={[
+          video && { label: "Choose a release", icon: "layers", onSelect: () => { location.hash = titleHref(video.provider, video.subject); } },
+          many && { label: "Not the same film?", icon: "x", onSelect: () => setOpen(true) },
+        ]} />
       </div>
-      <ConfirmDialog open={open} title="Not the same film?" confirmLabel="Move to its own film" busy={busy}
+      <ConfirmDialog open={open} title="Not the same film?" confirmLabel="Move to its own film" busy={splitting}
         onConfirm={split} onCancel={() => setOpen(false)}>
         <p>Take the <b>{label}</b> copy <b>{s.label}</b> out of this film and give it a film page of its own. Its history moves with it.</p>
       </ConfirmDialog>
@@ -470,6 +476,10 @@ function Notes({ wp }: { wp: WorkPage }) {
     }
   };
   const others = wp.notes.filter((n) => n.media_id !== wp.note_target);
+  const [editing, setEditing] = useState(false);
+  if (!current && !others.length && !editing) {
+    return <button className="btn ghost note-add" onClick={() => setEditing(true)}><Icon name="plus" size={15} />Add a note</button>;
+  }
   return (
     <section className="panel film-panel" aria-labelledby="film-notes">
       <h2 id="film-notes">Notes</h2>
@@ -587,6 +597,7 @@ function ReviewsSection({ m, pending }: { m: WorkMetadata | null; pending: boole
   if (pending) return <section className="section" aria-hidden="true"><div className="skeleton" style={{ height: 24, width: 120 }} /><div className="skeleton" style={{ height: 110 }} /></section>;
   if (!m) return null;
   const rv = m.reviews;
+  if (!rv.items.length && !rv.elsewhere.length) return null;
   return (
     <section className="section">
       <h2>Reviews</h2>
@@ -602,13 +613,10 @@ function ReviewsSection({ m, pending }: { m: WorkMetadata | null; pending: boole
             </article>
           ))}
         </div>
-      ) : (
-        <div className="panel" style={{ padding: "14px 18px" }}>
-          <p className="faint" style={{ margin: 0 }}>{rv.note ?? "No reviews found for this film."}</p>
-        </div>
-      )}
+      ) : null}
       {rv.elsewhere.length > 0 && (
-        <div className="film-links">{rv.elsewhere.map((e) => <span key={e.url}>{ext(e.url, e.label)}</span>)}</div>
+        <div className="film-links">{rv.items.length === 0 && <span className="faint">Read reviews on</span>}
+          {rv.elsewhere.map((e) => <span key={e.url}>{ext(e.url, e.label.replace(/ reviews?$/i, ""))}</span>)}</div>
       )}
     </section>
   );
@@ -638,8 +646,8 @@ function Footer({ wp, m }: { wp: WorkPage; m: WorkMetadata | null }) {
   if (!m) return null;
   const imdb = m.ratings.imdb.status === "ok" && /imdb datasets/i.test(m.ratings.imdb.via ?? "");
   return (
-    <footer className="film-footer">
-      <h2>Sources</h2>
+    <details className="film-footer film-fold">
+      <summary><h2>About this data</h2></summary>
       {m.stale && <div className="faint">Showing saved details; they could not be refreshed just now.</div>}
       <ul className="provider-list">
         {m.providers.map((p) => (
@@ -655,6 +663,6 @@ function Footer({ wp, m }: { wp: WorkPage; m: WorkMetadata | null }) {
         {m.ratings.letterboxd.status === "embed" && <p>Letterboxd ratings chart: embedded from Letterboxd (embed.letterboxd.com).</p>}
         <p>Custom weighted score is not endorsed by Letterboxd, IMDb or Rotten Tomatoes.</p>
       </div>
-    </footer>
+    </details>
   );
 }
