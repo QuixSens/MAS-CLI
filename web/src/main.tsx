@@ -2,7 +2,7 @@ import { Component, StrictMode, useEffect, useRef, useState, type ReactNode } fr
 import { createRoot } from "react-dom/client";
 import { get, setSessionLostHandler, type Diagnostics } from "./api";
 import { Empty } from "./components/Bits";
-import { NowPlayingBar, Search, Sidebar, Toasts, TvNav, type Mode } from "./components/Shell";
+import { HistoryNav, NowPlayingBar, Search, Sidebar, Toasts, TvNav, type Mode } from "./components/Shell";
 import { ToastProvider, usePoll, useRoute } from "./hooks";
 import { ContinuePage, HistoryPage, HomePage, WatchlistPage } from "./pages/Library";
 import { LocalPage } from "./pages/Local";
@@ -118,7 +118,7 @@ function App({ tv }: { tv: boolean }) {
       {tv ? <div className="tv-top"><TvNav page={route.page} /><NowPlayingBar /></div>
         : <Sidebar page={route.page} mode={shown} setMode={setMode} diag={diag} />}
       <div className="main">
-        {!tv && <header className="topbar"><Search mode={shown} /></header>}
+        {!tv && <header className="topbar"><HistoryNav /><Search mode={shown} /></header>}
         <main className="content" key={route.page + (route.param ?? "") + (route.page === "title" ? titleKey(route.query) : "")} ref={mainRef} tabIndex={-1}><PageBoundary>{page}</PageBoundary></main>
       </div>
       {!tv && <NowPlayingBar />}

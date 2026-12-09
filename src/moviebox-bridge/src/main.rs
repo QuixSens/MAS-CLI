@@ -171,7 +171,7 @@ impl Bridge {
             "version" => Ok(json!({
                 "bridge": env!("CARGO_PKG_VERSION"), "pid": std::process::id(), "test_ops": self.test_ops,
                 "test_catalog": self.catalog.is_some(),
-                "providers": ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies"],
+                "providers": ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood"],
             })),
             "search" => self.search(req).await,
             "homepage" => self.homepage(req).await,

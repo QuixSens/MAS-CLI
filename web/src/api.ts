@@ -404,7 +404,7 @@ export interface JobEvent {
 
 // ------------------------------------------------------------------ movies & series (Phase 3, MovieBox bridge)
 
-export type VideoProvider = "moviebox" | "fourkhdhub" | "hdhub4u" | "moviesdrive" | "movies4u" | "dudefilms" | "kmmovies";
+export type VideoProvider = "moviebox" | "fourkhdhub" | "hdhub4u" | "moviesdrive" | "movies4u" | "dudefilms" | "kmmovies" | "vegamovies" | "rogmovies" | "zinkmovies" | "cinevood";
 
 /** One provider's copy of a film or show (search-all groups them). */
 export interface VideoCopy {

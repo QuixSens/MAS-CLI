@@ -59,7 +59,7 @@ export function bytes(n: number): string {
   return `${Math.max(1, Math.round(n / 1e3))} KB`;
 }
 
-const PROVIDER_LABEL: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u", moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", dramachi: "Dramachi", addons: "Addons" };
+const PROVIDER_LABEL: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u", moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", dramachi: "Dramachi", addons: "Addons" };
 
 /** Where a title comes from: "Anime", "MovieBox", "4KHDHub", "Local file"... */
 export function sourceLabel(origin: string, provider?: string | null): string {

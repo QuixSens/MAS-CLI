@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { get, post, type Anime, type Diagnostics, type Job, type NowPlaying, type SearchHit, type Video } from "../api";
 import { titleHref, unique } from "../pages/Video";
 import { clock, launcherLabel, ORIGIN_LABEL } from "../format";
-import { go, jobStatus, usePoll, useToasts } from "../hooks";
+import { go, jobStatus, libraryChanged, usePoll, useToasts } from "../hooks";
 import { useFeature } from "../tv/tv";
 import { Art } from "./Art";
 import { Progress } from "./Bits";
@@ -219,14 +219,55 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
   );
 }
 
+type Nav = { canGoBack?: boolean; canGoForward?: boolean; addEventListener?: (t: string, f: () => void) => void;
+  removeEventListener?: (t: string, f: () => void) => void };
+
+/** Back / Forward through the pages visited (the browser's own history, like Alt+Left / Alt+Right). Edge's
+ * Navigation API says whether there is anywhere to go; without it both stay enabled. */
+export function HistoryNav() {
+  const nav = (window as unknown as { navigation?: Nav }).navigation;
+  const read = () => ({ back: nav?.canGoBack ?? true, fwd: nav?.canGoForward ?? true });
+  const [can, setCan] = useState(read);
+  useEffect(() => {
+    const on = () => setCan(read());
+    window.addEventListener("hashchange", on);
+    nav?.addEventListener?.("currententrychange", on);
+    return () => {
+      window.removeEventListener("hashchange", on);
+      nav?.removeEventListener?.("currententrychange", on);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="history-nav" role="group" aria-label="Page history">
+      <button className="btn ghost icon-btn" onClick={() => window.history.back()} disabled={!can.back}
+        title="Back (Alt+Left)" aria-label="Back"><Icon name="back" size={17} /></button>
+      <button className="btn ghost icon-btn" onClick={() => window.history.forward()} disabled={!can.fwd}
+        title="Forward (Alt+Right)" aria-label="Forward"><Icon name="arrow" size={17} /></button>
+    </div>
+  );
+}
+
 /** Live from watch.db: what the tracker is recording right now, from any player. */
 export function NowPlayingBar() {
   const [items, setItems] = useState<NowPlaying[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const { push } = useToasts();
+  // A player that stops (an episode finished, or was closed) changed the library: every page showing progress
+  // (the title page's episode marks, Continue Watching) fetches again, once now and once when the tracker has
+  // written its last events - no manual refresh.
+  const playing = useRef<Set<string>>(new Set());
   usePoll(() => {
-    get<{ active: NowPlaying[]; jobs: Job[] }>("/now-playing").then((r) => { setItems(r.active); setJobs(r.jobs); })
-      .catch(() => {});
+    get<{ active: NowPlaying[]; jobs: Job[] }>("/now-playing").then((r) => {
+      setItems(r.active);
+      setJobs(r.jobs);
+      const now = new Set(r.active.map((n) => n.id));
+      const ended = [...playing.current].some((id) => !now.has(id));
+      playing.current = now;
+      if (ended) {
+        libraryChanged();
+        window.setTimeout(libraryChanged, 4000);
+      }
+    }).catch(() => {});
   }, 2000);
   const opening = jobs.filter((j) => j.state === "resolving" || (j.state === "launching" && !items.some((n) => n.pid === j.pid)));
   const stoppable = (n: NowPlaying) => jobs.find((j) => j.kind === "anime" && j.pid != null && j.pid === n.pid &&

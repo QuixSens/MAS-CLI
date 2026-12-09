@@ -185,7 +185,9 @@ end
 local function headline()
     local title = ident and ident.title or prop("media-title") or ""
     local sub
-    if ident and ident.episode then
+    if ident and ident.subtitle and ident.subtitle ~= "" then
+        sub = ident.subtitle
+    elseif ident and ident.episode then
         sub = "Episode " .. tostring(floor(ident.episode))
         if ident.episodes and ident.episodes > 0 then sub = sub .. " of " .. tostring(floor(ident.episodes)) end
     else
@@ -205,6 +207,7 @@ end
 local ctx
 local function rebuild_nav() ctx = nav.build(ident) end
 rebuild_nav()
+
 
 local function next_target()
     local n = ctx and nav.next_item(ctx)
@@ -262,6 +265,7 @@ local S = {
     hits = {},
     tip_id = nil, tip_since = 0,
     buffering_since = nil,
+    switching = nil,                          -- { label, t0, line, heard }: another episode asked of the launcher
     last_pos_change = 0, last_pos = nil,
     dirty = true,
     sleep = nil,                              -- { at = monotonic, eoe = bool, label }
@@ -384,10 +388,12 @@ end
 
 local function toggle_fullscreen() cmd("cycle", "fullscreen") end
 
+-- "1.25x", "0.95x", "2x": %.2g cut 1.25 to "1.2x" and 1.75 to "1.8x".
+local function speed_text(v) return string.format("%gx", floor(v * 100 + 0.5) / 100) end
 local function set_speed(v)
     v = clamp(floor(v * 100 + 0.5) / 100, 0.25, 4)
     setp("speed", v)
-    toast(string.format("Speed %.2gx", v), { dur = 1.2 })
+    toast("Speed " .. speed_text(v), { dur = 1.2 })
 end
 
 local function go_next()
@@ -642,10 +648,10 @@ local function menu_speed()
     local items = { { t = "title", label = "Playback speed" } }
     local cur = prop("speed") or 1
     for _, v in ipairs(SPEEDS) do
-        items[#items + 1] = { t = "item", label = v == 1 and "Normal" or (tostring(v) .. "x"), sel = abs(cur - v) < 0.001, fn = function() setp("speed", v) end }
+        items[#items + 1] = { t = "item", label = v == 1 and "Normal" or speed_text(v), sel = abs(cur - v) < 0.001, fn = function() setp("speed", v) end }
     end
     items[#items + 1] = { t = "sep" }
-    items[#items + 1] = { t = "step", label = "Fine tune", val = string.format("%.2fx", cur),
+    items[#items + 1] = { t = "step", label = "Fine tune", val = speed_text(cur),
         dec = function() set_speed(cur - 0.05) end, inc = function() set_speed(cur + 0.05) end, reset = function() setp("speed", 1) end }
     return items
 end
@@ -712,7 +718,7 @@ local function menu_series()
     -- read-outs, not buttons: they are set by choosing a track / speed while watching this show ("info" rows take no click)
     items[#items + 1] = { t = "info", label = "Audio language", hint = lang(sp.alang) }
     items[#items + 1] = { t = "info", label = "Subtitle language", hint = lang(sp.slang) }
-    items[#items + 1] = { t = "info", label = "Playback speed", hint = sp.speed and string.format("%.2gx", sp.speed) or "Normal" }
+    items[#items + 1] = { t = "info", label = "Playback speed", hint = sp.speed and speed_text(sp.speed) or "Normal" }
     items[#items + 1] = { t = "sep" }
     local intro = sp.intro
     items[#items + 1] = { t = "item", label = "Intro starts here", hint = intro and intro.s and fmt_time(intro.s) or "not set", keep = true, fn = function()
@@ -753,7 +759,7 @@ local function toggle_help_page() S.help = true end
 build_settings = function()
     local items = { { t = "title", label = "Settings" } }
     local spd = prop("speed") or 1
-    items[#items + 1] = { t = "sub", label = "Playback speed", hint = spd == 1 and "Normal" or string.format("%.2gx", spd), menu = function() local m = menu_speed() m[1].back = true return m end }
+    items[#items + 1] = { t = "sub", label = "Playback speed", hint = spd == 1 and "Normal" or speed_text(spd), menu = function() local m = menu_speed() m[1].back = true return m end }
     items[#items + 1] = { t = "sub", label = "Audio", hint = (function() for _, t in ipairs(tracks("audio")) do if t.selected then return (track_label(t, "audio")) end end end)(),
         menu = function() local m = menu_audio() m[1].back = true return m end }
     items[#items + 1] = { t = "sub", label = "Subtitles", hint = (function() for _, t in ipairs(tracks("sub")) do if t.selected then return (track_label(t, "sub")) end end return "Off" end)(),
@@ -1452,7 +1458,7 @@ local function render()
         if #tracks("audio") > 1 or compact == false then rbtn("audio", "audio", function() open_menu(menu_audio, "audio") end, "Audio (A)", S.menu and S.menu.id == "audio") end
         if not compact then
             local spd = prop("speed") or 1
-            text_button(cv, "speed", spd == 1 and "1x" or string.format("%.2gx", spd), rx - 4 * k, ctrl_y, 30 * k, 14 * k, function() open_menu(menu_speed, "speed") end, "Playback speed ([ ])", ui, { active = spd ~= 1 })
+            text_button(cv, "speed", spd == 1 and "1x" or speed_text(spd), rx - 4 * k, ctrl_y, 30 * k, 14 * k, function() open_menu(menu_speed, "speed") end, "Playback speed ([ ])", ui, { active = spd ~= 1 })
         end
     end
 
@@ -1520,7 +1526,21 @@ local function render()
         if S.last_pos ~= pos then S.last_pos, S.last_pos_change = pos, t end
         stalled = (not paused) and (pfc or seeking or (t - S.last_pos_change > 0.7 and (dur or 1) > 0))
     end
-    if pos == nil then
+    if S.switching then
+        -- Another episode was asked for: the launcher finds a source and opens it in a new window, which can take
+        -- a while. Say so for as long as it takes, with the launcher's own progress when it sends it.
+        local sw = S.switching
+        cv:rect(0, 0, w, h, "000000", 0.7)
+        spinner(cv, w / 2, h / 2 - 10 * k, 24 * k, 0.95)
+        cv:text(w / 2, h / 2 + 44 * k, "Loading " .. sw.label, 17 * k, C.text, 0.98, 5, { bold = true })
+        local line = sw.line or "Finding a source..."
+        if not sw.heard and t - sw.t0 > 20 then
+            line = "Still working on it. Close this window to give up."
+        end
+        cv:text(w / 2, h / 2 + 72 * k, line, 14 * k, C.dim, 0.95, 5)
+        cv:text(w / 2, h / 2 + 96 * k, string.format("%ds", floor(t - sw.t0)), 13 * k, C.dim, 0.8, 5)
+        buffering = true
+    elseif pos == nil then
         -- opening: nothing decoded yet
         spinner(cv, w / 2, h / 2, 22 * k, 0.9)
         cv:text(w / 2, h / 2 + 52 * k, "Opening...", 15 * k, C.dim, 0.9, 5)
@@ -1605,7 +1625,7 @@ local function render()
         or (S.bar_h > 0.004 and S.bar_h < 0.996) or (S.menu and moving(S.menu_op, 1))
         or (S.vol_open > 0.004 and S.vol_open < 0.996) or (S.vol.op > 0.004 and S.vol.op < 0.996) or (S.vol.op > 0 and S.vol.v ~= vol_now)
         or (tip_id and t - S.tip_since < 0.5)
-    S.visible = ui > 0.01 or S.menu or S.toast or S.flash or S.seekflash or buffering or S.info or S.help or S.vol.op > 0.004 or t < S.vol.till
+    S.visible = ui > 0.01 or S.switching or S.menu or S.toast or S.flash or S.seekflash or buffering or S.info or S.help or S.vol.op > 0.004 or t < S.vol.till
 end
 
 -- ================================================================================================ frame scheduling
@@ -2110,8 +2130,49 @@ diag.info("init", string.format("wt-player ready (config %s, mpv %s, log %s)", "
     diag.debug_enabled() and "debug" or "normal"))
 request()
 
+-- A launcher that starts mpv through someone else (the website's MovieBox / hub-site player: the bridge launches it) hands
+-- its episode list over IPC instead of the command line: user-data/wt/nav = { nav = "goto", items, current, title, subtitle }.
+-- A launcher's own command-line navigation (anime-sh) is never replaced.
+local launcher_nav = ident and ident.nav == "goto"
+mp.observe_property("user-data/wt/nav", "native", function(_, v)
+    if type(v) ~= "table" or launcher_nav then return end
+    ident = ident or {}
+    for k, val in pairs(v) do ident[k] = val end
+    rebuild_nav()
+    diag.info("nav", string.format("episode list from the launcher: %d item(s), current %s", ctx and #ctx.list or 0, tostring(v.current)))
+    if request then request() end
+end)
+
+-- Feedback for Next / Previous / an episode picked in the menu while the launcher swaps the episode: user-data/wt/goto
+-- is the request (nav.lua), user-data/wt/switch the launcher's progress ("Finding a source...", or "failed:<why>").
+nav.on_ask = function(n)
+    local item = ctx and ctx.list and ctx.list[nav.index_of(ctx, n) or 0]
+    S.switching = { label = item and item.label or ("episode " .. floor(n)), t0 = now() }
+    S.toast = nil
+    diag.info("nav", "asked the launcher for item " .. tostring(n))
+    if request then request() end
+end
+mp.observe_property("user-data/wt/goto", "native", function(_, v)
+    -- Withdrawn by the launcher (it could not open that one, or it was this one): no more loading card.
+    if (v == nil or v == "") and S.switching then S.switching = nil if request then request() end end
+end)
+mp.observe_property("user-data/wt/switch", "native", function(_, v)
+    if type(v) ~= "string" then return end
+    if not v or v == "" or not S.switching then return end
+    if v:sub(1, 7) == "failed:" then
+        S.switching = nil
+        mp.set_property("user-data/wt/goto", "")
+        toast("Could not open it: " .. v:sub(8), { dur = 7 })
+        diag.warn("nav", "the launcher could not open it: " .. v:sub(8))
+    else
+        S.switching.line, S.switching.heard = v, true
+    end
+    if request then request() end
+end)
+
 -- Test hook: `script-message-to wt_player wt-state` logs the interface state (used by tests/mpvui).
 mp.register_script_message("wt-state", function()
+    msg.info(string.format("STATE switching=%s switch_line=%s", tostring(S.switching ~= nil), (tostring(S.switching and S.switching.line or nil):gsub(" ", "_"))))
     msg.info(string.format("STATE thumb=%s thumb_key=%s sleep=%s held=%s autonext_off=%s", tostring(thumbs.status()), tostring(S.thumb_key), tostring(S.sleep and (S.sleep.at and "timed" or "eoe")), tostring(S.held), tostring(S.autonext_off)))
     msg.info(string.format("STATE ui=%.2f visible=%s animating=%s buffering_since=%s menu=%s pfc=%s pause=%s hits=%d w=%d h=%d k=%.2f info=%s help=%s aspect=%s ontop=%s can_seek=%s sleep_left=%s menu_depth=%d warns=%d errors=%d",
         S.ui, tostring(S.visible), tostring(S.animating), tostring(S.buffering_since), tostring(S.menu ~= nil),

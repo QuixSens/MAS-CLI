@@ -263,6 +263,72 @@ class HubDomains(unittest.TestCase):
         self.assertEqual(urls, {"MOVIEBOX_HDHUB4U_URL": "https://new11.hdhub4u.cl/",
                                 "MOVIEBOX_MOVIES4U_URL": "https://new5.movies4u.garden/"})
 
+    def test_each_site_settles_on_an_address_that_serves_it(self):
+        # 2026-12-08: the list named new5.moviesdrive.cyou, which answered 302 to itself; new6 served the site.
+        # KMMovies is in no list: its old address redirects to the new one. A list may also name google.com.
+        from watchtracker.adapters import moviebox as adapter
+        pages = {"https://new5.moviesdrive.cyou/": (302, "https://new5.moviesdrive.cyou/", ""),
+                 "https://new6.moviesdrive.cyou/": (200, "", "<title>MoviesDrive</title>"),
+                 "https://new17.hdhub4u.cl/": (200, "", "<title>HDHub4u</title>"),
+                 "https://new10.movies4u.garden/": (302, "https://new10.movies4u.garden/", ""),   # nothing serves it
+                 "https://kmmovies.autos/": (301, "https://kmmovies.casa/", ""),
+                 "https://kmmovies.casa/": (200, "", "<title>KMMovies</title>"),
+                 "https://new3.dudefilms.tours/": (302, "https://www.google.com/", ""),           # sent off the site
+                 "https://dudefilms.tours/": (200, "", "dudefilms")}
+        probe = lambda url, timeout: pages.get(url)
+        healed = adapter.heal_hub_urls({"MOVIEBOX_MOVIESDRIVE_URL": "https://new5.moviesdrive.cyou/",
+                                        "MOVIEBOX_HDHUB4U_URL": "https://new17.hdhub4u.cl/",
+                                        "MOVIEBOX_MOVIES4U_URL": "https://new10.movies4u.garden/",
+                                        "MOVIEBOX_KMMOVIES_URL": "https://kmmovies.autos/",
+                                        "MOVIEBOX_DUDEFILMS_URL": "https://new3.dudefilms.tours/"}, probe=probe,
+                                       more={"MOVIEBOX_DUDEFILMS_URL": ["https://dudefilms.tours/"]})
+        self.assertEqual(healed, {"MOVIEBOX_MOVIESDRIVE_URL": "https://new6.moviesdrive.cyou/",
+                                  "MOVIEBOX_HDHUB4U_URL": "https://new17.hdhub4u.cl/",
+                                  "MOVIEBOX_MOVIES4U_URL": "https://new10.movies4u.garden/",
+                                  "MOVIEBOX_KMMOVIES_URL": "https://kmmovies.casa/",
+                                  "MOVIEBOX_DUDEFILMS_URL": "https://dudefilms.tours/"})
+
+    def test_a_landing_page_without_a_sitemap_is_not_the_site(self):
+        # 2026-12-09: 1vegamovies.shop says "Vegamovies" but is a signpost; its sitemap is a 404.
+        from watchtracker import hubdomains
+        pages = {"https://1vegamovies.shop/": (200, "", "<title>Vegamovies | Get all latest updates</title>"),
+                 "https://1vegamovies.shop/sitemap.xml": (404, "", ""),
+                 "https://1vegamovies.shop/sitemap_index.xml": (404, "", ""),
+                 "https://new2.zinkmovies.casa/": (200, "", "<title>ZinkMovies</title>"),     # Rank Math: index only
+                 "https://new2.zinkmovies.casa/sitemap.xml": (404, "", ""),
+                 "https://new2.zinkmovies.casa/sitemap_index.xml": (200, "", "<sitemapindex/>"),
+                 "https://vegamoviez.cv/": (200, "", "<title>Vegamovies</title>"),
+                 "https://vegamoviez.cv/sitemap.xml": (301, "https://vegamoviez.cv/sitemap_index.xml", "")}
+        probe = lambda url, timeout: pages.get(url)
+        self.assertEqual(hubdomains.settle("MOVIEBOX_VEGAMOVIES_URL", ["https://1vegamovies.shop/", "https://vegamoviez.cv/"],
+                                           probe_fn=probe), "https://vegamoviez.cv/")
+        self.assertEqual(hubdomains.settle("MOVIEBOX_ZINKMOVIES_URL", ["https://new2.zinkmovies.casa/"], probe_fn=probe),
+                         "https://new2.zinkmovies.casa/")
+        self.assertFalse(hubdomains._no_sitemap("https://new2.zinkmovies.casa/", 5, probe))
+        self.assertTrue(hubdomains._no_sitemap("https://1vegamovies.shop/", 5, probe))
+        # The site's own host is named "vegamoviez": the list entry and the built-in address both count.
+        self.assertEqual(hubdomains.from_list({"vegamovies": "https://vegamoviez.cv"}),
+                         {"MOVIEBOX_VEGAMOVIES_URL": "https://vegamoviez.cv/"})
+
+    def test_a_filtered_dns_answer_is_asked_again_publicly(self):
+        from unittest import mock
+        from watchtracker import hubdomains
+        with mock.patch("socket.gethostbyname_ex", return_value=("restricted.rpz.airtelspam.com", [], ["13.127.247.216"])), \
+                mock.patch.object(hubdomains, "_doh", return_value=["104.21.1.1"]) as doh:
+            self.assertEqual(hubdomains.resolve("kmmovies.autos"), ["104.21.1.1"])
+            doh.assert_called_once()
+        with mock.patch("socket.gethostbyname_ex", return_value=("x.example", [], ["172.67.1.1"])), \
+                mock.patch.object(hubdomains, "_doh", side_effect=AssertionError("network")):
+            self.assertEqual(hubdomains.resolve("x.example"), ["172.67.1.1"])
+
+    def test_candidates_come_from_both_lists_the_last_good_and_the_built_in_one(self):
+        from watchtracker import hubdomains
+        c = hubdomains.candidates_from([{"MOVIEBOX_MOVIESDRIVE_URL": "https://new5.moviesdrive.cyou/"}, {}],
+                                       {"MOVIEBOX_MOVIESDRIVE_URL": "https://new6.moviesdrive.cyou/"})
+        self.assertEqual(c["MOVIEBOX_MOVIESDRIVE_URL"], ["https://new5.moviesdrive.cyou/", "https://new6.moviesdrive.cyou/",
+                                                         "https://new1.moviesdrive.cyou/"])
+        self.assertEqual(c["MOVIEBOX_KMMOVIES_URL"], ["https://kmmovies.autos/"])
+
     def test_the_cached_list_fills_the_environment_but_an_explicit_override_wins(self):
         import json
         import os
@@ -439,3 +505,91 @@ class Grading(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EpisodeTitledFiles(unittest.IsolatedAsyncioTestCase):
+    """MovieBox names Panchayat's files after their episodes ("Case-Mukadma S04E01"): not another show's files.
+    Its "The Night Manager" id served "Zakhm" files for every episode: those are."""
+
+    def svc(self, names):
+        def releases(args):
+            n = names(args["episode"])
+            return [{"release_id": f"r{args['episode']}", "filename": f"{n} S04E{args['episode']:02d} 1080p hevc",
+                     "quality": "1080p", "resolution": 1080}]
+        v = service({"releases": releases})
+        v._titles[("moviebox", "9")] = "Panchayat S1-S5"
+
+        async def wanted(*a):
+            return None
+        v._wanted = wanted
+        return v
+
+    async def test_names_that_change_per_episode_are_episode_titles(self):
+        v = self.svc(lambda e: {1: "Case-Mukadma", 2: "Neeyat", 3: "Jaanch"}.get(e, "x"))
+        r = await v.releases("moviebox", "9", 4, 1)
+        self.assertIsNone(r["items"][0]["other_title"])
+        self.assertEqual(r["items"][0]["rank"][0], 1)
+
+    async def test_a_name_on_every_episode_is_another_title(self):
+        v = self.svc(lambda e: "Zakhm")
+        r = await v.releases("moviebox", "9", 4, 2)
+        self.assertEqual(r["items"][0]["other_title"], "Zakhm")
+
+
+class EpisodesFromThePlayer(unittest.IsolatedAsyncioTestCase):
+    """2026-12-08: a finished episode just closed the player; Next / the episode list did nothing for MovieBox titles."""
+
+    def setUp(self):
+        from unittest import mock
+        from watchtracker import player_ctl
+        self.sent, self.goto = [], None
+
+        def request(pipe, command, timeout=0):
+            self.sent.append(command)
+            if command[:2] == ["get_property", "user-data/wt/goto"]:
+                if self.goto is None:
+                    self.job.state = "ended"           # the player quit (at the end of the file)
+                    raise player_ctl.PlayerUnreachable("mpv refused: property unavailable")
+                return self.goto
+            return None
+        p = mock.patch.object(player_ctl, "request", side_effect=request)
+        p.start()
+        self.addCleanup(p.stop)
+
+        def details(args):
+            return {"seasons": [{"number": 4, "episodes": [{"number": e} for e in (1, 2, 3)]},
+                                {"number": 5, "episodes": [{"number": 1}]}]}
+        self.v = service({"details": details})
+        self.v._titles[("moviesdrive", "/series/panchayat/")] = "Panchayat"
+        self.v.session_eof = lambda sid: True
+        self.started = []
+        self.v._start_episode = lambda job, target, playing: self.started.append((target, playing)) or \
+            SimpleNamespace(state="playing")
+        self.rel = SimpleNamespace(provider="hdhub4u", subject="/series/panchayat/", filename="Panchayat S04E03 1080p.mkv",
+                                   info={"resolution": 1080, "tier": "WEB-DL"})
+
+    def job(self, episode):
+        self.job = Job(id="j1", kind="video", target={"video": {"provider": "moviesdrive", "subject": "/series/panchayat/",
+                                                                "season": 4, "episode": episode, "identity": "x"}},
+                       label="Panchayat", start=0.0, state="playing", pid=42, session_id="s1")
+        return self.job
+
+    async def test_the_end_of_a_season_plays_the_next_seasons_first_episode_in_the_same_quality(self):
+        await self.v._episode_session(self.job(3), self.rel, 42)
+        nav = next(c[2] for c in self.sent if c[:2] == ["set_property", "user-data/wt/nav"])
+        self.assertEqual([i["label"] for i in nav["items"]], ["Episode 1", "Episode 2", "Episode 3", "Season 5, episode 1"])
+        self.assertEqual(nav["current"], 3)
+        (target, playing), = self.started
+        self.assertEqual(target, (5, 1))
+        self.assertEqual((playing["provider"], playing["resolution"], playing["exact"]), ("hdhub4u", 1080, False))
+
+    async def test_an_episode_picked_in_the_player_is_played(self):
+        self.goto = 1
+        await self.v._episode_session(self.job(3), self.rel, 42)
+        self.assertEqual(self.started[0][0], (4, 1))
+        self.assertIn(["set_property", "pause", True], self.sent)      # held until the new one plays
+
+    async def test_closed_before_the_end_nothing_follows(self):
+        self.v.session_eof = lambda sid: False
+        await self.v._episode_session(self.job(2), self.rel, 42)
+        self.assertEqual(self.started, [])

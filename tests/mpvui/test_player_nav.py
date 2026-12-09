@@ -454,3 +454,49 @@ class PreferencesAndTimers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EpisodesFromTheWebsite(unittest.TestCase):
+    """The website's MovieBox / hub-site player: mpv is started by the bridge, the episode list arrives over IPC."""
+
+    def setUp(self):
+        make_assets()
+
+    def test_an_episode_list_sent_over_ipc_gives_next_and_previous(self):
+        d = fresh("nav-ipc")
+        with Player(CLIP, extra=["--pause", "--start=30"], data_dir=d) as p:
+            p.cmd("set_property", "user-data/wt/nav", {"nav": "goto", "title": "Panchayat", "current": 3,
+                                                       "items": [{"label": "Episode 1"}, {"label": "Episode 2"},
+                                                                 {"label": "Episode 3"}, {"label": "Season 5, episode 1"}]})
+            time.sleep(0.5)
+            p.key("n")
+            self.assertEqual(p.get("user-data/wt/goto"), "4")       # an index into the list: the next season's first
+            self.assertEqual(p.get("user-data/wt/skipped"), "next")
+
+    def test_asking_for_another_episode_shows_a_loading_card_until_the_website_answers(self):
+        d = fresh("nav-switch")
+        with Player(CLIP, extra=["--pause", "--start=30"], data_dir=d, log=True) as p:
+            p.cmd("set_property", "user-data/wt/nav", {"nav": "goto", "title": "Panchayat", "current": 1,
+                                                       "items": [{"label": "Episode 1"}, {"label": "Episode 2"}]})
+            time.sleep(0.5)
+            p.key("n")
+            time.sleep(0.4)
+            st = p.ui_state()
+            self.assertEqual(st.get("switching"), "true")
+            self.assertEqual(st.get("visible"), "true")             # shown even with the controls hidden
+            p.cmd("set_property", "user-data/wt/switch", "Finding a source...")
+            time.sleep(0.3)
+            self.assertEqual(p.ui_state().get("switch_line"), "Finding_a_source...")
+            p.shot(str(d / "switching.png"))
+            # The website could not open it: the card goes, the reason shows, the request is withdrawn
+            # (so Next can be pressed again).
+            p.cmd("set_property", "user-data/wt/switch", "failed:no source worked")
+            time.sleep(0.3)
+            st = p.ui_state()
+            self.assertEqual(st.get("switching"), "false")
+            self.assertEqual(st.get("toast"), "true")
+            self.assertEqual(p.get("user-data/wt/goto"), "")
+            p.key("n")
+            time.sleep(0.4)
+            self.assertEqual(p.ui_state().get("switching"), "true")
+            self.assertEqual(p.lua_errors(), [])

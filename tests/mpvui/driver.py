@@ -83,7 +83,7 @@ class Player:
             if "STATE " in line:
                 out.update({k: v for k, v in re.findall(r"(\w+)=(\S+)", line.split("STATE ", 1)[1]) if k not in out})
                 seen += 1
-                if seen == 3:
+                if seen == 4:
                     break
         return out
 

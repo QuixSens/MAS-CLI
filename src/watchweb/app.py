@@ -63,7 +63,7 @@ log = logging.getLogger("watchweb.app")
 IMAGE_CACHE = {"Cache-Control": "private, max-age=604800"}
 
 # "#/page", "#/page/<id>", or a Movies & Series title page (provider + percent-encoded id).
-_NEXT_ROUTE = re.compile(r"#/[a-z]{1,20}(/[0-9]{1,12})?|#/title\?p=(moviebox|fourkhdhub|hdhub4u|moviesdrive|movies4u|dudefilms|kmmovies)&s=[A-Za-z0-9%._~-]{1,200}")
+_NEXT_ROUTE = re.compile(r"#/[a-z]{1,20}(/[0-9]{1,12})?|#/title\?p=(moviebox|fourkhdhub|hdhub4u|moviesdrive|movies4u|dudefilms|kmmovies|vegamovies|rogmovies|zinkmovies|cinevood)&s=[A-Za-z0-9%._~-]{1,200}")
 
 
 class BadRequest(Exception):
@@ -180,6 +180,7 @@ class WebApp:
                                   resume_for=self._video_resume, bridge_env=video_bridge_env, exe=video_exe,
                                   artwork=self.artwork, player_host=player_host)
         self.video.choices_for, self.video.record_choice = self._choices_for, self._record_choice
+        self.video.session_eof = self._session_eof
         routes = [
             Route("/launch", self.launch),
             Route("/_launcher/token", self.launcher_token, methods=["POST"]),
@@ -297,6 +298,14 @@ class WebApp:
                           " ORDER BY s.started_at DESC LIMIT 1",
                           (pid, since_ms)).fetchone()
         return r[0] if r else None
+
+    def _session_eof(self, session_id) -> bool | None:
+        """Whether a playback session ran to the end of its file (None: the tracker has not closed it yet)."""
+        with self.ro() as c:
+            r = c.execute("SELECT reached_eof, ended_at FROM playback_session WHERE id = ?", (session_id,)).fetchone()
+        if r is None or (not r[0] and r[1] is None):
+            return None
+        return bool(r[0])
 
     def _find_failed(self, pid, since_ms) -> bool:
         """Whether the tracker saw this player fail to open what it was given."""

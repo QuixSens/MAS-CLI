@@ -292,7 +292,7 @@ class AnimeEndToEnd(unittest.TestCase):
         self.assertEqual((ja["state"], jb["state"]), ("ended", "ended"))
         pa = {e["pid"] for e in ja["events"] if e["kind"] == "launched"}
         pb = {e["pid"] for e in jb["events"] if e["kind"] == "launched"}
-        self.assertEqual((len(pa), len(pb)), (1, 1))
+        self.assertEqual((len(pa), len(pb)), (1, 1), [(e["kind"], e.get("pid"), e.get("message") or e.get("detail")) for e in ja["events"]])
         self.assertFalse(pa & pb)                                          # each job saw only its own player
         self.assertTrue(all(e.get("episode") in (2.0, None) for e in ja["events"] + jb["events"]))
         self.wait_ingested()

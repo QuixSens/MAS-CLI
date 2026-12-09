@@ -260,8 +260,8 @@ class SoundProfileTest(unittest.TestCase):
             seen = {}
             for _ in range(7):
                 af = p.get("af")
-                out = p.get("audio-out-params")
-                self.assertTrue(out, f"no audio output after {af}")
+                # mpv rebuilds the audio chain after a filter change; give it a moment (no output at all fails)
+                self.assertTrue(wait(lambda: p.get("audio-out-params"), 3), f"no audio output after {af}")
                 seen[json.dumps(af, sort_keys=True)] = af
                 p.key("e")
                 time.sleep(0.4)

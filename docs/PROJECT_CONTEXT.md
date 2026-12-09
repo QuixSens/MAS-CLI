@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT — read this first
 
-Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-02.
+Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-08.
 Directory map: [PROJECT-MAP.md](../PROJECT-MAP.md) · Diagrams: [ARCHITECTURE.md](ARCHITECTURE.md#diagrams) · Details: the linked doc per topic.
 This is an index, not a substitute for reading the code you change. Update it when an entry point, a table or a flow below changes.
 
@@ -20,6 +20,8 @@ A local watch tracker + website (Windows desktop; the same backend and UI also r
 | What a title is, copies on several sources | `src/watchtracker/identity.py`, `works.py` ([TRACKING-MODEL.md](TRACKING-MODEL.md), [FILMS.md](FILMS.md)) |
 | Recording playback | `watchtracker.lua` → `data\spool\*.jsonl` → `watchtracker/ingest.py` → `progress.py` |
 | Sources, search, releases | `src/moviebox-bridge/src/main.rs`, `apps/MovieBox-Tui/src/providers/`, `moviebox.py` ([WEB.md](WEB.md)) |
+| Hub-site addresses (they move) | `src/watchtracker/hubdomains.py` (two lists + last good + built-in, DNS as the bridge does it, redirects, newN successors); an address whose /sitemap.xml is missing is a landing mirror, not the site; re-checked when a site fails: `moviebox.py` `_hub_trouble`. Sites: 4KHDHub, HDHub4u, MoviesDrive, Movies4u, DudeFilms, KMMovies, VegaMovies, RogMovies (V-Cloud links: `hubcloud.rs` `resolve_vcloud`), ZinkMovies, CineVood. HubCloud search links (MoviesDrive): `hubsite/recover.rs`. File hosts besides HubCloud: `hubcloud.rs` `resolve_gdflix` / `resolve_mcloud` / `resolve_fastdl` / `resolve_vegadrive` (FilePress / GDTOT unsupported: human check / no instant link) |
+| Next / previous episode (MovieBox, hub sites) | `moviebox.py` `_follow_episodes` → mpv `user-data/wt/nav` over the per-pid pipe; `wt-player/nav.lua` `from_items`; end of file → next episode, same source, closest quality. While the next one starts, the player shows a loading card fed by `user-data/wt/switch` (`_report_if_failed`); a failure says why and the player keeps listening |
 | Anime | `src/watchweb/anime.py`, `apps/anime-sh/src/anime_sh/` ([ANIME.md](ANIME.md)) |
 | Schema | `src/watchtracker/migrations/` (v5; a copy is made to `data\backups\pre-migration-*` before any change) |
 | TV app | `android/`, `src/watchweb/tvplayer.py`, `android_host.py` ([TV.md](TV.md)) |
@@ -43,4 +45,4 @@ A local watch tracker + website (Windows desktop; the same backend and UI also r
 * No title-specific logic; identity is never a display name or a URL.
 
 ## Known limits
-Hub-site mirrors die often: Continue walks on (same quality → other sources → lower) and can take up to a minute. Seek-bar previews only for local files. Release preferences cover MovieBox / hub titles; anime keeps its own provider and audio memory. The TV app needs its own rebuild to get shared changes.
+Hub-site mirrors die often: Continue walks on (same quality → other sources → lower) and can take up to a minute. Seek-bar previews only for local files. Release preferences cover MovieBox / hub titles; anime keeps its own provider and audio memory. The TV app needs its own rebuild to get shared changes. Next-episode for MovieBox / hub titles is desktop only (the TV's player has no `wt/nav`).

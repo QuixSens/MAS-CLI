@@ -390,7 +390,7 @@ function WatchlistRow({ w, onChange }: { w: WatchlistEntry; onChange: () => void
   if (w.item) return <ItemRow item={w.item} extra={actions} />;
   // Found in MovieBox / 4KHDHub / AniList and not played yet: open its page there.
   const href = wlHref(w);
-  const found = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u", moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", anilist: "AniList" }[w.found_in ?? ""] ?? null;
+  const found = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u", moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", anilist: "AniList" }[w.found_in ?? ""] ?? null;
   const head = (
     <>
       <b className="ellipsis">{w.label}</b>

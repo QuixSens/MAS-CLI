@@ -22,7 +22,7 @@ PLAY_ELSEWHERE = {"anime": "anime-sh is not installed here (envs\\anime-sh); res
 # whether the MovieBox bridge is built (Phase 3: MovieBox and 4KHDHub titles).
 ANIME_IN_WEB = {"enabled": False}
 VIDEO_IN_WEB = {"enabled": False}
-VIDEO_PROVIDERS = ("moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies")
+VIDEO_PROVIDERS = ("moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood")
 # Set by the app: the artwork index (None until then, e.g. views used on their own).
 ARTWORK = {"index": None}
 _ANIME_KEY = re.compile(r"anilist:(\d+)")

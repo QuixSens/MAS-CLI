@@ -672,8 +672,8 @@ class WebVideo(unittest.TestCase):
         wait(lambda: self.app.video.bridge.pid is None, 10, what="bridge restart")
 
         res = self.get("/api/v1/video/search?provider=all&q=night")
-        self.assertEqual(set(res["sources"]), {"moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies"})
-        self.assertEqual(set(res["sources"].values()), {"ok"})
+        self.assertEqual(set(res["sources"]), {"moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood"})
+        self.assertEqual({k: v for k, v in res["sources"].items() if v != "ok"}, {})
         films = [g for g in res["items"] if g["title"] == "Night Harbor"]
         # The 2021 film once, with its MovieBox, HDHub4u and MoviesDrive copies; a 1990 film of that name apart.
         self.assertEqual(len(films), 2)

@@ -753,3 +753,17 @@ kbd {
 
 /* Hero facts are separated by a dot between items, never one dangling at the start. */
 html:not(.tv) .anime-hero .hero-facts span + span::before { content: "·"; margin-right: 10px; color: var(--text-3); }
+
+/* ------------------------------------------------------------------ back / forward */
+
+.history-nav { display: flex; gap: 4px; flex: none; }
+.history-nav .icon-btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+.history-nav .icon-btn:disabled { opacity: 0.35; }
+
+/* ------------------------------------------------------------------ releases: every source in one list */
+
+.source-status { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
+.source-status .src { display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); }
+.source-status .src a { color: inherit; }
+.source-status .src.failed, .source-status .src.partial { color: var(--warn); }
+.row.release .src-chip { min-width: 0; }

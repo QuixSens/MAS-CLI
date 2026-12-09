@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, get, post, type Video, type VideoCaption, type VideoCopy, type VideoProvider, type VideoRelease,
   type VideoDownload, type VideoReleases, type VideoState, type VideoTitle } from "../api";
 import { Art } from "../components/Art";
@@ -9,8 +9,9 @@ import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
 import { isTv, useFeature } from "../tv/tv";
 
 const PROVIDER: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u",
-  moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", all: "All sources" };
-const PROVIDERS = ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies"] as const;
+  moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies",
+  vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", all: "All sources" };
+const PROVIDERS = ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood"] as const;
 type SearchFailure = { code: string; message: string };
 
 export { titleHref }; // lives in format.ts so Media/Library can use it without an import cycle
@@ -255,12 +256,16 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const t = detail.data;
   const tracker: Record<string, VideoState> = t?.tracker ?? {};
 
-  // The same title on the other providers: their releases are listed below this copy's.
-  const copies = useApi<{ items: VideoCopy[]; pending?: string[] }>(t ? `/video/copies?${base}` : null);
+  // The same title on the other providers: their releases are listed with this copy's.
+  // Not `live`: a finished episode refreshes the page's progress (detail), it must not ask every source again.
+  const copies = useApi<{ items: VideoCopy[]; pending?: string[] }>(t ? `/video/copies?${base}` : null, { live: false });
   const others = (copies.data?.items ?? []).filter((c) => !(c.provider === provider && c.subject === subject));
-  // Seasons and episodes only another copy has (MovieBox had Panchayat S1-4, HDHub4u S5 too) join this copy's list.
-  const extra = useApi<{ seasons: VideoTitle["seasons"] }>(
-    t?.series && others.length ? `/video/seasons?${base}&n=${others.length}` : null);
+  // Seasons and episodes only another copy has (MovieBox had Panchayat S1-4, HDHub4u S5 too) join this copy's list;
+  // and what the other copies say about the title fills what this one lacks (MoviesDrive's post: no poster, no synopsis).
+  const extra = useApi<{ seasons: VideoTitle["seasons"]; info?: Partial<VideoTitle> }>(
+    t && others.length && (t.series || !t.poster || !t.description) ? `/video/seasons?${base}&n=${others.length}` : null,
+    { live: false });
+  const info = extra.data?.info ?? {};
   const seasons = useMemo<VideoTitle["seasons"]>(() => {
     const own = t?.seasons ?? [];
     const more = extra.data?.seasons ?? [];
@@ -276,16 +281,15 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     return [...byNumber.values()].sort((a, b) => a.number - b.number);
   }, [t, extra.data]);
 
-  // Up next: the episode in progress most recently, else the first not watched.
-  const next = useMemo(() => {
-    if (!t) return null;
-    if (!t.series) return { season: 0, episode: 0 };
-    const eps = seasons.flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e.number })));
+  // Up next among some episodes: the one in progress most recently, else the first not watched, else the first.
+  const upNext = useCallback((list: VideoTitle["seasons"]) => {
+    const eps = list.flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e.number })));
     const partial = eps.map((e) => ({ ...e, st: tracker[epKey(e.season, e.episode)] }))
       .filter((e) => e.st && !e.st.watched && e.st.resume_target > 0)
       .sort((a, b) => (b.st!.last_watched_at ?? 0) - (a.st!.last_watched_at ?? 0))[0];
     return partial ?? eps.find((e) => !tracker[epKey(e.season, e.episode)]?.watched) ?? eps[0] ?? null;
-  }, [t, seasons, tracker]);
+  }, [tracker]);
+  const next = useMemo(() => (!t ? null : !t.series ? { season: 0, episode: 0 } : upNext(seasons)), [t, seasons, upNext]);
 
   // The picked episode lives in the URL (e=s1e3) so refresh restores it; ignored if this title has no such episode.
   const eParam = query.get("e");
@@ -301,8 +305,15 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     `title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subj)}${e ? `&e=${encodeURIComponent(e)}` : ""}`;
   const shownSeason = season ?? sel?.season ?? seasons[0]?.number ?? 1;
 
+  // Another season: its episode up next is selected too, so its releases are listed at once.
+  const pickSeason = (n: number) => {
+    setSeason(n);
+    const target = upNext(seasons.filter((s) => s.number === n));
+    if (target) go(titlePath(subject, epKey(target.season, target.episode)), { replace: true });
+  };
+
   const relPath = t && sel ? `/video/releases?${base}&season=${sel.season}&episode=${sel.episode}` : null;
-  const rel = useApi<VideoReleases>(relPath, { exact: true });
+  const rel = useApi<VideoReleases>(relPath, { exact: true, live: false });
   const relState = useReask(rel, relPath);
   // Sources still searching when the list came back: ask again, their copies join as they answer.
   const copiesPending = copies.data?.pending ?? [];
@@ -427,26 +438,32 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const anyHistory = Object.keys(tracker).length > 0;
   const seasonObj = seasons.find((s) => s.number === shownSeason) ?? seasons[0];
   const mediaId = st?.media_id ?? Object.values(tracker)[0]?.media_id;
+  // This copy's own details first; what it lacks comes from the title's other copies.
+  const poster = t.poster ?? info.poster ?? null;
+  const description = t.description ?? info.description ?? null;
+  const genres = t.genres.length ? t.genres : info.genres ?? [];
+  const year = t.year ?? info.year ?? null;
+  const facts = [t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, t.duration ?? info.duration,
+    (t.imdb_rating ?? info.imdb_rating) ? `IMDb ${t.imdb_rating ?? info.imdb_rating}` : null, t.director ?? info.director];
 
   return (
     <>
       <section className="anime-hero">
-        <div className="hero-backdrop"><Art title={t.title} shape="banner" image={t.poster} showTitle={false} /></div>
+        <div className="hero-backdrop"><Art title={t.title} shape="banner" image={poster} showTitle={false} /></div>
         <div className="anime-hero-body">
-          <Art title={t.title} shape="poster" image={t.poster} showTitle={false} />
+          <Art title={t.title} shape="poster" image={poster} showTitle={false} />
           <div className="anime-meta">
             <div className="card-meta" style={{ flexWrap: "wrap" }}>
               <span className="chip">{PROVIDER[t.provider] ?? t.provider}</span>
               <span className="chip outline">{t.series ? "Series" : "Movie"}</span>
-              {t.year && <span className="faint">{t.year}</span>}
-              {t.genres.length > 0 && <span className="faint">· {t.genres.slice(0, 3).join(", ")}</span>}
+              {year && <span className="faint">{year}</span>}
+              {genres.length > 0 && <span className="faint">· {genres.slice(0, 3).join(", ")}</span>}
             </div>
             <h1 className="hero-title">{t.title}</h1>
             <div className="hero-facts">
-              {[t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, t.duration,
-                t.imdb_rating ? `IMDb ${t.imdb_rating}` : null, t.director].filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
+              {facts.filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
             </div>
-            {t.description && <p className="synopsis">{t.description}</p>}
+            {description && <p className="synopsis">{description}</p>}
             {st?.elsewhere && <div className="faint">Progress from {PROVIDER[st.elsewhere] ?? st.elsewhere}</div>}
             {t.dubs.length > 1 && (
               <div className="toolbar" aria-label="Audio">
@@ -497,7 +514,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             <h2>Episodes</h2>
             <div className="toolbar">
               <label className="sr-only" htmlFor="season">Season</label>
-              <select id="season" className="select" value={shownSeason} onChange={(e) => setSeason(Number(e.target.value))}>
+              <select id="season" className="select" value={shownSeason} onChange={(e) => pickSeason(Number(e.target.value))}>
                 {seasons.map((s) => <option key={s.number} value={s.number}>Season {s.number} ({s.episodes.length})</option>)}
               </select>
             </div>
@@ -559,13 +576,18 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
             {discovering && <span className="faint">· Still asking {stillAsking || copiesPending.length} source{(stillAsking || copiesPending.length) === 1 ? "" : "s"}; the list grows as they answer.</span>}
           </div>
         )}
-        <SourceReleases name={PROVIDER[t.provider] ?? t.provider} here loading={rel.loading && !rel.data} error={rel.error}
-          retry={rel.reload} items={rel.data?.items} state={relState} incomplete={rel.data?.incomplete}
-          release={release} best={best?.release_id} onPick={setRelease} what={what} />
-        {sel && others.map((c) => (
-          <CopyReleases key={`${c.provider}|${c.subject}`} copy={c} season={sel.season} episode={sel.episode}
-            release={release} best={best?.release_id} listed={listed} onPick={setRelease} onLoad={remember} onState={report} what={what} />
-        ))}
+        {/* Every source's releases in one list, best first: the best one is never at the bottom of another
+            source's block. Each source's own state (asking, how many, failed) is one line above it. */}
+        <div className="source-status" aria-label="Sources">
+          <SourceStatus name={PROVIDER[t.provider] ?? t.provider} error={rel.error} retry={rel.reload}
+            items={rel.data?.items} state={relState} incomplete={rel.data?.incomplete} what={what} />
+          {sel && others.map((c) => (
+            <CopyReleases key={`${c.provider}|${c.subject}`} copy={c} season={sel.season} episode={sel.episode}
+              listed={listed} onLoad={remember} onState={report} what={what} />
+          ))}
+        </div>
+        <ReleaseList key={relPath ?? ""} ranked={ranked} release={release} best={best?.release_id} onPick={setRelease}
+          empty={discovering ? "Asking the sources for releases…" : `No source has releases${what ? ` for ${what}` : ""} right now.`} />
         {copies.loading && !copies.data && <div className="faint">Looking for this title on the other sources…</div>}
         {copiesPending.length > 0 && (
           <div className="faint" role="status">Still searching {copiesPending.map((p) => PROVIDER[p] ?? p).join(", ")}…</div>
@@ -642,7 +664,9 @@ function tracksLine(t: FileTracks): string {
   return [video, `Audio: ${audio.join(", ") || "none"}`, `Subtitles: ${subs.length ? subs.join(", ") : "none"}`].join(" · ");
 }
 
-function ReleaseRow({ r, release, best, onPick }: { r: VideoRelease; release: string; best?: string; onPick: (id: string) => void }) {
+function ReleaseRow({ r, release, best, onPick, source }: {
+  r: VideoRelease; release: string; best?: string; onPick: (id: string) => void; source?: string;
+}) {
   const canInspect = useFeature("inspect");
   const [tracks, setTracks] = useState<{ busy?: boolean; text?: string; error?: string }>({});
   const inspect = async (e: { preventDefault(): void }) => {
@@ -661,6 +685,7 @@ function ReleaseRow({ r, release, best, onPick }: { r: VideoRelease; release: st
       <div className="row-title">
         <b className="ellipsis" title={r.filename}>{r.filename}</b>
         <div className="card-meta" style={{ flexWrap: "wrap" }}>
+          {source && <span className="chip">{source}</span>}
           {r.quality && <span className="chip accent">{r.quality}</span>}
           {r.release_id === best && <span className="chip good" title="The best graded release of every source: resolution (up to 1080p), how it was made, then size">Best</span>}
           {r.tier && !r.theatre && <span className="chip outline">{r.tier}</span>}
@@ -686,58 +711,72 @@ function ReleaseRow({ r, release, best, onPick }: { r: VideoRelease; release: st
   );
 }
 
-/** One source's releases for the selected film / episode. */
-function SourceReleases({ name, here, href, loading, error, retry, items, state, incomplete, release, best, onPick, what }: {
-  name: string; here?: boolean; href?: string; loading: boolean; error: Error | null; retry?: () => void;
-  items: VideoRelease[] | undefined; state: ListState; incomplete?: string | null; release: string; best?: string;
-  onPick: (id: string) => void; what: string;
+const small = { padding: "2px 8px", fontSize: 12 } as const;
+
+/** One source's listing state for the selected film / episode, in one line: its releases are in the shared list.
+ * A partial answer is said so and asked again by itself (a few times); never shown as all there is. */
+function SourceStatus({ name, title, href, error, retry, items, state, incomplete, what }: {
+  name: string; title?: string; href?: string; error: Error | null; retry?: () => void;
+  items: VideoRelease[] | undefined; state: ListState; incomplete?: string | null; what: string;
 }) {
-  const head = (
-    <div className="section-head" style={{ marginTop: 12 }}>
-      <h3>{href ? <a href={href}>{name}</a> : name}{here ? " · this page" : ""}{items?.length ? ` · ${items.length}` : ""}</h3>
-    </div>
+  const n = items?.length ?? 0;
+  const again = retry && <button className="btn ghost" style={small} onClick={retry}>Ask again</button>;
+  let text: ReactNode;
+  let tone = "";
+  if (state === "loading") text = "asking…";
+  else if (state === "retrying") text = error && !n ? `did not answer (${error.message}); asking again…` : `${n} so far; asking again…`;
+  else if (error && !n) { text = <>failed: {error.message} {again}</>; tone = "failed"; }
+  else if (incomplete) { text = <>{n}, some may be missing ({incomplete}) {again}</>; tone = "partial"; }
+  else text = n ? `${n} release${n === 1 ? "" : "s"}` : `none${what ? ` for ${what}` : ""}`;
+  return (
+    <span className={`src ${tone}`} role="status" title={title}>
+      <b>{href ? <a href={href}>{name}</a> : name}</b><span className="faint">·</span>{text}
+    </span>
   );
-  // A partial answer is said so, and asked again by itself (a few times); never shown as all there is.
-  const partial = incomplete && (
-    <div className="faint" role="status">
-      {state === "retrying" ? `${name} could not read everything (${incomplete}); asking again…`
-        : <>Some of {name}'s releases may be missing ({incomplete}). {retry && <button className="btn ghost" style={{ padding: "2px 8px", fontSize: 12 }} onClick={retry}>Ask again</button>}</>}
-    </div>
-  );
-  if (error && !items?.length) {
-    if (state === "retrying") return <>{head}<div className="faint" role="status">{name} did not answer ({error.message}); asking again…</div></>;
-    return <>{head}{retry ? <ErrorState error={error} retry={retry} /> : <div className="faint">{error.message}</div>}</>;
-  }
-  if (loading) return <>{head}<div className="faint">Asking {name} for releases…</div></>;
-  if (!items?.length) return <>{head}{partial || <div className="faint">No releases on {name}{what ? ` for ${what}` : ""} right now.</div>}</>;
+}
+
+const SHOWN_RELEASES = 12;
+
+/** Every source's releases of the selected film / episode, best first (the order the Best pick uses). */
+function ReleaseList({ ranked, release, best, onPick, empty }: {
+  ranked: Known[]; release: string; best?: string; onPick: (id: string) => void; empty: string;
+}) {
+  const [all, setAll] = useState(false);
+  if (!ranked.length) return <div className="faint">{empty}</div>;
+  const top = all ? ranked : ranked.slice(0, SHOWN_RELEASES);
+  // The selected release stays visible even when it ranks lower down.
+  const shown = top.some((r) => r.release_id === release) ? top : [...top, ...ranked.filter((r) => r.release_id === release)];
   return (
     <>
-      {head}
-      {partial}
-      <div className="panel list" role="radiogroup" aria-label={`${name} releases`}>
-        {[...items].sort(better).map((r) => <ReleaseRow key={r.release_id} r={r} release={release} best={best} onPick={onPick} />)}
+      <div className="panel list" role="radiogroup" aria-label="Releases, best first">
+        {shown.map((r) => <ReleaseRow key={r.release_id} r={r} release={release} best={best} onPick={onPick}
+          source={PROVIDER[r.source] ?? r.source} />)}
       </div>
+      {ranked.length > SHOWN_RELEASES && (
+        <div><button className="btn ghost" onClick={() => setAll((a) => !a)}>
+          {all ? "Show the best only" : `Show all ${ranked.length} releases`}
+        </button></div>
+      )}
     </>
   );
 }
 
-/** Another provider's copy of this title: its releases for the same film / episode. */
-function CopyReleases({ copy, season, episode, release, best, listed, onPick, onLoad, onState, what }: {
-  copy: VideoCopy; season: number; episode: number; release: string; best?: string; listed: number;
-  onPick: (id: string) => void; onLoad: (items: VideoRelease[], source: string, copy: string) => void;
+/** Another provider's copy of this title: lists its releases for the same film / episode into the shared list. */
+function CopyReleases({ copy, season, episode, listed, onLoad, onState, what }: {
+  copy: VideoCopy; season: number; episode: number; listed: number;
+  onLoad: (items: VideoRelease[], source: string, copy: string) => void;
   onState: (copy: string, state: ListState) => void; what: string;
 }) {
   const q = `provider=${encodeURIComponent(copy.provider)}&subject=${encodeURIComponent(copy.subject)}`;
   const path = `/video/releases?${q}&season=${season}&episode=${episode}`;
-  const r = useApi<VideoReleases>(path, { exact: true });
+  const r = useApi<VideoReleases>(path, { exact: true, live: false });
   const state = useReask(r, path);
   const key = `${copy.provider}|${copy.subject}`;
   const reload = r.reload;
   useEffect(() => { if (listed) reload(); }, [listed, reload]);
   useEffect(() => { if (r.data) onLoad(r.data.items, copy.provider, key); }, [r.data, copy.provider, key, onLoad]);
   useEffect(() => { onState(key, state); }, [key, state, onState]);
-  const name = `${PROVIDER[copy.provider] ?? copy.provider}${copy.title ? ` — ${copy.title}${copy.year ? ` (${copy.year})` : ""}` : ""}`;
-  return <SourceReleases name={name} href={titleHref(copy.provider, copy.subject)} loading={r.loading && !r.data}
-    error={r.error} retry={reload} items={r.data?.items} state={state} incomplete={r.data?.incomplete}
-    release={release} best={best} onPick={onPick} what={what} />;
+  const title = copy.title ? `${copy.title}${copy.year ? ` (${copy.year})` : ""}` : undefined;
+  return <SourceStatus name={PROVIDER[copy.provider] ?? copy.provider} title={title} href={titleHref(copy.provider, copy.subject)}
+    error={r.error} retry={reload} items={r.data?.items} state={state} incomplete={r.data?.incomplete} what={what} />;
 }

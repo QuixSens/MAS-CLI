@@ -24,6 +24,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from .. import hubdomains
 from .. import identity as ident_mod
 from .. import progress
 from .. import works as works_mod
@@ -53,21 +54,11 @@ def inbox_dir(paths: Paths) -> Path:
     return data_dir(paths) / "playback"
 
 
-# The hub sites move to a new domain every few weeks and the bridge's built-in ones go stale: on 2026-11-06
-# all four were dead, so search still answered from cached indexes while every release list came back empty.
-# Their current domains come from phisher98's list (also behind CloudStream's providers); an explicit
-# MOVIEBOX_<SITE>_URL in the environment still wins.
-HUB_DOMAINS_URL = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json"
-HUB_DOMAINS_MAX_AGE_S = 12 * 3600
-# variable -> (key in that list, word the host must contain: a list entry can't send the bridge elsewhere)
-HUB_SITES = {
-    "MOVIEBOX_FOURKHDHUB_URL": ("4khdhub", "4khdhub"),
-    "MOVIEBOX_HDHUB4U_URL": ("HDHUB4u", "hdhub4u"),
-    "MOVIEBOX_MOVIESDRIVE_URL": ("moviesdrive", "moviesdrive"),
-    "MOVIEBOX_MOVIES4U_URL": ("movies4u", "movies4u"),
-    "MOVIEBOX_DUDEFILMS_URL": ("dudefilms", "dudefilms"),
-    "MOVIEBOX_KMMOVIES_URL": ("kmmovies", "kmmovies"),
-}
+# The hub sites' current domains: settled by watchtracker.hubdomains (two lists, the last address that worked and
+# the built-in one, each checked with the bridge's DNS rules), cached for 12 h in cache\moviebox\hub-domains.json.
+# An explicit MOVIEBOX_<SITE>_URL in the environment still wins.
+HUB_SITES = hubdomains.SITES
+HUB_DOMAINS_MAX_AGE_S = hubdomains.MAX_AGE_S
 
 
 def hub_domains_path(paths: Paths) -> Path:
@@ -76,23 +67,7 @@ def hub_domains_path(paths: Paths) -> Path:
 
 def hub_urls_from(raw) -> dict:
     """The usable entries of a domain list, as {MOVIEBOX_<SITE>_URL: "https://host/"}."""
-    from urllib.parse import urlsplit
-    out = {}
-    if not isinstance(raw, dict):
-        return out
-    for var, (key, word) in HUB_SITES.items():
-        value = raw.get(key, raw.get(var))
-        if not isinstance(value, str):
-            continue
-        try:
-            u = urlsplit(value.strip())
-            host, port = (u.hostname or "").lower(), u.port
-        except ValueError:
-            continue
-        if u.scheme == "https" and word in host and port is None and not u.username and \
-                re.fullmatch(r"[a-z0-9.-]+", host):
-            out[var] = f"https://{host}/"
-    return out
+    return hubdomains.from_list(raw)
 
 
 def hub_urls(paths: Paths) -> dict:
@@ -103,22 +78,28 @@ def hub_urls(paths: Paths) -> dict:
         return {}
 
 
-def refresh_hub_domains(paths: Paths, timeout: float = 5.0) -> bool:
-    """Fetch the current domain list when the cached one is older than 12 h. A failure keeps the old one.
-    Called where the bridge or TUI starts, never from child_env (tests build environments offline)."""
-    import urllib.request
+def heal_hub_urls(urls: dict, timeout: float = 5.0, probe=None, more: dict | None = None) -> dict:
+    """Each site's address that serves it, from `urls` (the first choice) and `more` ({var: [other candidates]})."""
+    cands = {var: [url, *((more or {}).get(var) or [])] for var, url in urls.items()}
+    return hubdomains.settle_all(cands, timeout, probe or hubdomains.probe)
+
+
+def refresh_hub_domains(paths: Paths, timeout: float = 5.0, force: bool = False) -> bool:
+    """Settle the hub sites' addresses when the cached ones are older than 12 h (or `force`: a site just failed).
+    True when written. Lists that cannot be read leave the last good addresses and the built-in ones to check.
+    Called where the bridge or TUI starts and when a hub site fails, never from child_env (tests build
+    environments offline)."""
     target = hub_domains_path(paths)
     try:
-        if time.time() - target.stat().st_mtime < HUB_DOMAINS_MAX_AGE_S:
+        if not force and time.time() - target.stat().st_mtime < HUB_DOMAINS_MAX_AGE_S:
             return False
     except OSError:
         pass
-    try:
-        req = urllib.request.Request(HUB_DOMAINS_URL, headers={"User-Agent": "watch-tracker"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            urls = hub_urls_from(json.loads(resp.read(200_000).decode("utf-8")))
-    except (OSError, ValueError):
+    last_good = hub_urls(paths)
+    lists = hubdomains.fetch_lists(timeout)
+    if not any(lists) and not last_good:
         return False
+    urls = hubdomains.settle_all(hubdomains.candidates_from(lists, last_good), timeout)
     if not urls:
         return False
     target.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,10 @@
 --   episode, episodes (planned total), last (last episode that is out), season, title,
 --   episode_titles = { ["1"] = "Pilot", ... }     titles, when the launcher has them
 --   nav = "goto"                                  the launcher can start another episode when the player asks
+--   items = { { label = "S4 E1", title = ... }, ... }, current = <index>
+--                                                 an explicit list instead of 1..last (sparse episode numbers, the next
+--                                                 season's first episode): goto then names an INDEX into items. The
+--                                                 website's MovieBox / hub-site player sends it over IPC (user-data/wt/nav).
 --
 -- Asking = setting the mpv user-data property user-data/wt/goto (and wt/skipped = "next"); the launcher observes it,
 -- ends this player and starts that episode. A launcher that does not support it simply does not send nav = "goto",
@@ -33,6 +37,30 @@ local function label_for(ident, n)
     return t and t ~= "" and (base .. " - " .. t) or base, t
 end
 
+local function ask_launcher(n)
+    mp.set_property("user-data/wt/skipped", "next")
+    mp.set_property("user-data/wt/goto", tostring(n))
+    if M.on_ask then M.on_ask(n) end          -- the interface's loading card (a script hears no change it made itself)
+    -- A PAUSED mpv does not wake its IPC clients for a property a script changed: the launcher would never hear the
+    -- request (found with a real click on Previous while paused: nothing happened until playback resumed). The player is
+    -- about to be replaced, so let it run again to deliver the message.
+    if mp.get_property_native("pause") then mp.set_property("pause", "no") end
+end
+
+-- An explicit list from the launcher (items + current index).
+local function from_items(ident)
+    if not ident or ident.nav ~= "goto" or type(ident.items) ~= "table" then return nil end
+    local cur = tonumber(ident.current)
+    local list = {}
+    for i, it in ipairs(ident.items) do
+        if i > MAX_EPISODES then break end
+        local label = type(it) == "table" and it.label or nil
+        list[i] = { n = i, title = type(it) == "table" and it.title or nil, label = label and label ~= "" and label or ("Item " .. i) }
+    end
+    if #list < 1 or not cur or not list[cur] then return nil end
+    return { kind = "series", title = ident.title, season = ident.season, current = cur, list = list, can_go = true, go = ask_launcher }
+end
+
 -- Launcher-driven series (anime-sh sets nav = "goto").
 local function from_identity(ident)
     if not ident or not ident.episode or ident.nav ~= "goto" then return nil end
@@ -47,14 +75,7 @@ local function from_identity(ident)
     end
     return {
         kind = "series", title = ident.title, season = ident.season, current = cur, list = list, can_go = true,
-        go = function(n)
-            mp.set_property("user-data/wt/skipped", "next")
-            mp.set_property("user-data/wt/goto", tostring(n))
-            -- A PAUSED mpv does not wake its IPC clients for a property a script changed: the launcher would never hear the
-            -- request (found with a real click on Previous while paused: nothing happened until playback resumed). The player is
-            -- about to be replaced, so let it run again to deliver the message.
-            if mp.get_property_native("pause") then mp.set_property("pause", "no") end
-        end,
+        go = ask_launcher,
     }
 end
 
@@ -78,7 +99,7 @@ local function from_playlist()
 end
 
 function M.build(ident)
-    return from_identity(ident) or from_playlist()
+    return from_items(ident) or from_identity(ident) or from_playlist()
 end
 
 -- Index of episode/item n in ctx.list (the list is dense from 1, but be explicit).
