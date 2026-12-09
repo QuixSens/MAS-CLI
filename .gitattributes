@@ -1,3 +1,4 @@
 # Patches are applied byte for byte to the upstream apps; anime-sh checks out with LF,
 # so a CRLF copy (Git for Windows core.autocrlf=true) no longer applies.
 *.patch -text
+*.cmd text eol=crlf
