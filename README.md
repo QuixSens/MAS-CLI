@@ -31,6 +31,7 @@ It records the resume position, actual viewing time (pauses, seeks and stalls ex
 ```powershell
 .\scripts\Setup-Web.ps1                 # once (builds the frontend with your installed Node.js)
 .\Start-Web.ps1                          # opens it; .\Stop-Web.ps1 stops it
+.\Update-Web.cmd                         # later: pull the latest code, rebuild, restart (double-click)
 ```
 
 It runs on 127.0.0.1 only and plays everything in the same bundled mpv, with the same tracking. See [docs/WEB.md](docs/WEB.md).
