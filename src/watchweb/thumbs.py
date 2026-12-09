@@ -59,9 +59,11 @@ class Frames:
         except OSError:
             return None
 
-    async def get(self, path: str, duration: float | None = None) -> bytes | None:
-        """The JPEG preview of a video file, generating it on first use; None when there cannot be one."""
-        key = self._key(path)
+    async def get(self, path: str, duration: float | None = None, *, key: str | None = None) -> bytes | None:
+        """The JPEG preview of a video file, generating it on first use; None when there cannot be one.
+        `key` names the cache entry for a file that is not on disk (a Drive file read over the local rclone
+        server: its id + size + modification time)."""
+        key = key or self._key(path)
         if key is None or not self.available:
             return None
         out = self.dir / f"{key}.jpg"

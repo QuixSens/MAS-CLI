@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
-import { ApiError, post, type DriveFile, type DriveStatus, type OlaFiles } from "../api";
-import { Empty, ErrorState, Loading, Progress } from "../components/Bits";
+import { ApiError, post, type DriveFile, type DriveStatus, type DriveStorage, type OlaFiles } from "../api";
+import { Empty, ErrorState, Loading, Menu, Progress } from "../components/Bits";
+import { ConfirmDialog } from "../components/Confirm";
+import { Art } from "../components/Art";
 import { Icon } from "../components/Icon";
 import { clock } from "../format";
 import { bucket, describe, leftover, size, titleOf } from "../releases";
 import { useApi, usePlay, usePoll, useToasts } from "../hooks";
+
+/** Storage as Google shows it (binary GB: a 15 GB plan is 15, not 16.1). */
+const gb = (n: number | null) => `${((n ?? 0) / 2 ** 30).toFixed((n ?? 0) >= 10 * 2 ** 30 ? 0 : 1)} GB`;
 
 /** My Drive: the videos in the Google account you keep for transfers, played through a local rclone server. */
 export function DrivePage() {
@@ -74,7 +79,8 @@ export function DrivePage() {
               <button className="btn" onClick={cancel}>Cancel</button></div>}>
             Sign in again with the account you keep for transfers.
           </Empty>
-        ) : <DriveFiles onReconnect={async () => { await post("/drive/connect", { reconnect: true }); status.reload(); }} />}
+        ) : <DriveFiles canDelete={st.can_delete} onStatus={status.reload}
+          onReconnect={async () => { await post("/drive/connect", { reconnect: true }); status.reload(); }} />}
     </>
   );
 }
@@ -125,9 +131,45 @@ function OwnClient({ busy, onConnect }: { busy: boolean; onConnect: (c: { client
   );
 }
 
-function DriveFiles({ onReconnect }: { onReconnect: () => Promise<void> }) {
+function DriveFiles({ onReconnect, canDelete, onStatus }: { onReconnect: () => Promise<void>; canDelete: boolean; onStatus: () => void }) {
   const [fresh, setFresh] = useState(0);
   const { data, error, loading, reload } = useApi<{ files: DriveFile[] }>(`/drive/files${fresh ? `?fresh=1&n=${fresh}` : ""}`);
+  const storage = useApi<DriveStorage>(`/drive/storage${fresh ? `?n=${fresh}` : ""}`);
+  const { push } = useToasts();
+  const [doomed, setDoomed] = useState<DriveFile | null>(null);
+  const [permanent, setPermanent] = useState(true);
+  const [emptying, setEmptying] = useState(false);
+  const [working, setWorking] = useState(false);
+  const act = async (fn: () => Promise<unknown>, fail: string) => {
+    setWorking(true);
+    try { await fn(); return true; }
+    catch (e) { push({ kind: "error", title: fail, body: (e as Error).message }, 10000); return false; }
+    finally { setWorking(false); }
+  };
+  const allowDelete = async () => {
+    if (await act(() => post("/drive/allow-delete", {}), "Could not start the sign-in")) {
+      setDoomed(null);
+      push({ kind: "info", title: "Approve in your browser", body: "Google asks to allow full access to this Drive, so files can be deleted." }, 10000);
+      onStatus();
+    }
+  };
+  const remove = async () => {
+    if (!doomed) return;
+    const name = titleOf(doomed.name);
+    if (await act(() => post("/drive/delete", { file_id: doomed.file_id, permanent }), "Could not delete")) {
+      setDoomed(null);
+      push({ kind: "info", title: permanent ? `Deleted ${name}` : `Moved ${name} to the Drive's trash` });
+      setFresh((n) => n + 1);
+    }
+  };
+  const emptyTrash = async () => {
+    if (await act(() => post("/drive/empty-trash", {}), "Could not empty the trash")) {
+      setEmptying(false);
+      push({ kind: "info", title: "Trash emptied" });
+      storage.reload();
+    }
+  };
+  const sz = storage.data;
   const [filter, setFilter] = useState("");
   const [hideWatched, setHideWatched] = useState(false);
   const groups = useMemo(() => {
@@ -163,6 +205,14 @@ function DriveFiles({ onReconnect }: { onReconnect: () => Promise<void> }) {
         <span style={{ flex: 1 }} />
         <button className="btn small" onClick={() => setFresh((n) => n + 1)}><Icon name="refresh" size={14} />Refresh</button>
       </div>
+      {sz?.total ? (
+        <div className="drive-storage">
+          <span>{gb(sz.used)} of {gb(sz.total)} used</span>
+          <Progress value={(sz.used ?? 0) / sz.total} />
+          {(sz.trashed ?? 0) > 50e6 && <span className="faint">{size(sz.trashed)} in trash</span>}
+          {(sz.trashed ?? 0) > 50e6 && <button className="btn ghost small" onClick={() => setEmptying(true)}>Empty trash</button>}
+        </div>
+      ) : null}
       {loading && !data ? <Loading rows={6} /> : groups.length === 0 ? (
         <Empty icon="video" title={data?.files.length ? "No videos match" : "No videos in this Drive yet"}>
           {data?.files.length ? "Clear the filter to see everything." : "Transfer a file to this account from OMDrive or GDFlix, then press Refresh."}
@@ -170,21 +220,42 @@ function DriveFiles({ onReconnect }: { onReconnect: () => Promise<void> }) {
       ) : groups.map(([folder, files]) => (
         <div key={folder} className="folder-group">
           {groups.length > 1 && <div className="folder-name"><Icon name="folder" size={15} />{folder || "My Drive"}<span className="faint">· {files.length}</span></div>}
-          <div className="panel rels">{files.map((f) => <DriveRow key={f.file_id} file={f} onDone={reload} />)}</div>
+          <div className="panel rels">{files.map((f) => <DriveRow key={f.file_id} file={f} onDone={reload} onDelete={(x) => { setPermanent(true); setDoomed(x); }} />)}</div>
         </div>
       ))}
+      <ConfirmDialog open={!!doomed} busy={working} danger={canDelete}
+        title={canDelete ? `Delete ${doomed ? titleOf(doomed.name) : ""}?` : "Allow deleting files"}
+        confirmLabel={canDelete ? (permanent ? "Delete permanently" : "Move to trash") : "Allow in Google"}
+        onConfirm={canDelete ? remove : allowDelete} onCancel={() => setDoomed(null)}>
+        {canDelete ? (
+          <div className="delete-choice">
+            <label><input type="radio" name="del" checked={permanent} onChange={() => setPermanent(true)} />
+              <span><b>Delete permanently</b><span className="faint">Frees {size(doomed?.size_bytes) ?? "its space"} now. Cannot be undone.</span></span></label>
+            <label><input type="radio" name="del" checked={!permanent} onChange={() => setPermanent(false)} />
+              <span><b>Move to trash</b><span className="faint">Restorable from drive.google.com for 30 days, but still uses storage until then.</span></span></label>
+            {doomed?.position && !doomed.watched ? <p className="warn-text">You are part-way through this one. Your progress stays in the tracker.</p> : null}
+          </div>
+        ) : (
+          <p>This PC can only read your Drive. Google will ask once more in your browser, this time to allow full access, so files can be deleted.</p>
+        )}
+      </ConfirmDialog>
+      <ConfirmDialog open={emptying} busy={working} danger title="Empty the Drive's trash?" confirmLabel="Empty trash"
+        onConfirm={emptyTrash} onCancel={() => setEmptying(false)}>
+        <p>Permanently deletes everything in this Drive's trash and frees {size(sz?.trashed) ?? "its space"}. Cannot be undone.</p>
+      </ConfirmDialog>
     </section>
   );
 }
 
-export function DriveRow({ file, onDone }: { file: DriveFile; onDone?: () => void }) {
+export function DriveRow({ file, onDone, onDelete }: { file: DriveFile; onDone?: () => void; onDelete?: (f: DriveFile) => void }) {
   const { play, busy } = usePlay(onDone);
   const target = { drive: { file_id: file.file_id } };
   const resumable = !file.watched && (file.position ?? 0) > 5;
   const q = bucket(null, file.name);
   const state = file.watched ? "Watched" : resumable && file.duration ? `${clock(file.position)} of ${clock(file.duration)}` : null;
   return (
-    <div className="rel static">
+    <div className="rel static drive-file">
+      <Art title={titleOf(file.name)} shape="thumb" showTitle={false} image={file.artwork} fallback={file.thumb} frameBadge="" />
       <span className={`rel-q q-${q.toLowerCase()}`}>{q}</span>
       <div className="rel-main" title={file.name}>
         <div className="rel-what"><span className="ellipsis">{titleOf(file.name)}</span>
@@ -199,6 +270,7 @@ export function DriveRow({ file, onDone }: { file: DriveFile; onDone?: () => voi
         </button>
         {resumable && <button className="btn small icon-btn" disabled={!!busy} title="Play from the beginning"
           onClick={() => play(target, file.name, { fromStart: true })}><Icon name="restart" size={14} /></button>}
+        {onDelete && <Menu label={`More for ${titleOf(file.name)}`} items={[{ label: "Delete…", icon: "trash", onSelect: () => onDelete(file) }]} />}
       </div>
     </div>
   );

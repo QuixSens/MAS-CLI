@@ -7,6 +7,7 @@ import { ContinueCard, ItemRow, MarkCompleted, PlayButtons, PosterCard, RemoveFr
 import { alsoOn, clock, dateTime, displayTitle, duration, episodeTag, itemHref, launcherLabel, relative, remaining, showHref, titleHref } from "../format";
 import { useApi, useToasts } from "../hooks";
 import { isTv } from "../tv/tv";
+import { CatalogCard, type CatalogHome } from "./Discover";
 import { unique, VideoCard } from "./Video";
 
 function count(n: number) {
@@ -111,11 +112,21 @@ function SkeletonCards({ n, poster }: { n: number; poster?: boolean }) {
   ))}</>;
 }
 
-/** MovieBox's front page, fetched on its own so it never holds up the rest of Home. */
+/** What's trending (TMDB, when connected; else MovieBox's front page), fetched on its own so it never holds up
+ * the rest of Home. */
 function CatalogRail({ exclude }: { exclude: Set<string> }) {
-  const status = useApi<{ available: boolean }>("/video/status");
+  // the list picked on Discover (TMDB / Trakt / MovieBox), else the preferred connected catalog
+  const pref = (() => { try { return localStorage.getItem("wt.discover.src"); } catch { return null; } })();
+  const tmdb = useApi<CatalogHome>(pref === "moviebox" ? null : `/catalog${pref ? `?source=${pref}` : ""}`, { cache: true });
+  const status = useApi<{ available: boolean }>(pref === "moviebox" || tmdb.data && !tmdb.data.configured || tmdb.error ? "/video/status" : null);
   const ok = !!status.data?.available;
   const home = useApi<{ items: Video[] }>(ok ? "/video/home?page=1" : null);
+  const first = tmdb.data?.rows[0];
+  if (first?.items.length) {
+    return <RailSection title={first.title} posters link={<a href="#/discover">Discover</a>}>
+      {first.items.map((c) => <CatalogCard key={c.id} c={c} />)}</RailSection>;
+  }
+  if (tmdb.loading && !tmdb.data) return null;
   if (!ok) return null;
   const items = home.data ? unique(home.data.items).filter((v) => !exclude.has(`${v.provider}|${v.subject}`)).slice(0, 18) : [];
   const link = <a href="#/discover">Browse</a>;

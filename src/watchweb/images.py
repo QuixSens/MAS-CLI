@@ -36,7 +36,9 @@ ALLOWED_HOSTS = ("s4.anilist.co", "s1.anilist.co", "img.anili.st", "anilist.co",
                  # film pages: Wikipedia posters / Wikimedia Commons photos, YouTube trailer stills
                  "upload.wikimedia.org", "i.ytimg.com",
                  # hub-site copies: the IMDb poster of the title their posts link
-                 "m.media-amazon.com")
+                 "m.media-amazon.com",
+                 # Discover from Trakt (its CDN asks that images be cached by the server: this proxy does)
+                 "walter-r2.trakt.tv")
 MAX_BYTES = 6 * 1024 * 1024
 TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif"}
 MAX_CACHE_BYTES = 200 * 1024 * 1024

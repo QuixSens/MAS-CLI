@@ -2,7 +2,8 @@ import type { Diagnostics } from "../api";
 import { ErrorState, Loading, Notice } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { dateTime, relative } from "../format";
-import { useApi } from "../hooks";
+import { post } from "../api";
+import { useApi, useToasts } from "../hooks";
 import { isTv } from "../tv/tv";
 
 export function SettingsPage() {
@@ -34,6 +35,7 @@ export function SettingsPage() {
       </div>
       {!data.mpv_present && !isTv() && <Notice tone="warn">The bundled mpv is missing ({data.mpv}). Run .\Setup-WatchTracker.ps1.</Notice>}
       {(data.pending > 0 || data.counts.ingest_error > 0) && <Notice>See them with <code>.\watch.ps1 pending</code> and <code>.\watch.ps1 doctor</code>.</Notice>}
+      <CatalogSettings />
       <section className="panel" style={{ padding: "16px 18px" }}>
         <h2 style={{ marginBottom: 12 }}>This installation</h2>
         <dl className="kv">
@@ -66,11 +68,33 @@ export function SettingsPage() {
       )}
       <section className="panel" style={{ padding: "16px 18px" }}>
         <h2 style={{ marginBottom: 12 }}>Credits</h2>
-        <p className="muted">This product uses the TMDB API but is not endorsed or certified by TMDB. Anime data comes
+        <p className="muted">This product uses the TMDB API but is not endorsed or certified by TMDB. Discover lists can come from Trakt; this app is not endorsed or certified by Trakt. Anime data comes
           from AniList, Kitsu and MyAnimeList, and film identities from Wikidata.</p>
       </section>
       <Notice>Tracking settings (completion threshold, resume rules) live in <code>config\watchtracker.toml</code>.
         Stop the website with <code>Stop-Web</code>. Anime it is playing closes too, with progress saved; MovieBox and local players stay open and are still tracked.</Notice>
     </>
+  );
+}
+
+/** Which catalog Discover uses (Trakt / TMDB / none: MovieBox's front page), and removing a key. */
+function CatalogSettings() {
+  const st = useApi<{ source: string | null; trakt: boolean; tmdb: boolean; tmdb_removable: boolean }>("/catalog/status");
+  const { push } = useToasts();
+  if (!st.data) return null;
+  const remove = async (which: string) => {
+    try { await post("/catalog/remove", { which }); st.reload(); }
+    catch (e) { push({ kind: "error", title: "Could not remove", body: (e as Error).message }); }
+  };
+  const s = st.data;
+  return (
+    <section className="panel" style={{ padding: "16px 18px" }}>
+      <h2 style={{ marginBottom: 12 }}>Discover</h2>
+      <dl className="kv">
+        <dt>Lists from</dt><dd>{s.source === "trakt" ? "Trakt" : s.source === "tmdb" ? "TMDB" : <>MovieBox's front page · <a href="#/discover">Connect Trakt or TMDB</a></>}</dd>
+        {s.trakt && <><dt>Trakt</dt><dd>Connected <button className="btn ghost small" onClick={() => remove("trakt")}>Remove</button></dd></>}
+        {s.tmdb && <><dt>TMDB</dt><dd>Connected{s.tmdb_removable ? <> <button className="btn ghost small" onClick={() => remove("tmdb")}>Remove</button></> : " (config\\metadata.toml)"}</dd></>}
+      </dl>
+    </section>
   );
 }

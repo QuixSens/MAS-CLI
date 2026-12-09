@@ -12,7 +12,8 @@ import { MediaPage } from "./pages/MediaPage";
 import { SettingsPage } from "./pages/Other";
 import { AnimeDiscoverPage, AnimePage } from "./pages/Anime";
 import { StatsPage } from "./pages/Stats";
-import { VideoDiscoverPage, VideoTitlePage } from "./pages/Video";
+import { DiscoverPage, FindPage } from "./pages/Discover";
+import { VideoTitlePage } from "./pages/Video";
 import { initSpatialNav } from "./tv/nav";
 import { useFeature, useTvFlag, watchSession } from "./tv/tv";
 import "./styles.css";
@@ -80,7 +81,7 @@ function App({ tv }: { tv: boolean }) {
   };
   useEffect(() => {
     const titles: Record<string, string> = { home: "Home", continue: "Continue watching", history: "History", stats: "Statistics",
-      watchlist: "Watchlist", local: "Local media", drive: "My Drive", search: "Search", settings: "Settings", discover: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
+      watchlist: "Watchlist", local: "Local media", drive: "My Drive", search: "Search", settings: "Settings", discover: "Discover", find: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
     document.title = `${titles[route.page] ?? "Watch Tracker"} · Watch Tracker`;
   }, [route.page]);
 
@@ -95,7 +96,7 @@ function App({ tv }: { tv: boolean }) {
   }
 
   // Anime pages are anime mode, Movies & Series pages movies mode; elsewhere the last choice.
-  const shown: Mode = route.page === "anime" ? "anime" : route.page === "discover" || route.page === "title" ? "video" : mode;
+  const shown: Mode = route.page === "anime" ? "anime" : route.page === "discover" || route.page === "find" || route.page === "title" ? "video" : mode;
   let page;
   switch (route.page) {
     case "home": page = <HomePage />; break;
@@ -108,7 +109,8 @@ function App({ tv }: { tv: boolean }) {
     case "search": page = tv ? <SearchPage initial={loadMode()} /> : <Empty icon="compass" title="Page not found" action={<a className="btn" href="#/home">Go home</a>} />; break;
     case "media": page = <MediaPage key={route.param} id={route.param} raw={route.query.get("raw") === "1"} />; break;
     case "work": page = <FilmPage key={route.param} id={route.param} />; break;
-    case "discover": page = <VideoDiscoverPage query={route.query} />; break;
+    case "discover": page = <DiscoverPage query={route.query} />; break;
+    case "find": page = <FindPage key={route.query.toString()} query={route.query} />; break;
     case "title": page = <VideoTitlePage key={titleKey(route.query)} query={route.query} />; break;
     case "anime": page = route.param ? <AnimePage key={route.param} id={route.param} query={route.query} /> : <AnimeDiscoverPage query={route.query} />; break;
     case "settings": page = <SettingsPage />; break;

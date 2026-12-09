@@ -850,3 +850,15 @@ html:not(.tv) .anime-hero .hero-facts span + span::before { content: "·"; margi
 .copy-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .note-add { align-self: flex-start; }
 .rating-card > .btn { align-self: flex-start; }
+
+/* My Drive: storage meter and the delete choice */
+.drive-storage { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; font-size: 13px; color: var(--text-2); }
+.drive-storage .progress { flex: 0 1 220px; }
+.delete-choice { display: grid; gap: 10px; margin: 4px 0 8px; }
+.delete-choice label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; cursor: pointer; }
+.delete-choice label:has(input:checked) { border-color: var(--accent); }
+.delete-choice label > span { display: grid; gap: 2px; }
+.delete-choice input { margin-top: 3px; accent-color: var(--accent); }
+.rel.drive-file { grid-template-columns: 46px 58px minmax(0, 1fr) 76px auto; }
+@media (max-width: 720px) { .rel.drive-file { grid-template-columns: 46px minmax(0, 1fr) auto; } .rel.drive-file .rel-q { display: none; } }
+.discover-offer { display: flex; align-items: center; gap: 10px; margin: -6px 0 18px; font-size: 13px; }

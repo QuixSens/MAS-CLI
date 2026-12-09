@@ -2,7 +2,8 @@
 
 The viewer keeps a separate Google account for files transferred from OMDrive / GDFlix. rclone (tools\\rclone)
 signs in to it once, read-only (`drive.readonly`); its key stays in data\\rclone\\rclone.conf on this PC and
-is never sent anywhere else.
+is never sent anywhere else. Deleting files (to free storage) needs full Drive access: the viewer grants it once
+with allow_delete(), which signs in again with scope `drive`.
 
 Playing: `rclone serve http` listens on 127.0.0.1 only, under a secret path prefix, and answers byte ranges,
 so mpv can seek. The port and prefix are kept in data\\web\\mydrive.json, so a file's address stays the same
@@ -95,6 +96,7 @@ class MyDrive:
         self._lock = threading.Lock()
         self._list: tuple[float, list[dict]] | None = None
         self._ids: dict[str, str] = {}
+        self._meta: dict[str, str] = {}       # file id -> cache key of its frame preview (changes with the file)
         self._serve: subprocess.Popen | None = None
         self._connect: subprocess.Popen | None = None
         self._connect_log: str = ""
@@ -121,6 +123,15 @@ class MyDrive:
             raise DriveError(f"rclone: {why[0][:300]}", 502, "drive_failed")
         return r.stdout
 
+    def can_delete(self) -> bool:
+        """The saved sign-in has full Drive access (scope `drive`), not only read access."""
+        try:
+            text = self.conf.read_text(encoding="utf-8")
+        except OSError:
+            return False
+        m = re.search(rf"^\[{REMOTE}\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
+        return bool(m and re.search(r"^scope\s*=\s*drive\s*$", m.group(1), re.M))
+
     def connected(self) -> bool:
         try:
             text = self.conf.read_text(encoding="utf-8")
@@ -131,6 +142,7 @@ class MyDrive:
     def status(self) -> dict:
         connecting = self._connect is not None and self._connect.poll() is None
         return {"installed": self.exe.is_file(), "connected": self.connected(), "connecting": connecting,
+                "can_delete": self.can_delete(),
                 "account": self._account if self.connected() else None,
                 "serving": self._serve is not None and self._serve.poll() is None}
 
@@ -190,6 +202,62 @@ class MyDrive:
         log.info("my drive: sign-in renewal started (rclone pid %s)", self._connect.pid)
         return self.status()
 
+    def allow_delete(self) -> dict:
+        """Ask Google for full Drive access (needed to delete), keeping the same account and client: the scope
+        in rclone.conf becomes `drive`, then the sign-in is renewed in the browser."""
+        if not self.connected():
+            raise DriveError("Google Drive is not connected yet", 409, "drive_not_connected")
+        if not self.can_delete():
+            with self._lock:
+                text = self.conf.read_text(encoding="utf-8")
+                head = f"[{REMOTE}]\n"
+                i = text.index(head) + len(head)
+                end = text.find("\n[", i)
+                end = len(text) if end < 0 else end + 1
+                section = re.sub(r"^scope\s*=.*$", "scope = drive", text[i:end], flags=re.M)
+                if not re.search(r"^scope\s*=", section, re.M):
+                    section = "scope = drive\n" + section
+                self.conf.write_text(text[:i] + section + text[end:], encoding="utf-8")
+            log.info("my drive: asking for full access (to delete files)")
+        return self.reconnect()
+
+    def delete(self, file_id: str, *, permanent: bool) -> dict:
+        """Delete one video. To the Drive's trash (it can be restored there for 30 days, and still counts
+        against storage), or permanently, which frees the space at once."""
+        path = self.path_of(file_id)
+        if path is None:
+            self.files(fresh=True)
+            path = self.path_of(file_id)
+        if path is None:
+            raise DriveError("That file is no longer in the Drive", 404, "drive_missing")
+        if not self.can_delete():
+            raise DriveError("Deleting needs full Drive access: press Allow deleting first", 403, "drive_readonly")
+        try:
+            self._run("deletefile", f"{REMOTE}:{path}", f"--drive-use-trash={'false' if permanent else 'true'}",
+                      timeout=60)
+        except DriveError as e:
+            if re.search(r"insufficient|403|permission", str(e), re.I):
+                raise DriveError("Google refused: this sign-in may only read. Press Allow deleting again.", 403,
+                                 "drive_readonly") from None
+            raise
+        log.info("my drive: deleted %s (%s)", path, "permanently" if permanent else "to trash")
+        with self._lock:
+            self._list = None
+        return {"deleted": True, "permanent": permanent}
+
+    def storage(self) -> dict:
+        """Used / total / in trash, in bytes (Google's quota covers Drive, Gmail and Photos together)."""
+        info = json.loads(self._run("about", f"{REMOTE}:", "--json", timeout=60) or "{}")
+        return {k: info.get(k) if isinstance(info.get(k), int) else None for k in ("total", "used", "trashed", "free")}
+
+    def empty_trash(self) -> dict:
+        if not self.can_delete():
+            raise DriveError("Emptying the trash needs full Drive access: press Allow deleting first", 403,
+                             "drive_readonly")
+        self._run("cleanup", f"{REMOTE}:", timeout=180)
+        log.info("my drive: trash emptied")
+        return self.storage()
+
     def stop_serving(self) -> None:
         """The local server keeps the old token: end it, the next play starts it with the new one."""
         with self._lock:
@@ -245,7 +313,7 @@ class MyDrive:
                 return self._list[1]
         raw = json.loads(self._run("lsjson", f"{REMOTE}:", "-R", "--files-only", "--no-mimetype", "--fast-list",
                                    timeout=180) or "[]")
-        out, ids = [], {}
+        out, ids, meta = [], {}, {}
         for f in raw:
             path = f.get("Path")
             if not isinstance(path, str) or os.path.splitext(path)[1].lower() not in VIDEO_EXTENSIONS:
@@ -254,13 +322,18 @@ class MyDrive:
             gid = f.get("ID")
             fid = gid if isinstance(gid, str) and re.fullmatch(r"[A-Za-z0-9_-]{10,64}", gid) else self._id(path)
             ids[fid] = path
+            meta[fid] = hashlib.sha256(f"drive|{fid}|{f.get('Size')}|{f.get('ModTime')}".encode()).hexdigest()[:40]
             folder, _, name = path.rpartition("/")
             out.append({"file_id": fid, "name": name, "folder": folder, "size_bytes": f.get("Size"),
                         "modified": f.get("ModTime")})
         out.sort(key=lambda x: (x["folder"].lower(), x["name"].lower()))
         with self._lock:
-            self._list, self._ids = (time.monotonic(), out), ids
+            self._list, self._ids, self._meta = (time.monotonic(), out), ids, meta
         return out
+
+    def frame_key(self, file_id: str) -> str | None:
+        with self._lock:
+            return self._meta.get(file_id)
 
     def path_of(self, file_id: str) -> str | None:
         with self._lock:

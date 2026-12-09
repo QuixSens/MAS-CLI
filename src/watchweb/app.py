@@ -47,6 +47,7 @@ from .artwork import Artwork
 from .images import POSTER, THUMB, WIDE, Images
 from .jobs import Jobs
 from .localmedia import LocalIndex, PlayPathError, check_play_path, tracker_state, VIDEO_EXTENSIONS
+from .catalog import Catalog, CatalogError
 from .metadata import Keys, MetadataError, MetadataService
 from .mydrive import DriveError, MyDrive
 from .olamovies import OlaError, OlaMovies
@@ -173,6 +174,8 @@ class WebApp:
         self.metadata = MetadataService(web_cache / "meta", metadata_keys or Keys.load(paths.config_dir / "metadata.toml"),
                                         self.images, transport=metadata_transport)
         self.anime_info = AnimeInfo(self.anilist, self.metadata, self.images)      # anime pages' catalogue half
+        # Discover (movies & series) from Trakt or TMDB; keys entered on the page live in data\web
+        self.catalog = Catalog(self.metadata, paths.data / "web")
         self.frames = Frames(web_cache / "frames", ffmpeg or paths.root / "vendor" / "ffmpeg" / "ffmpeg.exe")
         self._identify_locks: dict[int, threading.Lock] = {}
         self.ola = OlaMovies(web_cache / "olamovies.json")      # OlaMovies files: links the browser opens
@@ -232,6 +235,11 @@ class WebApp:
             Route("/api/v1/anime/{anilist:int}/audio-language", self.api(self.anime_audio_language, body=True),
                   methods=["POST"]),
             Route("/api/v1/video/status", self.api(self.video_status)),
+            Route("/api/v1/catalog", self.api(self.catalog_home)),
+            Route("/api/v1/catalog/search", self.api(self.catalog_search)),
+            Route("/api/v1/catalog/key", self.api(self.catalog_key, body=True), methods=["POST"]),
+            Route("/api/v1/catalog/status", self.api(self.catalog_status)),
+            Route("/api/v1/catalog/remove", self.api(self.catalog_remove, body=True), methods=["POST"]),
             Route("/api/v1/video/home", self.api(self.video_home)),
             Route("/api/v1/video/search", self.api(self.video_search)),
             Route("/api/v1/video/title", self.api(self.video_title)),
@@ -249,6 +257,11 @@ class WebApp:
             Route("/api/v1/drive/disconnect", self.api(self.drive_disconnect, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/drive/files", self.api(self.drive_files, feature="drive")),
             Route("/api/v1/drive/find", self.api(self.drive_find, feature="drive")),
+            Route("/api/v1/drive/thumb/{file_id}", self.api(self.drive_thumb, feature="drive")),
+            Route("/api/v1/drive/storage", self.api(self.drive_storage, feature="drive")),
+            Route("/api/v1/drive/delete", self.api(self.drive_delete, body=True, feature="drive"), methods=["POST"]),
+            Route("/api/v1/drive/allow-delete", self.api(self.drive_allow_delete, body=True, feature="drive"), methods=["POST"]),
+            Route("/api/v1/drive/empty-trash", self.api(self.drive_empty_trash, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/video/download/cancel", self.api(self.video_download_cancel, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/img/{token}", self.api(self.image)),
             Route("/api/v1/art/{media_id:int}", self.api(self.art)),
@@ -273,6 +286,9 @@ class WebApp:
     async def _lifespan(self, app):
         # Keep cache\web\img bounded (it only ever grew before); off the loop, never blocking startup.
         threading.Thread(target=self.images.prune, name="artwork-prune", daemon=True).start()
+        if self.start_daemon:      # a tracker left running from before a code change records with old rules
+            threading.Thread(target=daemon.restart_if_stale, args=(self.paths,), name="tracker-refresh",
+                             daemon=True).start()
         try:
             yield
         finally:
@@ -858,6 +874,10 @@ class WebApp:
             m = c.execute("SELECT duration FROM media WHERE id=?", (media_id,)).fetchone()
             if m is None:
                 return None
+            d = c.execute("SELECT locator FROM media_source WHERE media_id=? AND kind='other' AND locator LIKE 'drive:%'"
+                          " ORDER BY last_seen DESC", (media_id,)).fetchone()
+            if d is not None:
+                return "drive:" + d["locator"].split(":", 1)[1], m["duration"]
             for (p,) in c.execute("SELECT locator FROM media_source WHERE media_id=? AND kind='file'"
                                   " ORDER BY last_seen DESC", (media_id,)).fetchall():
                 if os.path.splitext(p)[1].lower() in VIDEO_EXTENSIONS and os.path.isfile(p) and not p.startswith("\\\\"):
@@ -867,7 +887,10 @@ class WebApp:
     async def frame(self, request):
         """A frame of a local title's own file (cached); 404 when there is no file or no frame."""
         t = await run_in_threadpool(self._frame_target, request.path_params["media_id"])
-        data = await self.frames.get(*t) if t else None
+        if t and t[0].startswith("drive:"):
+            data = await self._drive_frame(t[0][6:], t[1]) if self.features.get("drive") else None
+        else:
+            data = await self.frames.get(*t) if t else None
         if data is None:
             raise BadRequest("no frame preview", 404, "not_found")
         return Response(data, media_type="image/jpeg", headers=JPEG)
@@ -1156,12 +1179,36 @@ class WebApp:
                 return await self._play_anime(aid, ep, audio, None, from_start, label=plan.label)
             if plan.route == "drive":
                 self._need("drive", "My Drive")
-                return await run_in_threadpool(self._play_drive, plan.target, from_start, media_id)
+                try:
+                    return await run_in_threadpool(self._play_drive, plan.target, from_start, media_id)
+                except BadRequest as e:
+                    if e.code != "unknown_file":
+                        raise
+                    # The Drive file was deleted (to free storage) or moved: play another source's copy of the
+                    # same film / episode, which resumes from the shared point.
+                    other = await run_in_threadpool(self._stream_copy, media_id)
+                    if other is None:
+                        raise
+                    key, label = other
+                    job = await self.video.play_identity(key, from_start=from_start, label=label)
+                    return 202, job.dto()
             if plan.route == "moviebox":
                 key = await run_in_threadpool(self._identity_of, media_id)
                 job = await self.video.play_identity(key, from_start=from_start, label=plan.label)
                 return 202, job.dto()
         return await run_in_threadpool(self._play_file, b, from_start)
+
+    def _stream_copy(self, media_id: int) -> tuple[str, str] | None:
+        """(identity key, label) of another source's copy of this film / episode that the website can stream."""
+        with self.ro() as c:
+            ids = self._same_item(c, media_id)[1:]
+            for mid in sorted(ids, key=lambda m: -(c.execute("SELECT COALESCE(MAX(last_watched_at), 0) FROM media_progress"
+                                                             " WHERE media_id=?", (m,)).fetchone()[0])):
+                plan = actions.resume_plan(c, self.cfg, mid)
+                if plan is not None and plan.route == "moviebox":
+                    key = c.execute("SELECT identity_key FROM media WHERE id=?", (mid,)).fetchone()[0]
+                    return key, plan.label
+        return None
 
     def _same_item(self, c, media_id: int) -> list[int]:
         """Every record of the same film or episode across the work's sources (Drive, local file, the hub sites),
@@ -1662,6 +1709,37 @@ class WebApp:
         except OlaError as e:
             raise BadRequest(f"OlaMovies: {e}", 502, "olamovies_failed") from None
 
+    def _catalog(self, fn, *args):
+        try:
+            return fn(*args)
+        except CatalogError as e:
+            raise BadRequest(str(e), e.status, e.code) from None
+
+    def catalog_home(self, request):
+        src = request.query_params.get("source") or None
+        if src == "moviebox" or not self.catalog.configured:
+            return {"configured": self.catalog.configured, "sources": self.catalog.sources(), "source": None, "rows": []}
+        return {"configured": True, "sources": self.catalog.sources(), **self._catalog(self.catalog.home, src)}
+
+    def catalog_status(self, request):
+        return self.catalog.status()
+
+    def catalog_remove(self, request, body):
+        b = _obj(body or {}, {"which"}, {"which"})
+        if b["which"] not in ("trakt", "tmdb"):
+            raise BadRequest("which must be trakt or tmdb")
+        return self._catalog(self.catalog.remove, b["which"])
+
+    def catalog_search(self, request):
+        q = request.query_params.get("q", "")
+        if len(q) > 100:
+            raise BadRequest("search is too long")
+        return self._catalog(self.catalog.search, q, request.query_params.get("source") or None)
+
+    def catalog_key(self, request, body):
+        b = _obj(body or {}, {"key"}, {"key"})
+        return self._catalog(self.catalog.set_key, _str(b["key"], "key", max_len=1000))
+
     def _drive(self, fn, *args, **kw):
         try:
             return fn(*args, **kw)
@@ -1686,6 +1764,46 @@ class WebApp:
 
     def drive_disconnect(self, request, body):
         return self._drive(self.drive.disconnect)
+
+    def _drive_source(self, file_id: str) -> tuple[str, str] | None:
+        """(address on the local rclone server, frame cache key) of a Drive file, or None."""
+        if not self.drive.connected():
+            return None
+        try:
+            if self.drive.path_of(file_id) is None:
+                self.drive.files()
+            path, key = self.drive.path_of(file_id), self.drive.frame_key(file_id)
+            return (self.drive.url_of(path), key) if path and key else None
+        except DriveError:
+            return None
+
+    async def _drive_frame(self, file_id: str, duration: float | None = None) -> bytes | None:
+        src = await run_in_threadpool(self._drive_source, file_id)
+        return await self.frames.get(src[0], duration, key=src[1]) if src else None
+
+    async def drive_thumb(self, request):
+        """A frame of a Drive file (read over the local rclone server once, then cached)."""
+        fid = request.path_params["file_id"]
+        data = await self._drive_frame(fid) if re.fullmatch(r"[A-Za-z0-9_-]{10,64}", fid) else None
+        if data is None:
+            raise BadRequest("no frame preview", 404, "not_found")
+        return Response(data, media_type="image/jpeg", headers=JPEG)
+
+    def drive_storage(self, request):
+        return self._drive(self.drive.storage)
+
+    def drive_delete(self, request, body):
+        b = _obj(body or {}, {"file_id", "permanent"})
+        fid = _str(b.get("file_id"), "file_id", max_len=80)
+        if not isinstance(b.get("permanent"), bool):
+            raise BadRequest("permanent must be true or false", 400, "bad_request")
+        return self._drive(self.drive.delete, fid, permanent=b["permanent"])
+
+    def drive_allow_delete(self, request, body):
+        return self._drive(self.drive.allow_delete)
+
+    def drive_empty_trash(self, request, body):
+        return self._drive(self.drive.empty_trash)
 
     def drive_files(self, request):
         files = self._drive(self.drive.files, fresh=request.query_params.get("fresh") == "1")
@@ -1714,11 +1832,19 @@ class WebApp:
         """Each file with what the tracker knows of it (resume point, watched)."""
         with self.ro() as c:
             rows = self._drive_rows(c, [f["file_id"] for f in files])
-        out = []
-        for f in files:
-            r = rows.get(f["file_id"])
-            out.append({**f, "position": r["resume_position"] if r else None, "duration": r["duration"] if r else None,
-                        "watched": bool(r["watched"]) if r else False})
+            works = self._works(c) if rows else None
+            out = []
+            for f in files:
+                r = rows.get(f["file_id"])
+                art = None
+                if r is not None:          # played before: the film's / show's poster, if one is known
+                    m = c.execute("SELECT m.*, mp.* FROM media m LEFT JOIN media_progress mp ON mp.media_id = m.id"
+                                  " WHERE m.id=?", (r["id"],)).fetchone()
+                    if m is not None:
+                        art = views.item(c, self.cfg, {**dict(m), "id": r["id"]}, works)["artwork"]
+                out.append({**f, "position": r["resume_position"] if r else None, "duration": r["duration"] if r else None,
+                            "watched": bool(r["watched"]) if r else False, "artwork": art,
+                            "thumb": f"/api/v1/drive/thumb/{f['file_id']}"})
         return out
 
     def _play_drive(self, file_id: str, from_start: bool, media_id: int | None = None):

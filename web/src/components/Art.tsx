@@ -94,7 +94,7 @@ export function Art({ title, shape = "poster", showTitle = true, image: primary,
         </>
       )}
       {showTitle && shape !== "thumb" && !loaded && <div className="art-title">{title}</div>}
-      {useFallback && cur.status !== "failed" && (
+      {useFallback && frameBadge && cur.status !== "failed" && (
         <span className="art-frame" title="A frame from your file, not a poster">{frameBadge}</span>
       )}
       {children}

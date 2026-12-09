@@ -1,0 +1,153 @@
+"""Discover from Trakt or TMDB: the key the viewer enters, the rows, search (fakes; never the network)."""
+
+from __future__ import annotations
+
+import json
+import unittest
+import urllib.parse
+
+from tests.helpers import TrackerEnv
+from tests.web.common import client, make_app, post
+
+TOKEN = "eyJ" + "a" * 200
+TRAKT_ID = "c" * 64
+
+
+def tmdb_fake(calls):
+    def transport(url, headers):
+        u = urllib.parse.urlsplit(url)
+        calls.append(u.path)
+        if u.hostname == "api.trakt.tv":
+            return trakt(u, headers)
+        if u.hostname != "api.themoviedb.org":
+            return 404, {}, b""
+        if headers.get("Authorization") != f"Bearer {TOKEN}":
+            return 401, {}, b""
+        p = u.path.removeprefix("/3")
+        if p == "/configuration":
+            body = {"images": {}}
+        elif p == "/watch/providers/movie":
+            body = {"results": [{"provider_name": "Netflix", "provider_id": 8},
+                                {"provider_name": "Amazon Prime Video", "provider_id": 119}]}
+        elif p in ("/trending/all/week", "/search/multi"):
+            body = {"results": [
+                {"media_type": "movie", "id": 1, "title": "Heart of the Beast", "release_date": "2026-11-20",
+                 "vote_average": 7.24, "vote_count": 300, "poster_path": "/p1.jpg"},
+                {"media_type": "tv", "id": 2, "name": "Panchayat", "first_air_date": "2020-04-03",
+                 "vote_average": 8.9, "vote_count": 10, "poster_path": None},
+                {"media_type": "person", "id": 3, "name": "Someone"}]}
+        elif p.startswith("/discover/") or p.startswith("/movie/") or p.startswith("/trending/tv"):
+            kind = "tv" if "/tv" in p else "movie"
+            body = {"results": [{"id": 10 + len(calls), "name" if kind == "tv" else "title": f"{p} title",
+                                 "vote_average": 6.0, "vote_count": 50}]}
+        else:
+            return 404, {}, b""
+        return 200, {}, json.dumps(body).encode()
+    return transport
+
+
+def trakt(u, headers):
+    if headers.get("trakt-api-key") != TRAKT_ID or headers.get("trakt-api-version") != "2":
+        return 403, {}, b""
+    q = dict(urllib.parse.parse_qsl(u.query))
+    movie = {"title": "Dhurandhar", "year": 2025, "ids": {"trakt": 7}, "rating": 7.8, "votes": 500,
+             "images": {"poster": ["walter-r2.trakt.tv/images/movies/000/000/007/posters/thumb/x.jpg.webp"]}}
+    show = {"title": "Panchayat", "year": 2020, "ids": {"trakt": 8}, "rating": 9.0, "votes": 5, "aired_episodes": 32}
+    if u.path == "/movies/trending":
+        body = [{"watchers": 10, "movie": movie}] if q.get("countries") != "in" else []
+    elif u.path == "/shows/trending":
+        body = [{"watchers": 3, "show": show}]
+    elif u.path == "/movies/popular":
+        body = [movie]
+    elif u.path == "/movies/anticipated":
+        body = [{"list_count": 9, "movie": movie}]
+    elif u.path == "/search/movie,show":
+        body = [{"type": "movie", "score": 1, "movie": movie}, {"type": "show", "score": 1, "show": show}]
+    else:
+        return 404, {}, b""
+    return 200, {}, json.dumps(body).encode()
+
+
+class Catalog(unittest.TestCase):
+    def setUp(self):
+        self.env = TrackerEnv("catalog")
+        self.addCleanup(self.env.close)
+        self.calls = []
+        self.app = make_app(self.env, metadata_transport=tmdb_fake(self.calls))
+        self.c = client(self.app)
+
+    def test_without_a_key_the_page_asks_for_one(self):
+        r = self.c.get("/api/v1/catalog").json()
+        self.assertEqual(r, {"configured": False, "sources": [], "source": None, "rows": []})
+        self.assertEqual(self.calls, [])
+
+    def test_a_wrong_key_is_refused_and_not_saved(self):
+        r = post(self.c, "/api/v1/catalog/key", {"key": "eyJ" + "b" * 200})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["error"]["code"], "bad_key")
+        self.assertFalse((self.env.paths.data / "web" / "tmdb.json").exists())
+        self.assertEqual(post(self.c, "/api/v1/catalog/key", {"key": "not a key"}).status_code, 400)
+
+    def test_rows_and_search_once_connected(self):
+        r = post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertTrue((self.env.paths.data / "web" / "tmdb.json").exists())
+        home = self.c.get("/api/v1/catalog").json()
+        titles = [row["title"] for row in home["rows"]]
+        self.assertEqual(titles[0], "Trending this week")
+        self.assertIn("Popular on Netflix", titles)
+        self.assertIn("Popular on Prime Video", titles)
+        self.assertNotIn("Popular on JioHotstar", titles)         # not offered in this (fake) region list
+        first = home["rows"][0]["items"]
+        self.assertEqual([(i["type"], i["title"], i["year"]) for i in first],
+                         [("movie", "Heart of the Beast", "2026"), ("series", "Panchayat", "2020")])
+        self.assertEqual(first[0]["rating"], 7.2)
+        self.assertIsNone(first[1]["rating"])                     # too few votes to show
+        self.assertTrue(first[0]["poster"].startswith("/api/v1/img/"))
+        n = len(self.calls)
+        self.c.get("/api/v1/catalog")                             # cached: TMDB is not asked again
+        self.assertEqual(len(self.calls), n)
+        found = self.c.get("/api/v1/catalog/search?q=heart").json()["items"]
+        self.assertEqual(len(found), 2)                           # the person is not a title
+
+    def test_trakt_rows_search_and_removal(self):
+        r = post(self.c, "/api/v1/catalog/key", {"key": TRAKT_ID})
+        self.assertEqual((r.status_code, r.json()["source"]), (200, "trakt"))
+        home = self.c.get("/api/v1/catalog").json()
+        self.assertEqual(home["source"], "trakt")
+        titles = [row["title"] for row in home["rows"]]
+        self.assertEqual(titles, ["Trending movies", "Trending series", "Trending Indian series", "Most anticipated",
+                                  "All-time popular"])                 # an empty row is left out
+        m = home["rows"][0]["items"][0]
+        self.assertEqual((m["type"], m["title"], m["year"], m["rating"]), ("movie", "Dhurandhar", "2025", 7.8))
+        self.assertTrue(m["poster"].startswith("/api/v1/img/"))         # through the caching proxy
+        s = home["rows"][1]["items"][0]
+        self.assertEqual((s["type"], s["rating"]), ("series", None))    # 5 votes: no rating shown
+        found = self.c.get("/api/v1/catalog/search?q=pan").json()["items"]
+        self.assertEqual([i["type"] for i in found], ["movie", "series"])
+        # Trakt wins over a TMDB key; removing it falls back to TMDB
+        post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        self.assertEqual(self.c.get("/api/v1/catalog/status").json()["source"], "trakt")
+        # with both connected, the page picks either (and MovieBox, which needs no key)
+        self.assertEqual(self.c.get("/api/v1/catalog/status").json()["sources"], ["trakt", "tmdb"])
+        self.assertEqual(self.c.get("/api/v1/catalog?source=tmdb").json()["rows"][0]["title"], "Trending this week")
+        self.assertEqual(self.c.get("/api/v1/catalog?source=trakt").json()["rows"][0]["title"], "Trending movies")
+        self.assertEqual(self.c.get("/api/v1/catalog?source=moviebox").json()["rows"], [])
+        self.assertEqual(self.c.get("/api/v1/catalog/search?q=heart&source=tmdb").json()["items"][0]["id"], "tmdb:movie:1")
+        post(self.c, "/api/v1/catalog/remove", {"which": "trakt"})
+        self.assertEqual(self.c.get("/api/v1/catalog/status").json()["source"], "tmdb")
+        self.assertFalse((self.env.paths.data / "web" / "trakt.json").exists())
+
+    def test_a_wrong_trakt_id_is_refused(self):
+        r = post(self.c, "/api/v1/catalog/key", {"key": "d" * 64})
+        self.assertEqual(r.json()["error"]["code"], "bad_key")
+        self.assertIsNone(self.c.get("/api/v1/catalog/status").json()["source"])
+
+    def test_the_saved_key_is_used_after_a_restart(self):
+        post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        again = make_app(self.env, metadata_transport=tmdb_fake(self.calls))
+        self.assertTrue(again.catalog.configured)
+
+
+if __name__ == "__main__":
+    unittest.main()

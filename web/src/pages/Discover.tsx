@@ -1,0 +1,324 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, get, post, type Video } from "../api";
+import { Art } from "../components/Art";
+import { Empty, ErrorState, Loading, RailSection } from "../components/Bits";
+import { Icon } from "../components/Icon";
+import { titleHref } from "../format";
+import { go, useApi, useToasts } from "../hooks";
+import { isTv } from "../tv/tv";
+import { unique, VideoCard, type SearchFailure } from "./Video";
+
+/** A title from the catalog (Trakt or TMDB): what exists and how it is rated; where to play it is found on click. */
+export interface CatalogItem {
+  id: string;
+  type: "movie" | "series";
+  title: string;
+  year: string | null;
+  rating: number | null;
+  poster: string | null;
+  overview: string | null;
+}
+
+export type CatalogHome = { configured: boolean; source: "trakt" | "tmdb" | null; rows: { id: string; title: string; items: CatalogItem[] }[] };
+type SourceResults = { items: Video[]; pending?: string[]; sources?: Record<string, "ok" | SearchFailure> };
+
+function findHref(c: CatalogItem): string {
+  const u = new URLSearchParams({ q: c.title, k: c.type });
+  if (c.year) u.set("y", c.year);
+  return `#/find?${u.toString()}`;
+}
+
+export function CatalogCard({ c }: { c: CatalogItem }) {
+  return (
+    <a className="anime-card" href={findHref(c)} title={c.overview ?? c.title}>
+      <Art title={c.title} shape="poster" image={c.poster} showTitle={false}>
+        {c.rating ? <span className="art-badge chip">{c.rating.toFixed(1)}</span> : null}
+      </Art>
+      <div className="card-body">
+        <div className="card-title">{c.title}</div>
+        <div className="faint ellipsis">{[c.type === "series" ? "Series" : "Movie", c.year].filter(Boolean).join(" · ")}</div>
+      </div>
+    </a>
+  );
+}
+
+/** The sources' own search, polled while a slow source still answers. */
+function useSourceSearch(q: string | null) {
+  const r = useApi<SourceResults>(q ? `/video/search?provider=all&q=${encodeURIComponent(q)}` : null, { cache: true });
+  const pending = r.data?.pending ?? [];
+  const reload = r.reload;
+  useEffect(() => {
+    if (!pending.length) return;
+    const t = window.setTimeout(reload, 1000);
+    return () => window.clearTimeout(t);
+  }, [r.data, pending.length, reload]);
+  return { ...r, pending };
+}
+
+/** Discover movies & series: a catalog's lists (Trakt or TMDB) and search; without a catalog key, MovieBox's
+ * front page and a search of the sources themselves. */
+export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
+  const query = (params.get("q") ?? "").trim();
+  const kind = (["movie", "series"].includes(params.get("k") ?? "") ? params.get("k") : "all") as "all" | "movie" | "series";
+  const [q, setQ] = useState(query);
+  const [setup, setSetup] = useState(false);
+  const status = useApi<{ sources: ("trakt" | "tmdb")[] }>("/catalog/status");
+  const connected = status.data?.sources ?? [];
+  const options = [...connected, "moviebox"] as Source[];
+  // Which list: the URL's (Back keeps it), else the last one picked, else the preferred connected catalog.
+  const wanted = (params.get("src") ?? localStorage.getItem(SRC_KEY) ?? "") as Source;
+  const src: Source = options.includes(wanted) ? wanted : options[0];
+  const nav = (n: { q?: string; k?: string; src?: Source }) => {
+    const v = { q: query, k: kind, src: params.get("src") ?? "", ...n };
+    const u = new URLSearchParams();
+    if (v.src) u.set("src", v.src);
+    if (v.q) u.set("q", v.q);
+    if (v.k !== "all") u.set("k", v.k);
+    const s = u.toString();
+    go("discover" + (s ? "?" + s : ""), { replace: true });
+  };
+  const pick = (x: Source) => {
+    try { localStorage.setItem(SRC_KEY, x); } catch { /* private window */ }
+    nav({ src: x });
+  };
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  useEffect(() => {
+    if (q.trim() === query) return;
+    const t = window.setTimeout(() => navRef.current({ q: q.trim() }), 300);
+    return () => window.clearTimeout(t);
+  }, [q, query]);
+  useEffect(() => { setQ((c) => (c.trim() === query ? c : query)); }, [query]);
+
+  const catalog = !!status.data && src !== "moviebox";
+  const home = useApi<CatalogHome>(catalog ? `/catalog?source=${src}` : null, { cache: true });
+  const found = useApi<{ items: CatalogItem[] }>(query && catalog ? `/catalog/search?source=${src}&q=${encodeURIComponent(query)}` : null, { cache: true });
+  const sources = useSourceSearch(query && status.data && !catalog ? query : null);
+  const byKind = <T extends { type: string }>(xs: T[]) => xs.filter((c) => kind === "all" || c.type === kind);
+
+  if (status.error) return <ErrorState error={status.error} retry={status.reload} />;
+  if (!status.data) return <Loading shape="cards" rows={5} />;
+  const missing = (["trakt", "tmdb"] as const).filter((x) => !connected.includes(x));
+  const kinds = (
+    <div className="segmented" role="group" aria-label="Type">
+      {(["all", "movie", "series"] as const).map((k) => (
+        <button key={k} aria-pressed={kind === k} onClick={() => nav({ k })}>{k === "all" ? "All" : k === "movie" ? "Movies" : "Series"}</button>
+      ))}
+    </div>
+  );
+  let body;
+  if (query && catalog) {
+    const shown = byKind(found.data?.items ?? []);
+    body = found.error ? <ErrorState error={found.error} retry={found.reload} /> : !found.data ? <Loading shape="cards" rows={4} /> :
+      !shown.length ? (
+        <Empty icon="search" title="Nothing found" action={<a className="btn" href={`#/find?q=${encodeURIComponent(query)}`}>Search your sources directly</a>}>
+          Try fewer words, or look for it on the sources themselves.
+        </Empty>
+      ) : <div className="grid-anime">{shown.map((c) => <CatalogCard key={c.id} c={c} />)}</div>;
+  } else if (query) {
+    const shown = byKind(unique(sources.data?.items ?? []));
+    body = sources.error ? <ErrorState error={sources.error} retry={sources.reload} /> :
+      (!sources.data || (sources.pending.length > 0 && !shown.length)) ? <Loading shape="cards" rows={4} /> :
+      !shown.length ? <Empty icon="search" title="Nothing found">Try fewer words.</Empty> :
+      <div className="grid-anime">{shown.map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>;
+  }
+  const failed = catalog && !!home.error;
+  return (
+    <>
+      <div className="page-head">
+        <div><h1>Discover</h1></div>
+        <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
+          <Icon name="search" size={16} />
+          <span className="sr-only">Search movies and series</span>
+          <input value={q} placeholder={`Search ${SRC_LABEL[src]}…`} onChange={(e) => setQ(e.target.value)} autoFocus={!isTv()} />
+        </label>
+      </div>
+      <div className="discover-offer">
+        {options.length > 1 && (
+          <div className="segmented" role="group" aria-label="Lists from">
+            {options.map((x) => <button key={x} aria-pressed={src === x} onClick={() => pick(x)}>{SRC_LABEL[x]}</button>)}
+          </div>
+        )}
+        {missing.length > 0 && !setup && (
+          <button className="btn ghost small" onClick={() => setSetup(true)}>
+            <Icon name="plus" size={14} />{connected.length ? `Connect ${missing.map((x) => SRC_LABEL[x]).join(" or ")}` : "Get trending lists (Trakt or TMDB)"}
+          </button>
+        )}
+      </div>
+      {setup && <KeySetup initial={missing[0]} onDone={() => { setSetup(false); status.reload(); }} onCancel={() => setSetup(false)} />}
+      {query ? (
+        <section className="section">
+          <div className="section-head"><h2>Results for “{query}”</h2>{kinds}</div>
+          {!catalog && sources.pending.length > 0 && <div className="faint" role="status">Still asking {sources.pending.length} source{sources.pending.length > 1 ? "s" : ""}…</div>}
+          {body}
+        </section>
+      ) : catalog && !failed ? (!home.data ? <Loading shape="cards" rows={5} /> : home.data.rows.map((r) => (
+        <RailSection key={r.id} title={r.title} posters>
+          {r.items.map((c) => <CatalogCard key={c.id} c={c} />)}
+        </RailSection>
+      ))) : (
+        <>
+          {failed && <div className="faint" role="status">{SRC_LABEL[src]} did not answer just now; showing MovieBox instead.</div>}
+          <MovieBoxFront />
+        </>
+      )}
+    </>
+  );
+}
+
+type Source = "trakt" | "tmdb" | "moviebox";
+const SRC_KEY = "wt.discover.src";
+const SRC_LABEL: Record<Source, string> = { trakt: "Trakt", tmdb: "TMDB", moviebox: "MovieBox" };
+
+/** MovieBox's own front page: Discover without a catalog key. */
+function MovieBoxFront() {
+  const status = useApi<{ available: boolean; reason: string | null }>("/video/status");
+  const first = useApi<{ items: Video[] }>(status.data?.available ? "/video/home?page=1" : null, { cache: true });
+  const [more, setMore] = useState<Video[][]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (status.data && !status.data.available) return <div className="panel"><Empty icon="alert" title="MovieBox is not available">{status.data.reason}</Empty></div>;
+  if (first.error) return <ErrorState error={first.error} retry={first.reload} />;
+  if (!first.data) return <Loading shape="cards" rows={5} />;
+  const loadMore = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await get<{ items: Video[] }>(`/video/home?page=${more.length + 2}`);
+      setMore((p) => [...p, r.items]);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "The website could not reach its server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="section">
+      <div className="section-head"><h2>On MovieBox now</h2></div>
+      <div className="grid-anime">{unique([...first.data.items, ...more.flat()]).map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <button className="btn" onClick={loadMore} disabled={busy}><Icon name="plus" size={15} />{busy ? "Loading…" : "More"}</button>
+        {error && <span className="field-error" role="alert">{error}</span>}
+      </div>
+    </section>
+  );
+}
+
+/** One field for either key: a Trakt Client ID (recommended: no personal details) or a TMDB token. */
+export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () => void; onCancel?: () => void; initial?: "trakt" | "tmdb" }) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [which, setWhich] = useState<"trakt" | "tmdb">(initial);
+  const { push } = useToasts();
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<{ source: string }>("/catalog/key", { key: key.trim() });
+      push({ kind: "info", title: r.source === "trakt" ? "Trakt connected" : "TMDB connected" });
+      onDone();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="panel" style={{ padding: 20, maxWidth: 760, marginBottom: 24 }}>
+      <div className="section-head" style={{ margin: 0 }}>
+        <h2 style={{ margin: 0 }}>Connect a catalog</h2>
+        <div className="segmented" role="group" aria-label="Catalog">
+          <button aria-pressed={which === "trakt"} onClick={() => setWhich("trakt")}>Trakt</button>
+          <button aria-pressed={which === "tmdb"} onClick={() => setWhich("tmdb")}>TMDB</button>
+        </div>
+      </div>
+      {which === "trakt" ? (
+        <>
+          <p className="faint">Free; asks only for an email (and a GitHub login). Trending movies and series, Indian titles, most anticipated.</p>
+          <ol style={{ lineHeight: 1.8, paddingLeft: 20 }}>
+            <li><a href="https://trakt.tv/auth/join" target="_blank" rel="noopener noreferrer">Create a Trakt account</a> (or sign in).</li>
+            <li>Open <a href="https://trakt.tv/oauth/applications/new" target="_blank" rel="noopener noreferrer">New API app</a>. Trakt asks once to connect
+              your GitHub account. Name: <b>Watch Tracker</b>; Redirect URI: <code>urn:ietf:wg:oauth:2.0:oob</code>; leave the rest; Save.</li>
+            <li>Copy its <b>Client ID</b> and paste it here.</li>
+          </ol>
+        </>
+      ) : (
+        <>
+          <p className="faint">Free, but its API form asks for your phone and address. Adds rows per service: Popular on Netflix, Prime Video, JioHotstar in India.
+            Film pages use it too (posters, cast, trailers).</p>
+          <ol style={{ lineHeight: 1.8, paddingLeft: 20 }}>
+            <li><a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">Create a TMDB account</a> and confirm its email.</li>
+            <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Settings → API</a> and request a key (type Developer, personal use).</li>
+            <li>Copy the <b>API Read Access Token</b> (the long one) and paste it here.</li>
+          </ol>
+        </>
+      )}
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <div className="field" style={{ flex: "1 1 380px" }}>
+          <label htmlFor="catalog-key">{which === "trakt" ? "Client ID" : "API Read Access Token"}</label>
+          <input id="catalog-key" className="input mono" type="password" value={key} spellCheck={false}
+            onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && key.trim()) save(); }} />
+        </div>
+        <button className="btn primary" disabled={busy || key.trim().length < 30} onClick={save}>{busy ? "Checking…" : "Connect"}</button>
+        {onCancel && <button className="btn ghost" onClick={onCancel}>Cancel</button>}
+      </div>
+      {error && <div className="field-error" role="alert" style={{ marginTop: 8 }}>{error}</div>}
+      <div className="faint" style={{ fontSize: 12.5, marginTop: 10 }}>It stays on this PC (data\web). You can add the other one later too; Trakt is used when both are there.</div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ find a title on the sources
+
+const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Opens a Discover title on whichever source has it: search every source, then go straight to the title page
+ * when one result is clearly it; otherwise show what was found. */
+export function FindPage({ query: params }: { query: URLSearchParams }) {
+  const title = (params.get("q") ?? "").trim();
+  const kind = params.get("k");
+  const year = params.get("y");
+  const results = useSourceSearch(title || null);
+  const pending = results.pending;
+  const items = results.data?.items ?? [];
+  const match = useMemo(() => {
+    const want = norm(title);
+    const near = (v: Video) => !year || !v.year || Math.abs(Number(String(v.year).slice(0, 4)) - Number(year)) <= 1;
+    return items.filter((v) => norm(v.title) === want && (!kind || v.type === kind) && near(v));
+  }, [items, title, kind, year]);
+  const done = !!results.data && !pending.length;
+  // Exactly one: open it. (Several with one name, e.g. a remake, are left to the viewer.)
+  useEffect(() => {
+    if (match.length === 1 && (done || match[0].sources?.length)) {
+      const v = match[0];
+      window.location.replace(titleHref(v.provider, v.subject));
+    }
+  }, [match, done]);
+
+  if (results.error) return <ErrorState error={results.error} retry={results.reload} />;
+  const label = [title, year].filter(Boolean).join(" ");
+  if (!done && match.length !== 1) {
+    return <div className="panel"><Empty icon="search" title={`Looking for ${label} on your sources…`}><Loading rows={1} /></Empty></div>;
+  }
+  if (match.length === 1) return <Loading rows={2} />;
+  const others = match.length > 1 ? match : items.filter((v) => !kind || v.type === kind);
+  return (
+    <>
+      <div className="page-head"><div><h1>{label}</h1>
+        <p>{match.length > 1 ? "Several titles have this name: pick one." : others.length ? "None of your sources has this exact title. Close matches:" : "None of your sources has it yet."}</p>
+      </div></div>
+      {others.length ? (
+        <div className="grid-anime">{others.map((v) => (
+          <a key={`${v.provider}|${v.subject}`} className="anime-card" href={titleHref(v.provider, v.subject)} title={v.title}>
+            <Art title={v.title} shape="poster" image={v.poster} showTitle={false} />
+            <div className="card-body">
+              <div className="card-title">{v.title}</div>
+              <div className="faint ellipsis">{[v.type === "series" ? "Series" : "Movie", v.year].filter(Boolean).join(" · ")}</div>
+            </div>
+          </a>
+        ))}</div>
+      ) : <Empty icon="search" title="Not available yet">New releases often reach the sources a few weeks after they come out.</Empty>}
+    </>
+  );
+}

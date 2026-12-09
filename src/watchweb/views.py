@@ -80,7 +80,7 @@ def item(conn, cfg, row, works=None) -> dict:
     return {
         "show": show, "artwork": artwork, "backdrop": backdrop, "thumb": thumb,
         # a still from the file itself, for local titles: shown (and labelled) only when no poster loads
-        "frame": f"/api/v1/frame/{mid}" if origin == "local" and r.get("kind") in ("movie", "episode", "video") else None,
+        "frame": f"/api/v1/frame/{mid}" if origin in ("local", "drive") and r.get("kind") in ("movie", "episode", "video") else None,
         "work_id": work_id if film and show["anime"] is None else None,     # an anime film opens its anime page
         "group": f"m{mid}", "copies": [],
         "id": mid, "label": r.get("label") or display_label(conn, mid), "title": r.get("title"),

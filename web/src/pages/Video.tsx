@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, get, post, type Video, type VideoCaption, type VideoCopy, type VideoProvider, type VideoRelease,
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ApiError, get, post, type Video, type VideoCaption, type VideoCopy, type VideoRelease,
   type VideoDownload, type VideoReleases, type VideoState, type VideoTitle } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Menu, PlayFailure, Progress } from "../components/Bits";
@@ -14,8 +14,7 @@ const PROVIDER: Record<string, string> = { moviebox: "MovieBox", fourkhdhub: "4K
   moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies",
   vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", all: "All sources",
   drive: "My Drive", local: "a local file" };
-const PROVIDERS = ["moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood"] as const;
-type SearchFailure = { code: string; message: string };
+export type SearchFailure = { code: string; message: string };
 
 export { titleHref }; // lives in format.ts so Media/Library can use it without an import cycle
 
@@ -62,160 +61,6 @@ export function VideoCard({ v }: { v: Video }) {
         {v.sources && <div className="faint ellipsis" title="Where it is">{v.sources.map((p) => PROVIDER[p] ?? p).join(" · ")}</div>}
       </div>
     </a>
-  );
-}
-
-// ------------------------------------------------------------------ Discover
-
-type Status = { available: boolean; reason: string | null };
-
-let keptPages: Video[][] = []; // loaded front-page pages, so Back restores them
-
-export function VideoDiscoverPage({ query: params }: { query: URLSearchParams }) {
-  // The URL is the source of truth, so Back from a title lands on the same results.
-  const query = (params.get("q") ?? "").trim();
-  const provider = ((PROVIDERS as readonly string[]).includes(params.get("p") ?? "") ? params.get("p") : "all") as VideoProvider | "all";
-  const kind = (["movie", "series"].includes(params.get("k") ?? "") ? params.get("k") : "all") as "all" | "movie" | "series";
-  const order = (["year", "rating", "title"].includes(params.get("o") ?? "") ? params.get("o") : "source") as "source" | "year" | "rating" | "title";
-  const [q, setQ] = useState(query);
-  const [pages, setPages] = useState<Video[][]>(keptPages);
-  const [more, setMore] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const nav = (n: { q?: string; p?: string; k?: string; o?: string }) => {
-    const u = new URLSearchParams();
-    const v = { q: query, p: provider, k: kind, o: order, ...n };
-    if (v.q) u.set("q", v.q);
-    if (v.p !== "all") u.set("p", v.p);
-    if (v.k !== "all") u.set("k", v.k);
-    if (v.o !== "source") u.set("o", v.o);
-    const s = u.toString();
-    go("discover" + (s ? "?" + s : ""), { replace: true });
-  };
-  const navRef = useRef(nav);
-  navRef.current = nav;
-  useEffect(() => {
-    if (q.trim() === query) return;
-    const t = window.setTimeout(() => navRef.current({ q: q.trim() }), 300);
-    return () => window.clearTimeout(t);
-  }, [q, query]);
-  // The URL changed from outside (sidebar link, Back/Forward): follow it.
-  useEffect(() => { setQ((c) => (c.trim() === query ? c : query)); }, [query]);
-  const status = useApi<Status>("/video/status");
-  const home = useApi<{ page: number; items: Video[] }>(status.data?.available ? "/video/home?page=1" : null, { cache: true });
-  const results = useApi<{ items: Video[]; pending?: string[]; sources?: Record<string, "ok" | SearchFailure> }>(query && status.data?.available
-    ? `/video/search?provider=${provider}&q=${encodeURIComponent(query)}` : null, { cache: true });
-  // A slow source doesn't hold up the rest: ask again for what it finds.
-  const pending = results.data?.pending ?? [];
-  const reloadResults = results.reload;
-  useEffect(() => {
-    if (!pending.length) return;
-    const t = window.setTimeout(reloadResults, 1000);
-    return () => window.clearTimeout(t);
-  }, [results.data, pending.length, reloadResults]);
-  useEffect(() => { if (home.data) setPages((p) => (p[0] === home.data!.items ? p : [home.data!.items])); }, [home.data]);
-  useEffect(() => { keptPages = pages; }, [pages]);
-
-  const loadMore = async () => {
-    setMore({ busy: true, error: null });
-    try {
-      const r = await get<{ items: Video[] }>(`/video/home?page=${pages.length + 1}`);
-      setPages((p) => [...p, r.items]);
-      setMore({ busy: false, error: null });
-    } catch (e) {
-      setMore({ busy: false, error: e instanceof ApiError ? e.message : "The website could not reach its server." });
-    }
-  };
-  // Sorting uses only what the sources actually report: a title without a year or rating sorts last, never invented.
-  const sorted = (items: Video[]) => {
-    if (order === "source") return items;
-    const num = (x: string | number | null | undefined) => (x == null || x === "" || Number.isNaN(Number(x)) ? null : Number(x));
-    const key = (v: Video) => order === "year" ? num(v.year) : order === "rating" ? num(v.metrics?.rating) : null;
-    return [...items].sort((a, b) => {
-      if (order === "title") return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
-      const ka = key(a), kb = key(b);
-      if (ka == null && kb == null) return 0;
-      if (ka == null) return 1;
-      if (kb == null) return -1;
-      return kb - ka;
-    });
-  };
-  const shown = (items: Video[]) => sorted(unique(items).filter((v) => kind === "all" || v.type === kind));
-  const hasRatings = (items: Video[]) => items.some((v) => v.metrics?.rating != null);
-
-  if (status.data && !status.data.available) {
-    return <div className="panel"><Empty icon="alert" title="Movies & Series are not available">{status.data.reason}</Empty></div>;
-  }
-  const loaded = query ? (results.data?.items ?? []) : pages.flat();
-  const filters = (
-    <div className="toolbar">
-      <div className="segmented" role="group" aria-label="Type">
-        {(["all", "movie", "series"] as const).map((k) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => nav({ k })}>{k === "all" ? "All" : k === "movie" ? "Movies" : "Series"}</button>
-        ))}
-      </div>
-      <label className="sort-select">
-        <span className="sr-only">Sort by</span>
-        <select value={order} onChange={(e) => nav({ o: e.target.value })} aria-label="Sort by">
-          <option value="source">Sort: source order</option>
-          <option value="year">Sort: newest first</option>
-          {hasRatings(loaded) && <option value="rating">Sort: highest rated</option>}
-          <option value="title">Sort: title A to Z</option>
-        </select>
-      </label>
-    </div>
-  );
-  return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>Discover movies & series</h1>
-          
-        </div>
-        <div className="toolbar">
-          <div className="segmented" role="group" aria-label="Provider">
-            {(["all", ...PROVIDERS] as const).map((p) => (
-              <button key={p} aria-pressed={provider === p} onClick={() => nav({ p })}>{PROVIDER[p]}</button>
-            ))}
-          </div>
-          <label className="search-box" style={{ width: 320, maxWidth: "100%" }}>
-            <Icon name="search" size={16} />
-            <span className="sr-only">Search {PROVIDER[provider]}</span>
-            <input value={q} placeholder={`Search ${PROVIDER[provider]}…`} onChange={(e) => setQ(e.target.value)} autoFocus={!isTv()} />
-          </label>
-        </div>
-      </div>
-      {query ? (
-        <section className="section">
-          <div className="section-head"><h2>{provider === "all" ? "Results" : `${PROVIDER[provider]} results`} for “{query}”</h2>{filters}</div>
-          {results.data?.sources && Object.entries(results.data.sources).some(([, s]) => s !== "ok") && (
-            <div className="faint" role="status">
-              {Object.entries(results.data.sources).filter(([, s]) => s !== "ok").map(([p, s]) =>
-                `${PROVIDER[p] ?? p}: ${(s as SearchFailure).code === "timeout" ? "did not answer in time" : (s as SearchFailure).message}`).join(" · ")}
-            </div>
-          )}
-          {pending.length > 0 && (
-            <div className="faint" role="status">Still searching {pending.map((p) => PROVIDER[p] ?? p).join(", ")}…</div>
-          )}
-          {results.error ? <ErrorState error={results.error} retry={results.reload} /> :
-            (results.loading && !results.data) || (pending.length > 0 && !shown(results.data?.items ?? []).length) ? <Loading shape="cards" rows={4} /> :
-            !results.data || !shown(results.data.items).length ? <Empty icon="search" title="Nothing found">Try fewer words{provider === "all" ? "" : ", or All sources"}.</Empty> :
-            <div className="grid-anime">{shown(results.data.items).map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>}
-        </section>
-      ) : provider !== "moviebox" && provider !== "all" ? (
-        <div className="panel"><Empty icon="search" title={`Search ${PROVIDER[provider]}`}>
-          {PROVIDER[provider]} has no front page here; search for a title above.
-          {provider !== "fourkhdhub" && " Its first search loads the site's catalog index, a few seconds."}
-        </Empty></div>
-      ) : home.error ? <ErrorState error={home.error} retry={home.reload} /> : !home.data ? <Loading shape="cards" rows={5} /> : (
-        <section className="section">
-          <div className="section-head"><h2>On MovieBox now</h2>{filters}</div>
-          <div className="grid-anime">{shown(pages.flat()).map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <button className="btn" onClick={loadMore} disabled={more.busy}><Icon name="plus" size={15} />{more.busy ? "Loading…" : "More"}</button>
-            {more.error && <span className="field-error" role="alert">{more.error}</span>}
-          </div>
-        </section>
-      )}
-    </>
   );
 }
 

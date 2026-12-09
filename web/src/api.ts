@@ -460,6 +460,14 @@ export interface DriveStatus {
   connecting: boolean;
   account: string | null;
   serving: boolean;
+  can_delete: boolean;
+}
+
+export interface DriveStorage {
+  total: number | null;
+  used: number | null;
+  trashed: number | null;
+  free: number | null;
 }
 
 export interface DriveFile {
@@ -471,6 +479,9 @@ export interface DriveFile {
   position: number | null;
   duration: number | null;
   watched: boolean;
+  /** The film's / show's poster (files played before), else null; thumb: a frame of the file itself. */
+  artwork?: string | null;
+  thumb?: string | null;
 }
 
 export interface OlaFiles {

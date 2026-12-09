@@ -93,6 +93,38 @@ def start_detached(paths: Paths, *, no_idle_exit: bool = False) -> bool:
     return status(paths)["running"]
 
 
+def code_mtime(paths: Paths) -> float:
+    """When the tracker's own code last changed (newest .py under src\\watchtracker)."""
+    newest = 0.0
+    for p in (paths.root / "src" / "watchtracker").rglob("*.py"):
+        try:
+            newest = max(newest, p.stat().st_mtime)
+        except OSError:
+            pass
+    return newest
+
+
+def restart_if_stale(paths: Paths) -> bool:
+    """Restart a running tracker that started before its code last changed, so a fix reaches the
+    recording without a manual Stop/Start-WatchTracker (a website restart alone used to leave the old
+    code running: a Drive play was then recorded as a bare URL). Safe while a film plays: players keep
+    queueing events in data\\spool and the new tracker reads on from there."""
+    if os.environ.get("WATCHTRACKER_INPROCESS_DAEMON") == "1":
+        return False
+    st = status(paths)
+    if not st["running"] or not st["started_at"] or st["started_at"] / 1000 >= code_mtime(paths):
+        return False
+    try:
+        info = json.loads(paths.daemon_pid.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        info = {}
+    log.info("tracker code changed since it started: restarting it")
+    if not request_stop(paths, timeout=20):
+        log.warning("the old tracker did not stop in time; leaving it running")
+        return False
+    return start_detached(paths, no_idle_exit=info.get("idle_exit") is False)
+
+
 def request_stop(paths: Paths, timeout: float = 10.0) -> bool:
     st = status(paths)
     if not st["running"]:
@@ -164,8 +196,8 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
     try:
         if paths.stop_flag.exists():
             paths.stop_flag.unlink()
-        paths.daemon_pid.write_text(json.dumps({"pid": os.getpid(), "started_at": int(time.time() * 1000)}),
-                                    encoding="utf-8")
+        paths.daemon_pid.write_text(json.dumps({"pid": os.getpid(), "started_at": int(time.time() * 1000),
+                                                "idle_exit": idle_exit_minutes > 0}), encoding="utf-8")
         conn = open_db(paths.db)
         ing = Ingestor(conn, paths, cfg)
         log.info("daemon started (pid %s, poll %.2fs)", os.getpid(), cfg.ingest.poll_interval)
@@ -288,5 +320,5 @@ def is_running(paths: Paths) -> bool:
     return status(paths)["running"]
 
 
-__all__ = ["run", "status", "start_detached", "request_stop", "is_running", "pid_alive",
+__all__ = ["run", "status", "start_detached", "request_stop", "restart_if_stale", "is_running", "pid_alive",
            "run_in_thread", "stop_inprocess"]
