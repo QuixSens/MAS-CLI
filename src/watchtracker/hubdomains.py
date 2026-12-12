@@ -13,7 +13,7 @@ So each site's address is settled by checking candidates, not by trusting one li
 the lists' entries (phisher98's, then SaurabhKaperwan's), the last address that worked, the bridge's
 built-in default. A candidate counts when its home page answers 200 and names the site and its sitemap is not missing; a redirect to
 another host of the same site is followed; a "newN." host that fails is followed by new(N+1..N+3).
-Nothing that serves the site found: the first list entry is kept (better than nothing, and a failing
+Nothing that serves the site found: the last address that worked is kept, else the first list entry (a failing
 probe from here does not prove the site down for the bridge).
 
 An explicit MOVIEBOX_<SITE>_URL in the environment still wins (adapters.moviebox.child_env).
@@ -36,7 +36,7 @@ LISTS = (
 )
 MAX_AGE_S = 12 * 3600
 SUCCESSORS = 3
-MAX_HOPS = 4
+MAX_HOPS = 8                # 2026-12-12: zinkmovies.mobi -> .wtf -> .tattoo -> .beer -> new1.…beer -> new2.…tattoo
 
 # variable -> (keys in the lists, word the host must contain: a list entry can't send the bridge elsewhere,
 # the bridge's built-in address (patches/MovieBox-Tui--watchtracker.patch, hubsite SiteConfig / 4KHDHub))
@@ -51,6 +51,15 @@ SITES = {
     "MOVIEBOX_ROGMOVIES_URL": (("rogmovies",), "rogmovies", "https://rogmovies.beauty/"),
     "MOVIEBOX_ZINKMOVIES_URL": (("zinkmovies",), "zinkmovies", "https://new2.zinkmovies.casa/"),
     "MOVIEBOX_CINEVOOD_URL": (("cinevood",), "cinevood", "https://cinevood.college/"),
+}
+
+# The file hosts the sites' posts link. They move too, and old posts keep the old domain (2026-12-12: hubcloud.art and
+# .foo dead, the same files open on hubcloud.mov). The lists name the current one; it is taken as listed, unprobed:
+# the bridge opens a file there AND where the post links it, so a wrong entry costs nothing.
+FILE_HOSTS = {
+    "MOVIEBOX_HUBCLOUD_URL": (("hubcloud",), "hubcloud", "https://hubcloud.mov/"),
+    "MOVIEBOX_VCLOUD_URL": (("vcloud",), "vcloud", "https://vcloud.fit/"),
+    "MOVIEBOX_GDFLIX_URL": (("gdflix",), "gdflix", "https://new11.gdflix.io/"),
 }
 
 # What ISP filters answer instead of the site (kept in step with MovieBox-Tui src/net.rs FILTER_ADDRESSES).
@@ -79,7 +88,7 @@ def from_list(raw) -> dict:
     out = {}
     if not isinstance(raw, dict):
         return out
-    for var, (keys, word, _) in SITES.items():
+    for var, (keys, word, _) in {**SITES, **FILE_HOSTS}.items():
         for k in (*keys, var):
             url = clean(raw.get(k), word)
             if url:
@@ -217,8 +226,10 @@ def _successors(url: str):
             yield f"https://new{n}.{m.group(2)}/"
 
 
-def settle(var: str, candidates: list[str], timeout: float = 5.0, probe_fn=probe) -> str | None:
-    """The first candidate (then the first newN successor of one) that serves the site; else the first candidate."""
+def settle(var: str, candidates: list[str], timeout: float = 5.0, probe_fn=probe, keep: str | None = None) -> str | None:
+    """The first candidate (then the first newN successor of one) that serves the site; else `keep` (the last address
+    that worked), else the first candidate. Without `keep`, a minute of bad connection replaced a working address by
+    whatever the lists named, for 12 hours."""
     word = SITES[var][1] if var in SITES else ""
     cands = list(dict.fromkeys(c for c in candidates if c))
     if not cands:
@@ -233,17 +244,23 @@ def settle(var: str, candidates: list[str], timeout: float = 5.0, probe_fn=probe
                 hit = serves(s, word, timeout, probe_fn)
                 if hit:
                     return hit
-    return cands[0]
+    return keep or cands[0]
 
 
-def settle_all(candidates: dict[str, list[str]], timeout: float = 5.0, probe_fn=probe) -> dict:
+def settle_all(candidates: dict[str, list[str]], timeout: float = 5.0, probe_fn=probe, keep: dict | None = None) -> dict:
     """{var: address} for every site with candidates, checked in parallel."""
     items = [(v, c) for v, c in candidates.items() if c]
     if not items:
         return {}
     with ThreadPoolExecutor(max_workers=len(items)) as pool:
-        found = pool.map(lambda vc: (vc[0], settle(vc[0], vc[1], timeout, probe_fn)), items)
+        found = pool.map(lambda vc: (vc[0], settle(vc[0], vc[1], timeout, probe_fn, (keep or {}).get(vc[0]))), items)
         return {v: u for v, u in found if u}
+
+
+def file_hosts_from(lists: list[dict], last_good: dict) -> dict[str, str]:
+    """Each file host's current address: the first list that names it, else the last one known, else the built-in."""
+    return {var: next((x[var] for x in [*lists, last_good] if x.get(var)), default)
+            for var, (_, _, default) in FILE_HOSTS.items()}
 
 
 def candidates_from(lists: list[dict], last_good: dict) -> dict[str, list[str]]:

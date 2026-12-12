@@ -650,6 +650,16 @@ class VideoService:
         self._resettled_at = now
         threading.Thread(target=self._resettle, args=(provider, code), daemon=True, name="hub-addresses").start()
 
+    def _check_addresses_if_due(self, provider: str) -> None:
+        """The 12-hourly check while the website keeps running: it was made only when the bridge started, so a site
+        left open for days kept an address until something failed."""
+        if provider not in HUB_ENV or getattr(self, "bridge_env", None) or not isinstance(self._bridge, Bridge) \
+                or time.monotonic() - self._resettled_at < RESETTLE_EVERY_S:
+            return
+        from watchtracker.adapters import moviebox as mb
+        if mb.hub_domains_due(self.paths):
+            self._hub_trouble(provider, "due")
+
     def _resettle(self, provider: str, code: str | None) -> None:
         from watchtracker.adapters import moviebox as mb
         try:
@@ -663,11 +673,14 @@ class VideoService:
         changed = {var: url for var, url in mb.hub_urls(self.paths).items()
                    if var not in os.environ and b.env.get(var) != url}
         if not changed:
-            log.info("%s failed (%s); the hub sites' addresses are unchanged", provider, code)
+            log.info("%s (%s): the hub sites' addresses were checked and are unchanged", provider, code)
             return
-        log.info("%s failed (%s); hub sites moved: %s", provider, code,
+        log.info("%s (%s): hub sites moved: %s", provider, code,
                  ", ".join(f"{v.removeprefix('MOVIEBOX_').removesuffix('_URL')} -> {u}" for v, u in changed.items()))
         b.env.update(changed)
+        from watchtracker import hubdomains
+        if code in ("due", "incomplete") and not any(v in hubdomains.SITES for v in changed):
+            return                 # only a file host's address, and nothing failed: the next start of the bridge takes it
         self._restart_pending = True
         self._apply_addresses()
 
@@ -1029,7 +1042,13 @@ class VideoService:
         gen_before = b.generation
         started = time.monotonic()
         try:
-            raw = await b.acall("releases", timeout=60, provider=provider, subject=subject, season=season, episode=episode)
+            args = {"provider": provider, "subject": subject, "season": season, "episode": episode}
+            try:
+                raw = await b.acall("releases", timeout=60, **args)
+            except VideoError as e:
+                if e.code != "bridge_stopped":
+                    raise
+                raw = await b.acall("releases", timeout=60, **args)     # it was restarted (new hub addresses): ask again
         except VideoError as e:
             # MovieBox's way of saying a listing has nothing for this episode (an empty placeholder title):
             # an answer, not a failure to retry.
@@ -1044,6 +1063,10 @@ class VideoService:
             incomplete = raw.get("incomplete") or None
             raw = raw.get("items")
         raw = raw or []
+        if incomplete:             # answered from an old index or skipped a page: its site may have moved
+            self._hub_trouble(provider, "incomplete")
+        else:
+            self._check_addresses_if_due(provider)
         _timing(provider, "releases", started, "partial" if incomplete else "ok" if raw else "no_match",
                 f"s{season}e{episode} n={len(raw)}" + (f" incomplete={incomplete!r}" if incomplete else ""))
         return raw, max(gen_before, b.generation), incomplete
@@ -1465,6 +1488,7 @@ class VideoService:
         job.details.append({"provider": label, "reason": f"{failed_file or 'this release'}: {why}"})
         if job._stopping:
             return False
+        job._failed_hubs = getattr(job, "_failed_hubs", 0) + (failed_provider in HUB_ENV)
         if len(job._tried) >= (MAX_CONTINUE_ATTEMPTS if job._allow_lower else MAX_RELEASE_ATTEMPTS):
             return False
         candidates = await self._fallback_candidates(job)
@@ -1478,7 +1502,10 @@ class VideoService:
         rest = [(p, r) for p, r in candidates if f"{p}|{r.get('filename')}" not in job._tried
                 and not r.get("theatre") and not r.get("down") and not r.get("other_title")]
         fit = [(p, r) for p, r in rest if (r.get("resolution") or 0) >= job._min_resolution]
-        fit.sort(key=lambda pr: ((pr[1].get("resolution") or 0) - job._min_resolution,
+        # The hub sites share their file hosts (HubCloud, GDFlix): when two of their releases failed, MovieBox's own
+        # servers come first. 2026-12-12: all four tries went to HubCloud and MovieBox's 1080p was never asked.
+        hubs_last = job._failed_hubs >= 2
+        fit.sort(key=lambda pr: (hubs_last and pr[0] in HUB_ENV, (pr[1].get("resolution") or 0) - job._min_resolution,
                                  -similarity(job._wanted or {}, pr[1], pr[0]), [-x for x in pr[1].get("rank") or []]))
         if not fit and job._allow_lower:          # Continue / History: a lower quality rather than nothing, best first
             fit = sorted(rest, key=lambda pr: (-(pr[1].get("resolution") or 0), [-x for x in pr[1].get("rank") or []]))
@@ -1623,7 +1650,8 @@ class VideoService:
             raise
         except VideoError as e:
             if e.code in TRY_NEXT_RELEASE:
-                if e.code != "not_seekable":           # that one plays, only not from the middle
+                # not_seekable: it plays, only not from the middle. timeout: slow now, not gone.
+                if e.code not in ("not_seekable", "timeout"):
                     self.mark_down(rel_provider, filename)
                 if await self._next_release(job, from_start, filename, str(e), rel_provider):
                     return

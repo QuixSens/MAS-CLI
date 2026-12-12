@@ -122,6 +122,17 @@ fn provider_err(e: impl std::fmt::Display) -> OpError {
     err(kind, message)
 }
 
+/// Why a hub release would not open. "timeout" when its file hosts were too slow (worth another try), "no_stream"
+/// when they answered and have no file: the website leaves only the latter out for a while.
+fn hub_play_err(site: &str, why: &str) -> OpError {
+    if why.contains("timed out") {
+        return err("timeout", format!("{site}: the file hosts did not answer in time (a slow or lossy connection to them); try again"));
+    }
+    err("no_stream", format!("{site}: {}", why
+        .replace("No working 4KHDHub mirrors found.", "every file-host mirror of this release is down right now; pick another release.")
+        .replace("4KHDHub", "the file host")))
+}
+
 async fn within<T>(secs: u64, fut: impl std::future::Future<Output = T>) -> Result<T, OpError> {
     tokio::time::timeout(Duration::from_secs(secs), fut)
         .await
@@ -368,15 +379,13 @@ impl Bridge {
                 let client = self.svc.fourk_client.as_ref()
                     .ok_or_else(|| err("unavailable", "4KHDHub client could not be created"))?;
                 within(20, client.resolve_release(release, ResolutionIntent::Playback)).await?
-                    .map_err(|e| err("no_stream", format!("4KHDHub: {}", e.user_message())))
+                    .map_err(|e| hub_play_err("4KHDHub", e.user_message()))
             }
             p if p.is_hub_site() => {
                 let client = self.svc.hub(p)
                     .ok_or_else(|| err("unavailable", format!("{} client could not be created", p.label())))?;
                 within(20, client.resolve_release(release, ResolutionIntent::Playback)).await?
-                    .map_err(|e| err("no_stream", format!("{}: {}", p.label(), e.user_message()
-                        .replace("No working 4KHDHub mirrors found.", "every file-host mirror of this release is down right now; pick another release.")
-                        .replace("4KHDHub", "the file host"))))
+                    .map_err(|e| hub_play_err(p.label(), e.user_message()))
             }
             _ => Ok(PlaybackSource {
                 provider: release.provider,

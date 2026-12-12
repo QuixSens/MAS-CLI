@@ -84,24 +84,30 @@ def heal_hub_urls(urls: dict, timeout: float = 5.0, probe=None, more: dict | Non
     return hubdomains.settle_all(cands, timeout, probe or hubdomains.probe)
 
 
+def hub_domains_due(paths: Paths) -> bool:
+    """Whether the cached addresses are missing or older than 12 h."""
+    try:
+        return time.time() - hub_domains_path(paths).stat().st_mtime >= HUB_DOMAINS_MAX_AGE_S
+    except OSError:
+        return True
+
+
 def refresh_hub_domains(paths: Paths, timeout: float = 5.0, force: bool = False) -> bool:
     """Settle the hub sites' addresses when the cached ones are older than 12 h (or `force`: a site just failed).
     True when written. Lists that cannot be read leave the last good addresses and the built-in ones to check.
     Called where the bridge or TUI starts and when a hub site fails, never from child_env (tests build
     environments offline)."""
     target = hub_domains_path(paths)
-    try:
-        if not force and time.time() - target.stat().st_mtime < HUB_DOMAINS_MAX_AGE_S:
-            return False
-    except OSError:
-        pass
+    if not force and not hub_domains_due(paths):
+        return False
     last_good = hub_urls(paths)
     lists = hubdomains.fetch_lists(timeout)
     if not any(lists) and not last_good:
         return False
-    urls = hubdomains.settle_all(hubdomains.candidates_from(lists, last_good), timeout)
+    urls = hubdomains.settle_all(hubdomains.candidates_from(lists, last_good), timeout, keep=last_good)
     if not urls:
         return False
+    urls.update(hubdomains.file_hosts_from(lists, last_good))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".tmp")
     tmp.write_text(json.dumps(urls, indent=1), encoding="utf-8")

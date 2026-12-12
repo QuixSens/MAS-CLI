@@ -242,6 +242,20 @@ class ReleaseCompleteness(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(r["incomplete"])
         self.assertEqual(len(r["items"]), 1)
 
+    async def test_a_listing_survives_a_restart_of_the_bridge(self):
+        asked = []
+
+        def releases(args):
+            asked.append(args)
+            if len(asked) == 1:
+                raise VideoError("the bridge stopped", 503, "bridge_stopped")
+            return [release("a.mkv", 1080)]
+
+        v = service({"releases": releases})
+        v._last_filename = lambda *_: None
+        r = await v.releases("dudefilms", "/series/x/", 1, 3)
+        self.assertEqual([x["filename"] for x in r["items"]], ["a.mkv"])
+
     async def test_every_listing_is_logged_with_its_outcome(self):
         v = service({"releases": {"items": [], "incomplete": "2 page(s) could not be read"}})
         v._last_filename = lambda *_: None
@@ -309,6 +323,23 @@ class HubDomains(unittest.TestCase):
         # The site's own host is named "vegamoviez": the list entry and the built-in address both count.
         self.assertEqual(hubdomains.from_list({"vegamovies": "https://vegamoviez.cv"}),
                          {"MOVIEBOX_VEGAMOVIES_URL": "https://vegamoviez.cv/"})
+
+    def test_a_bad_connection_does_not_replace_the_address_that_worked(self):
+        # Nothing answers (the viewer's connection is down): the last good address stays, not the list's.
+        from watchtracker import hubdomains
+        var = "MOVIEBOX_MOVIESDRIVE_URL"
+        lists = ["https://new5.moviesdrive.cyou/", "https://new6.moviesdrive.cyou/"]
+        dead = lambda url, timeout: None
+        self.assertEqual(hubdomains.settle_all({var: lists}, probe_fn=dead, keep={var: lists[1]}), {var: lists[1]})
+        self.assertEqual(hubdomains.settle_all({var: lists}, probe_fn=dead), {var: lists[0]})
+
+    def test_the_file_hosts_addresses_come_from_the_lists(self):
+        from watchtracker import hubdomains
+        listed = hubdomains.from_list({"hubcloud": "https://hubcloud.mov", "vcloud": "https://evil.example"})
+        self.assertEqual(listed, {"MOVIEBOX_HUBCLOUD_URL": "https://hubcloud.mov/"})
+        got = hubdomains.file_hosts_from([{}, listed], {"MOVIEBOX_VCLOUD_URL": "https://vcloud.old/"})
+        self.assertEqual(got, {"MOVIEBOX_HUBCLOUD_URL": "https://hubcloud.mov/", "MOVIEBOX_VCLOUD_URL": "https://vcloud.old/",
+                               "MOVIEBOX_GDFLIX_URL": "https://new11.gdflix.io/"})
 
     def test_a_filtered_dns_answer_is_asked_again_publicly(self):
         from unittest import mock
@@ -441,6 +472,34 @@ class ReleaseFallback(unittest.IsolatedAsyncioTestCase):
         await self.start(v, job, "f0.mkv")
         self.assertEqual(job.state, "failed")
         self.assertEqual(len(job._tried), mb.MAX_RELEASE_ATTEMPTS)
+
+    async def test_a_slow_file_host_does_not_bench_the_release(self):
+        def play(args):
+            raise VideoError("too slow", 502, args["release_id"])
+
+        for code, down in (("timeout", False), ("no_stream", True)):
+            v = self.setup([release("a.mkv", 1080, code)], play)
+            await self.start(v, self.job(), "a.mkv")
+            self.assertEqual(v.is_down("hdhub4u", "a.mkv"), down, code)
+
+    async def test_after_two_hub_failures_moviebox_is_tried_first(self):
+        # 2026-12-12: all four tries went to hub sites sharing one file host; MovieBox's copy was never asked.
+        def play(args):
+            if args["release_id"].startswith("f"):
+                raise VideoError("dead", 502, "no_stream")
+            return {"pid": 5, "title": "X"}
+
+        v = self.setup([release(f"f{i}.mkv", 1080) for i in range(6)], play)
+        job = self.job()
+        listing = v._fallback_candidates
+
+        async def with_moviebox(j):
+            mine = v._shape_release("moviebox", "9", 0, 0, release("mb.mkv", 1080), 1)
+            return [*await listing(j), ("moviebox", mine)]
+        v._fallback_candidates = with_moviebox
+        await self.start(v, job, "f0.mkv")
+        self.assertEqual(job._tried[-1], "moviebox|mb.mkv")
+        self.assertLessEqual(len(job._tried), 3)
 
     async def test_errors_that_a_new_file_cannot_fix_do_not_walk(self):
         def play(args):

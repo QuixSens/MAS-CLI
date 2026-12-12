@@ -569,10 +569,99 @@ index 89f9084..cb58337 100644
          assert!(args.contains(&"--http-referrer=https://example.test/".into()));
          assert!(args.contains(&"--http-user-agent=MovieBox-Test".into()));
 diff --git a/src/providers/fourkhdhub/client.rs b/src/providers/fourkhdhub/client.rs
-index ef46b91..1e4167b 100644
+index ef46b91..beb817a 100644
 --- a/src/providers/fourkhdhub/client.rs
 +++ b/src/providers/fourkhdhub/client.rs
-@@ -138,11 +138,13 @@ impl FourKHdHubClient {
+@@ -54,6 +54,88 @@ impl FourKHdHubError {
+     }
+ }
+ 
++/// A page request that has not finished after this long gets a second one beside it; the first answer wins.
++const HEDGE_AFTER: std::time::Duration = std::time::Duration::from_secs(4);
++const PAGE_ATTEMPTS: usize = 3;
++const MAX_PAGE_BYTES: u64 = 32 << 20;
++
++/// One page as text, for every hub-site and file-host page.
++///
++/// 2026-12-12: the route to the Cloudflare addresses these sites use dropped or stalled about one request in
++/// five (others took 0.5 s), and each lost request failed a whole catalog refresh or a file host. So a stalled
++/// request is raced by a new one, a dropped one is repeated, and pages are asked for compressed (a sitemap:
++/// 42 KB instead of 415 KB). An answer that says no (403, 404) is final.
++pub(crate) async fn get_page(client: &reqwest::Client, url: &str, referer: Option<&str>) -> Result<String, FourKHdHubError> {
++    use futures::StreamExt;
++    let mut running = futures::stream::FuturesUnordered::new();
++    running.push(page_attempt(client, url, referer));
++    let mut started = 1;
++    loop {
++        let hedge = tokio::time::sleep(HEDGE_AFTER);
++        tokio::select! {
++            Some(result) = running.next() => match result {
++                Ok(text) => return Ok(text),
++                Err(error) => {
++                    let refused = matches!(&error, FourKHdHubError::Network(e)
++                        if e.status().is_some_and(|s| !s.is_server_error()));
++                    if refused || (running.is_empty() && started >= PAGE_ATTEMPTS) {
++                        return Err(error);
++                    }
++                    if started < PAGE_ATTEMPTS {
++                        started += 1;
++                        running.push(page_attempt(client, url, referer));
++                    }
++                }
++            },
++            _ = hedge, if started < PAGE_ATTEMPTS => {
++                started += 1;
++                running.push(page_attempt(client, url, referer));
++            }
++        }
++    }
++}
++
++async fn page_attempt(client: &reqwest::Client, url: &str, referer: Option<&str>) -> Result<String, FourKHdHubError> {
++    let mut request = client.get(url).header(reqwest::header::ACCEPT_ENCODING, "gzip");
++    if let Some(referer) = referer {
++        request = request.header(reqwest::header::REFERER, referer);
++    }
++    let response = request.send().await?.error_for_status()?;
++    let gzipped = response.headers().get(reqwest::header::CONTENT_ENCODING)
++        .and_then(|v| v.to_str().ok()).is_some_and(|v| v.eq_ignore_ascii_case("gzip"));
++    let body = response.bytes().await?;
++    page_text(&body, gzipped)
++}
++
++fn page_text(body: &[u8], gzipped: bool) -> Result<String, FourKHdHubError> {
++    if !gzipped {
++        return Ok(String::from_utf8_lossy(body).into_owned());
++    }
++    use std::io::Read;
++    let mut raw = Vec::new();
++    flate2::read::MultiGzDecoder::new(body).take(MAX_PAGE_BYTES).read_to_end(&mut raw)
++        .map_err(|e| FourKHdHubError::Parse(format!("unreadable compressed page: {e}")))?;
++    Ok(String::from_utf8_lossy(&raw).into_owned())
++}
++
++/// The Google file a wrapper page names (`https://<any>/dl.php?link=https://video-downloads.googleusercontent.com/…`).
++/// HubCloud's "pixel" server redirects to such a page (2026-12); the page itself is only an advert and a slow hop.
++fn wrapped_google_file(url: &Url) -> Option<String> {
++    url.query_pairs().find(|(name, _)| name == "link").map(|(_, value)| value.into_owned()).filter(|value| {
++        Url::parse(value).is_ok_and(|u| {
++            u.scheme() == "https" && u.host_str().is_some_and(|h| h.ends_with(".googleusercontent.com"))
++        })
++    })
++}
++
++/// How long resolving one release may take in all (the bridge gives up at 20 s, losing what was found).
++const RESOLVE_BUDGET: std::time::Duration = std::time::Duration::from_secs(18);
++/// With a file that plays but cannot seek in hand, how much longer to wait for one that can.
++const SEEKABLE_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
++/// With a seekable file in hand, how much longer to wait for a faster server's.
++const BETTER_GRACE: std::time::Duration = std::time::Duration::from_millis(1500);
++const PREFLIGHT_BUDGET: std::time::Duration = std::time::Duration::from_secs(10);
++
+ type PageCache = std::sync::Arc<std::sync::Mutex<Option<(String, std::time::Instant, String)>>>;
+ 
+ #[derive(Clone)]
+@@ -138,11 +220,13 @@ impl FourKHdHubClient {
          release: &Release,
          intent: ResolutionIntent,
      ) -> Result<PlaybackSource, FourKHdHubError> {
@@ -587,7 +676,7 @@ index ef46b91..1e4167b 100644
          let referer = self.base_url.as_str().trim_end_matches('/').to_string();
          use futures::StreamExt;
          let mut resolve_tasks = futures::stream::FuturesUnordered::new();
-@@ -161,12 +163,32 @@ impl FourKHdHubClient {
+@@ -161,17 +245,38 @@ impl FourKHdHubClient {
                          || mirror_url.contains("greenmountmotors.")
                      {
                          hubcloud::resolve_greenmotors(&client, &mirror_url, intent).await
@@ -613,15 +702,80 @@ index ef46b91..1e4167b 100644
 +                let budget = if hubcloud::is_skydrop_url(&mirror_url) {
 +                    15_000
 +                } else if hubcloud::is_gdflix_url(&mirror_url) || hubcloud::is_vegadrive_url(&mirror_url) {
-+                    10_000 // a page, a few redirects, maybe another host first
++                    15_000 // a page, a few redirects, maybe another host first
 +                } else {
-+                    7_000
++                    14_000 // three pages in a row (HubCloud); one stalled request must not end it
 +                };
-+                tokio::time::timeout(std::time::Duration::from_millis(budget), fetch)
++                let found = tokio::time::timeout(std::time::Duration::from_millis(budget), fetch)
                      .await
                      .map_err(|_| {
                          FourKHdHubError::NoPlayableMirror("mirror resolver timed out".into())
-@@ -231,7 +253,7 @@ impl FourKHdHubClient {
+                     })
+-                    .and_then(|res| res)
++                    .and_then(|res| res);
++                found.map_err(|error| (crate::logging::sanitize_url(&mirror_url).to_string(), error))
+             });
+         }
+ 
+@@ -179,10 +284,30 @@ impl FourKHdHubClient {
+         let mut seen = std::collections::HashSet::new();
+         let mut spawned_preflights = 0usize;
+         let mut fallbacks = Vec::new();
++        // Why mirrors failed: in the log, and whether "down" or "too slow" is the honest answer.
++        let mut timed_out = false;
++        let mut note = |place: &str, error: &FourKHdHubError| {
++            timed_out |= match error {
++                FourKHdHubError::Network(e) => e.status().is_none(),
++                FourKHdHubError::NoPlayableMirror(why) => why.contains("timed out"),
++                _ => false,
++            };
++            log::warn!("{} mirror failed: {place}: {error}", provider.label());
++        };
++        let mut deadline = tokio::time::Instant::now() + RESOLVE_BUDGET;
+ 
+         loop {
+             tokio::select! {
++                _ = tokio::time::sleep_until(deadline) => {
++                    if fallbacks.is_empty() {
++                        note("all", &FourKHdHubError::NoPlayableMirror("release resolver timed out".into()));
++                    }
++                    break;
++                }
+                 Some(resolve_res) = resolve_tasks.next(), if !resolve_tasks.is_empty() => {
++                    if let Err((place, error)) = &resolve_res {
++                        note(place, error);
++                    }
+                     if let Ok(mut cand_list) = resolve_res {
+                         cand_list.sort_by_key(|(url, label, _)| hubcloud::score(url, label, intent));
+                         for (url, label, headers) in cand_list {
+@@ -206,11 +331,13 @@ impl FourKHdHubClient {
+                                 merged.push(("User-Agent".to_string(), BROWSER_UA.to_string()));
+                             }
+                             preflight_tasks.push(async move {
+-                                let (playable_url, is_seekable) =
+-                                    this.preflight_with_seekable(&url, &merged).await?;
++                                let (playable_url, is_seekable) = this
++                                    .preflight_with_seekable(&url, &merged)
++                                    .await
++                                    .map_err(|e| (format!("{label} ({})", crate::logging::sanitize_url(&url)), e))?;
+                                 let resolved_score =
+                                     cand_score.min(hubcloud::score(&playable_url, &label, intent));
+-                                Ok::<_, FourKHdHubError>((
++                                Ok::<_, (String, FourKHdHubError)>((
+                                     is_seekable,
+                                     resolved_score,
+                                     playable_url,
+@@ -222,6 +349,9 @@ impl FourKHdHubClient {
+                     }
+                 }
+                 Some(preflight_res) = preflight_tasks.next(), if !preflight_tasks.is_empty() => {
++                    if let Err((place, error)) = &preflight_res {
++                        note(place, error);
++                    }
+                     if let Ok((is_seekable, resolved_score, playable_url, label, headers)) =
+                         preflight_res
+                     {
+@@ -231,7 +361,7 @@ impl FourKHdHubClient {
                                  crate::logging::sanitize_url(&playable_url)
                              );
                              return Ok(PlaybackSource {
@@ -630,7 +784,27 @@ index ef46b91..1e4167b 100644
                                  url: playable_url,
                                  headers,
                                  subtitle: None,
-@@ -259,7 +281,7 @@ impl FourKHdHubClient {
+@@ -240,17 +370,14 @@ impl FourKHdHubClient {
+                             });
+                         }
+                         fallbacks.push((is_seekable, resolved_score, playable_url, label, headers));
++                        let grace = if is_seekable { BETTER_GRACE } else { SEEKABLE_GRACE };
++                        deadline = deadline.min(tokio::time::Instant::now() + grace);
+                     }
+                 }
+                 else => break,
+             }
+         }
+ 
+-        if spawned_preflights == 0 {
+-            return Err(FourKHdHubError::NoPlayableMirror(
+-                "no working mirror links extracted".into(),
+-            ));
+-        }
+         fallbacks
+             .sort_by_key(|(is_seekable, resolved_score, _, _, _)| (!*is_seekable, *resolved_score));
+         if let Some((_, _, playable_url, label, headers)) = fallbacks.into_iter().next() {
+@@ -259,7 +386,7 @@ impl FourKHdHubClient {
                  crate::logging::sanitize_url(&playable_url)
              );
              return Ok(PlaybackSource {
@@ -639,14 +813,254 @@ index ef46b91..1e4167b 100644
                  url: playable_url,
                  headers,
                  subtitle: None,
+@@ -271,9 +398,13 @@ impl FourKHdHubClient {
+             "4KHDHub: no playable mirror for release {:?}",
+             release.filename
+         );
+-        Err(FourKHdHubError::NoPlayableMirror(
+-            "all candidate mirrors failed preflight".into(),
+-        ))
++        Err(FourKHdHubError::NoPlayableMirror(if timed_out {
++            "the file hosts timed out".into()
++        } else if spawned_preflights == 0 {
++            "no working mirror links extracted".into()
++        } else {
++            "all candidate mirrors failed preflight".into()
++        }))
+     }
+ 
+     pub async fn preflight(
+@@ -293,14 +424,36 @@ impl FourKHdHubClient {
+     ) -> Result<(String, bool), FourKHdHubError> {
+         let probe = async {
+             hubcloud::validate_playback_url(url)?;
+-            let mut request = self
+-                .client
+-                .get(url)
+-                .header(reqwest::header::RANGE, "bytes=0-8191");
+-            for (name, value) in headers {
+-                request = request.header(name, value);
++            let ask = |target: String| async move {
++                let mut dropped = None;
++                for _ in 0..2 {
++                    let mut request = self
++                        .client
++                        .get(&target)
++                        .header(reqwest::header::RANGE, "bytes=0-8191");
++                    for (name, value) in headers {
++                        request = request.header(name, value);
++                    }
++                    match request.send().await {
++                        Ok(response) => return Ok(response.error_for_status()?),
++                        Err(error) => dropped = Some(error), // a lost connection: once more
++                    }
++                }
++                Err(dropped.map_or_else(|| FourKHdHubError::Parse("no request sent".into()), FourKHdHubError::from))
++            };
++            let mut response = ask(url.to_string()).await?;
++            // build_client stops at a redirect to a page that only wraps a Google file: go to the file.
++            if response.status().is_redirection()
++                && let Some(file) = response
++                    .headers()
++                    .get(reqwest::header::LOCATION)
++                    .and_then(|v| v.to_str().ok())
++                    .and_then(|location| response.url().join(location).ok())
++                    .and_then(|location| wrapped_google_file(&location))
++            {
++                hubcloud::validate_playback_url(&file)?;
++                response = ask(file).await?;
+             }
+-            let response = request.send().await?.error_for_status()?;
+             let mut is_seekable = response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+             let mut final_url = response.url().clone();
+             hubcloud::validate_playback_url(final_url.as_str())?;
+@@ -342,14 +495,7 @@ impl FourKHdHubClient {
+                         ))
+                     })?;
+                 hubcloud::validate_playback_url(&wrapped)?;
+-                let mut wrapped_request = self
+-                    .client
+-                    .get(&wrapped)
+-                    .header(reqwest::header::RANGE, "bytes=0-8191");
+-                for (name, value) in headers {
+-                    wrapped_request = wrapped_request.header(name, value);
+-                }
+-                let wrapped_response = wrapped_request.send().await?.error_for_status()?;
++                let wrapped_response = ask(wrapped).await?;
+                 is_seekable = wrapped_response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+                 final_url = wrapped_response.url().clone();
+                 hubcloud::validate_playback_url(final_url.as_str())?;
+@@ -387,16 +533,15 @@ impl FourKHdHubClient {
+             Ok((final_url.to_string(), is_seekable))
+         };
+ 
+-        tokio::time::timeout(std::time::Duration::from_millis(3500), probe)
++        tokio::time::timeout(PREFLIGHT_BUDGET, probe)
+             .await
+             .map_err(|_| {
+-                FourKHdHubError::NoPlayableMirror("mirror preflight probe timed out (3.5s)".into())
++                FourKHdHubError::NoPlayableMirror("mirror preflight probe timed out".into())
+             })?
+     }
+ 
+     async fn fetch_text(&self, url: Url) -> Result<String, FourKHdHubError> {
+-        let response = self.client.get(url).send().await?.error_for_status()?;
+-        Ok(response.text().await?)
++        get_page(&self.client, url.as_str(), None).await
+     }
+ 
+     fn provider_url(&self, id: &str) -> Result<Url, FourKHdHubError> {
+@@ -416,7 +561,15 @@ fn build_client() -> reqwest::Client {
+         .timeout(std::time::Duration::from_secs(20))
+         .connect_timeout(std::time::Duration::from_secs(5))
+         .user_agent(BROWSER_UA)
+-        .redirect(reqwest::redirect::Policy::limited(5))
++        .redirect(reqwest::redirect::Policy::custom(|attempt| {
++            if attempt.previous().len() > 5 {
++                attempt.error("too many redirects")
++            } else if wrapped_google_file(attempt.url()).is_some() {
++                attempt.stop()
++            } else {
++                attempt.follow()
++            }
++        }))
+         .build()
+         .unwrap_or_default()
+ }
+@@ -425,6 +578,48 @@ fn build_client() -> reqwest::Client {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn compressed_pages_and_wrapped_google_files_are_read() {
++        use std::io::Write;
++        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
++        gz.write_all("<loc>é</loc>".as_bytes()).unwrap();
++        let packed = gz.finish().unwrap();
++        assert_eq!(page_text(&packed, true).unwrap(), "<loc>é</loc>");
++        assert_eq!(page_text(b"plain", false).unwrap(), "plain");
++        assert!(page_text(&packed[..packed.len() / 2], true).is_err()); // a page cut short is not an answer
++        let file = |u: &str| wrapped_google_file(&Url::parse(u).unwrap());
++        assert_eq!(file("https://any.test/dl.php?link=https://video-downloads.googleusercontent.com/AD").as_deref(),
++                   Some("https://video-downloads.googleusercontent.com/AD"));
++        assert_eq!(file("https://any.test/dl.php?link=https://evil.test/googleusercontent.com"), None);
++        assert_eq!(file("https://video-downloads.googleusercontent.com/AD"), None);
++    }
++
++    /// The first connection is dropped, as a lossy route does: the page is still read.
++    #[tokio::test]
++    async fn a_dropped_page_request_is_repeated_and_a_refusal_is_not() {
++        use tokio::io::{AsyncReadExt, AsyncWriteExt};
++        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++        let url = format!("http://{}/", listener.local_addr().unwrap());
++        let server = tokio::spawn(async move {
++            let mut seen = 0;
++            for reply in ["HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\ncut",
++                          "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
++                          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"] {
++                let (mut stream, _) = listener.accept().await.unwrap();
++                let mut buf = [0u8; 2048];
++                let _ = stream.read(&mut buf).await;
++                let _ = stream.write_all(reply.as_bytes()).await;
++                let _ = stream.shutdown().await;
++                seen += 1;
++            }
++            seen
++        });
++        let client = reqwest::Client::new();
++        assert_eq!(get_page(&client, &url, None).await.unwrap(), "ok");
++        assert!(get_page(&client, &url, None).await.is_err());
++        assert_eq!(server.await.unwrap(), 3);
++    }
++
+     #[tokio::test]
+     async fn rejects_non_fourkhdhub_release() {
+         let client = FourKHdHubClient::new().expect("client creation");
 diff --git a/src/providers/fourkhdhub/hubcloud.rs b/src/providers/fourkhdhub/hubcloud.rs
-index f1a30af..4bef383 100644
+index f1a30af..5fed2ad 100644
 --- a/src/providers/fourkhdhub/hubcloud.rs
 +++ b/src/providers/fourkhdhub/hubcloud.rs
-@@ -33,8 +33,17 @@ pub async fn resolve(
+@@ -1,4 +1,4 @@
+-use super::client::FourKHdHubError;
++use super::client::{FourKHdHubError, get_page};
+ use crate::providers::models::ResolutionIntent;
+ use reqwest::Url;
+ use scraper::{Html, Selector};
+@@ -10,19 +10,55 @@ static SEL_DOWNLOAD: LazyLock<Selector> = LazyLock::new(|| {
+ });
+ static SEL_LINKS: LazyLock<Selector> = LazyLock::new(|| Selector::parse("a[href]").unwrap());
+ 
+-pub async fn resolve(
++/// What a file page leads to: (url, label, headers) of each server.
++type Candidates = Vec<(String, String, Vec<(String, String)>)>;
++
++/// The file hosts move too, and old posts keep linking their old domains: (name in the host, the variable with the
++/// current address (watchtracker.hubdomains), the address known when this was written).
++const MOVING_HOSTS: [(&str, &str, &str); 3] = [
++    ("hubcloud.", "MOVIEBOX_HUBCLOUD_URL", "https://hubcloud.mov/"),
++    ("vcloud.", "MOVIEBOX_VCLOUD_URL", "https://vcloud.fit/"),
++    ("gdflix.", "MOVIEBOX_GDFLIX_URL", "https://new11.gdflix.io/"),
++];
++
++/// The same file page on its host's current domain; None when it is there already (or the host is another one).
++fn on_current_domain(raw: &str, current: impl Fn(&str) -> Option<String>) -> Option<String> {
++    let mut url = Url::parse(raw).ok()?;
++    let (name, var, default) = MOVING_HOSTS.iter().find(|(name, _, _)| url.host_str().is_some_and(|h| h.contains(name)))?;
++    let base = current(var).and_then(|b| Url::parse(&b).ok())
++        .filter(|b| b.scheme() == "https" && b.host_str().is_some_and(|h| h.contains(name)))
++        .or_else(|| Url::parse(default).ok())?;
++    if base.host_str() == url.host_str() {
++        return None;
++    }
++    url.set_host(base.host_str()).ok()?;
++    Some(url.to_string())
++}
++
++/// `read` the page where the post links it and on the host's current domain at once; the first that names files wins.
++/// 2026-12-12: KMMovies' posts link hubcloud.art and MoviesDrive's hubcloud.foo, both dead; the same ids open on
++/// hubcloud.mov.
++async fn on_either_domain<F>(page_url: &str, read: impl Fn(String) -> F) -> Result<Candidates, FourKHdHubError>
++where
++    F: std::future::Future<Output = Result<Candidates, FourKHdHubError>> + Send,
++{
++    let Some(current) = on_current_domain(page_url, |var| std::env::var(var).ok()) else {
++        return read(page_url.to_string()).await;
++    };
++    futures::future::select_ok([Box::pin(read(page_url.to_string())), Box::pin(read(current))]).await.map(|(found, _)| found)
++}
++
++pub async fn resolve(client: &reqwest::Client, drive_url: &str, intent: ResolutionIntent) -> Result<Candidates, FourKHdHubError> {
++    on_either_domain(drive_url, |url| async move { resolve_page(client, &url, intent).await }).await
++}
++
++async fn resolve_page(
+     client: &reqwest::Client,
+     drive_url: &str,
+     intent: ResolutionIntent,
+ ) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
+     validate_resolver_url(drive_url)?;
+-    let drive_html = client
+-        .get(drive_url)
+-        .send()
+-        .await?
+-        .error_for_status()?
+-        .text()
+-        .await?;
++    let drive_html = get_page(client, drive_url, None).await?;
+     let resolver_url = {
+         let document = Html::parse_document(&drive_html);
+         document
+@@ -33,13 +69,16 @@ pub async fn resolve(
              .ok_or_else(|| FourKHdHubError::Parse("HubCloud resolver link missing".into()))?
      };
  
+-    let resolver_html = client
+-        .get(&resolver_url)
+-        .send()
+-        .await?
+-        .error_for_status()?
+-        .text()
+-        .await?;
 +    candidates_at(client, &resolver_url, intent).await
 +}
 +
@@ -656,13 +1070,11 @@ index f1a30af..4bef383 100644
 +    resolver_url: &str,
 +    intent: ResolutionIntent,
 +) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
-     let resolver_html = client
--        .get(&resolver_url)
-+        .get(resolver_url)
-         .send()
-         .await?
-         .error_for_status()?
-@@ -67,7 +76,7 @@ pub async fn resolve(
++    let resolver_html = get_page(client, resolver_url, None).await?;
+     let resolver = Html::parse_document(&resolver_html);
+ 
+     let mut candidates = extract_script_pixeldrain_urls(&resolver_html)
+@@ -67,7 +106,7 @@ pub async fn resolve(
                          "Watch Online".to_string(),
                      ));
                  }
@@ -671,7 +1083,7 @@ index f1a30af..4bef383 100644
                      let url = pixeldrain_api_url(&url).unwrap_or(url);
                      (score(&url, &label, intent), url, clean_label(&label))
                  })
-@@ -89,6 +98,62 @@ pub async fn resolve(
+@@ -89,48 +128,503 @@ pub async fn resolve(
      }
  }
  
@@ -689,7 +1101,11 @@ index f1a30af..4bef383 100644
 +
 +/// V-Cloud: the file page names its download step in a script (`var url = atob(atob('…'))`) instead of a
 +/// button; that step is HubCloud's resolver page (PixelDrain and server links).
-+pub async fn resolve_vcloud(
++pub async fn resolve_vcloud(client: &reqwest::Client, page_url: &str, intent: ResolutionIntent) -> Result<Candidates, FourKHdHubError> {
++    on_either_domain(page_url, |url| async move { resolve_vcloud_page(client, &url, intent).await }).await
++}
++
++async fn resolve_vcloud_page(
 +    client: &reqwest::Client,
 +    page_url: &str,
 +    intent: ResolutionIntent,
@@ -697,7 +1113,7 @@ index f1a30af..4bef383 100644
 +    if !is_vcloud_url(page_url) {
 +        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
 +    }
-+    let html = client.get(page_url).send().await?.error_for_status()?.text().await?;
++    let html = get_page(client, page_url, None).await?;
 +    let next = vcloud_next_url(&html, page_url)
 +        .ok_or_else(|| FourKHdHubError::Parse("V-Cloud download step missing".into()))?;
 +    candidates_at(client, &next, intent).await
@@ -734,7 +1150,19 @@ index f1a30af..4bef383 100644
  pub async fn resolve_hubdrive(
      client: &reqwest::Client,
      drive_url: &str,
-@@ -107,6 +172,358 @@ pub async fn resolve_hubdrive(
+     intent: ResolutionIntent,
+ ) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
+     validate_hubdrive_url(drive_url)?;
+-    let html = client
+-        .get(drive_url)
+-        .send()
+-        .await?
+-        .error_for_status()?
+-        .text()
+-        .await?;
++    let html = get_page(client, drive_url, None).await?;
+     let hubcloud_url = extract_hubcloud_drive_url(&html)
+         .ok_or_else(|| FourKHdHubError::Parse("HubDrive HubCloud mirror missing".into()))?;
      resolve(client, &hubcloud_url, intent).await
  }
  
@@ -884,7 +1312,7 @@ index f1a30af..4bef383 100644
 +    if !is_mcloud_url(page_url) {
 +        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
 +    }
-+    let html = client.get(page_url).header(reqwest::header::REFERER, page_url).send().await?.error_for_status()?.text().await?;
++    let html = get_page(client, page_url, Some(page_url)).await?;
 +    let next = mcloud_next_url(&html, page_url)
 +        .ok_or_else(|| FourKHdHubError::Parse("M-Cloud download step missing".into()))?;
 +    candidates_at(client, &next, intent).await
@@ -912,7 +1340,7 @@ index f1a30af..4bef383 100644
 +    if !is_fastdl_url(page_url) {
 +        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
 +    }
-+    let html = client.get(page_url).send().await?.error_for_status()?.text().await?;
++    let html = get_page(client, page_url, None).await?;
 +    let target = fastdl_target(&html).ok_or_else(|| FourKHdHubError::NoPlayableMirror("FastDL named no file".into()))?;
 +    Ok(vec![(validate_playback_url(&target)?, "G-Direct".to_string(), Vec::new())])
 +}
@@ -1046,7 +1474,11 @@ index f1a30af..4bef383 100644
 +/// (whole file, no byte ranges: plays, cannot seek). The page's other servers are no use for playing now:
 +/// "Fast Cloud" and "Quick" queue an upload that takes from 40 s to minutes, DriveBot did not answer,
 +/// GoFile needs an account token. GDTOT v2 pages run the same software, with Instant DL switched off.
-+pub async fn resolve_gdflix(page_url: &str) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
++pub async fn resolve_gdflix(page_url: &str) -> Result<Candidates, FourKHdHubError> {
++    on_either_domain(page_url, |url| async move { resolve_gdflix_page(&url).await }).await
++}
++
++async fn resolve_gdflix_page(page_url: &str) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
 +    use reqwest::header::{LOCATION, USER_AGENT};
 +    if !is_gdflix_url(page_url) {
 +        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
@@ -1055,9 +1487,10 @@ index f1a30af..4bef383 100644
 +    // The file page moves between hosts (gdflix.vip -> new11.gdflix.io): follow those redirects.
 +    let pages = crate::net::http_client_builder_base()
 +        .redirect(reqwest::redirect::Policy::limited(5))
++        .user_agent(ua)
 +        .timeout(std::time::Duration::from_secs(12))
 +        .build()?;
-+    let html = pages.get(page_url).header(USER_AGENT, ua).send().await?.error_for_status()?.text().await?;
++    let html = get_page(&pages, page_url, None).await?;
 +    let (instant, pixeldrain) = gdflix_links(&html);
 +    let mut out: Vec<(String, String, Vec<(String, String)>)> = pixeldrain
 +        .into_iter()
@@ -1093,10 +1526,25 @@ index f1a30af..4bef383 100644
  pub async fn resolve_greenmotors(
      client: &reqwest::Client,
      drive_url: &str,
-@@ -126,11 +543,59 @@ pub async fn resolve_greenmotors(
+     intent: ResolutionIntent,
+ ) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
+     validate_greenmotors_url(drive_url)?;
+-    let html = client
+-        .get(drive_url)
+-        .send()
+-        .await?
+-        .error_for_status()?
+-        .text()
+-        .await?;
++    let html = get_page(client, drive_url, None).await?;
+     let target_url = unpack_greenmotors_url(&html)
+         .ok_or_else(|| FourKHdHubError::Parse("GreenMotors mirror target missing".into()))?;
+     if target_url.contains("hubcloud.") {
          resolve(client, &target_url, intent).await
      } else if target_url.contains("hubdrive.") {
          resolve_hubdrive(client, &target_url, intent).await
++    } else if is_gdflix_url(&target_url) {
++        resolve_gdflix(&target_url).await
 +    } else if is_hblinks_url(&target_url) {
 +        resolve_hblinks(client, &target_url, intent).await
      } else {
@@ -1117,7 +1565,7 @@ index f1a30af..4bef383 100644
 +    page_url: &str,
 +    intent: ResolutionIntent,
 +) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
-+    let html = client.get(page_url).send().await?.error_for_status()?.text().await?;
++    let html = get_page(client, page_url, None).await?;
 +    let links: Vec<String> = {
 +        let document = Html::parse_document(&html);
 +        document
@@ -1153,7 +1601,7 @@ index f1a30af..4bef383 100644
  fn validate_greenmotors_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
-@@ -297,7 +762,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
+@@ -297,7 +791,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
  fn validate_resolver_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
@@ -1165,7 +1613,7 @@ index f1a30af..4bef383 100644
      {
          return Err(FourKHdHubError::InvalidUrl(raw.into()));
      }
-@@ -468,6 +936,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
+@@ -468,6 +965,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
      }
  }
  
@@ -1201,10 +1649,24 @@ index f1a30af..4bef383 100644
  fn clean_label(label: &str) -> String {
      let clean = label.split_whitespace().collect::<Vec<_>>().join(" ");
      if clean.is_empty() {
-@@ -481,6 +978,70 @@ fn clean_label(label: &str) -> String {
+@@ -481,6 +1007,84 @@ fn clean_label(label: &str) -> String {
  mod tests {
      use super::*;
  
++    #[test]
++    fn a_file_page_is_also_looked_for_on_the_hosts_current_domain() {
++        let none = |_: &str| None;
++        let set = |var: &str| (var == "MOVIEBOX_HUBCLOUD_URL").then(|| "https://hubcloud.next/".to_string());
++        assert_eq!(on_current_domain("https://hubcloud.art/drive/hmbz", none).as_deref(), Some("https://hubcloud.mov/drive/hmbz"));
++        assert_eq!(on_current_domain("https://hubcloud.art/drive/hmbz", set).as_deref(), Some("https://hubcloud.next/drive/hmbz"));
++        assert_eq!(on_current_domain("https://hubcloud.mov/drive/hmbz", none), None);
++        assert_eq!(on_current_domain("https://vcloud.my/tpic", none).as_deref(), Some("https://vcloud.fit/tpic"));
++        assert_eq!(on_current_domain("https://gdflix.vip/file/7k", none).as_deref(), Some("https://new11.gdflix.io/file/7k"));
++        assert_eq!(on_current_domain("https://pixeldrain.dev/u/x", none), None);
++        let evil = |_: &str| Some("https://evil.test/".to_string());          // never sent to another host
++        assert_eq!(on_current_domain("https://hubcloud.art/drive/x", evil).as_deref(), Some("https://hubcloud.mov/drive/x"));
++    }
++
 +    #[test]
 +    fn mcloud_fastdl_and_vegadrive_pages() {
 +        let mc = r#"<button id="downloadBtn">Generate</button><script>document.getElementById('downloadBtn').onclick = function() {
@@ -1272,7 +1734,7 @@ index f1a30af..4bef383 100644
      #[test]
      fn validates_and_encodes_unencoded_playback_paths() {
          let raw = "https://cdn.example.com/0:/Game of Thrones/Game.of.Thrones.S01E01.[1080p].mkv";
-@@ -499,6 +1060,15 @@ mod tests {
+@@ -499,6 +1103,15 @@ mod tests {
          assert!(validate_playback_url("https://example.com/login.php").is_err());
      }
  
@@ -1288,7 +1750,7 @@ index f1a30af..4bef383 100644
      #[test]
      fn scores_mirrors_by_priority() {
          assert_eq!(
-@@ -577,4 +1147,19 @@ mod tests {
+@@ -577,4 +1190,19 @@ mod tests {
              Some("TEST_PAYLOAD_ABC123")
          );
      }
@@ -1309,17 +1771,19 @@ index f1a30af..4bef383 100644
 +    }
  }
 diff --git a/src/providers/fourkhdhub/mod.rs b/src/providers/fourkhdhub/mod.rs
-index a18a400..f2985ed 100644
+index a18a400..be59853 100644
 --- a/src/providers/fourkhdhub/mod.rs
 +++ b/src/providers/fourkhdhub/mod.rs
-@@ -1,6 +1,6 @@
+@@ -1,7 +1,8 @@
  mod client;
  mod hubcloud;
 -mod parser;
 +pub(crate) mod parser;
  
++pub(crate) use client::get_page;
  pub use client::{FourKHdHubClient, FourKHdHubError};
  
+ use crate::providers::models::{CatalogItem, MediaDetails, ProviderError, ProviderKind, Release};
 diff --git a/src/providers/fourkhdhub/parser.rs b/src/providers/fourkhdhub/parser.rs
 index 8e12a39..540ed00 100644
 --- a/src/providers/fourkhdhub/parser.rs
@@ -1382,17 +1846,17 @@ index 8e12a39..540ed00 100644
  }
 diff --git a/src/providers/hubsite/client.rs b/src/providers/hubsite/client.rs
 new file mode 100644
-index 0000000..41cc019
+index 0000000..e0b5325
 --- /dev/null
 +++ b/src/providers/hubsite/client.rs
-@@ -0,0 +1,1040 @@
+@@ -0,0 +1,1060 @@
 +use super::imdb;
 +use super::index::{self, Entry, Group, PostFacts};
 +use super::page::{self, Link};
 +use super::recover;
 +use super::SiteConfig;
 +use crate::providers::fourkhdhub::parser::{detect_codec, detect_language};
-+use crate::providers::fourkhdhub::{FourKHdHubClient, FourKHdHubError};
++use crate::providers::fourkhdhub::{FourKHdHubClient, FourKHdHubError, get_page};
 +use crate::providers::models::{
 +    CatalogItem, Episode, MediaDetails, MediaType, PlaybackSource, ProviderMediaId, Release, ResolutionIntent,
 +    Season, SourceMirror,
@@ -1418,6 +1882,8 @@ index 0000000..41cc019
 +// A network blip at start-up (2026-11-08: four sites at once) must not bench a site for long; the
 +// stale index answers meanwhile.
 +const REFRESH_BACKOFF: Duration = Duration::from_secs(180);
++/// An index some sitemaps are missing from is refreshed after this long.
++const PARTIAL_INDEX_TTL: Duration = Duration::from_secs(30 * 60);
 +/// How long a search waits for a first index before answering "still loading".
 +const FIRST_INDEX_WAIT: Duration = Duration::from_secs(20);
 +/// While an out-of-date index is refreshed, calls wait this long for the fresh one before the old one
@@ -1690,9 +2156,18 @@ index 0000000..41cc019
 +        }
 +        let pages: Vec<Result<String, FourKHdHubError>> =
 +            futures::stream::iter(maps).map(|url| self.fetch_text(url)).buffered(6).collect().await;
++        // A few sitemaps that would not load must not cost the whole refresh (2026-12-12: one of CineVood's 100+
++        // pages dropped, and every title stayed on yesterday's index): the rest counts, the old index's
++        // posts stay (build_index), and the gap is tried again after PARTIAL_INDEX_TTL instead of INDEX_TTL.
++        let total = pages.len();
++        let missed = pages.iter().filter(|p| p.is_err()).count();
++        if missed * 2 > total {
++            return Err(pages.into_iter().find_map(Result::err)
++                .unwrap_or_else(|| FourKHdHubError::Parse(format!("{}: no sitemap could be read", self.name()))));
++        }
 +        let mut paths = Vec::new();
-+        for page in pages {
-+            for loc in index::sitemap_locs(&page?) {
++        for page in pages.into_iter().flatten() {
++            for loc in index::sitemap_locs(&page) {
 +                if let Ok(url) = Url::parse(&loc)
 +                    && url.host_str() == Some(host)
 +                    && url.path().len() > 1
@@ -1704,7 +2179,17 @@ index 0000000..41cc019
 +        if paths.is_empty() {
 +            return Err(FourKHdHubError::Parse(format!("{}: the sitemaps list no posts", self.name())));
 +        }
-+        let mut ix = index::Index { fetched: SystemTime::now(), host: host.to_string(), paths, recent: Vec::new() };
++        let mut fetched = SystemTime::now();
++        if missed > 0 {
++            log::warn!("{} index: {missed} of {total} sitemaps could not be read; trying again later", self.name());
++            fetched -= index::INDEX_TTL - PARTIAL_INDEX_TTL;
++            if let Some(old) = self.state.lock().await.loaded.as_ref() {
++                let have: std::collections::HashSet<&String> = paths.iter().collect();
++                let kept: Vec<String> = old.index.paths.iter().filter(|p| !have.contains(p)).cloned().collect();
++                paths.extend(kept);
++            }
++        }
++        let mut ix = index::Index { fetched, host: host.to_string(), paths, recent: Vec::new() };
 +        // The home page lists the newest posts, which the sitemaps can lag by hours.
 +        match self.fetch_text(self.base_url.clone()).await {
 +            Ok(home) => {
@@ -2310,8 +2795,7 @@ index 0000000..41cc019
 +
 +    async fn fetch_text(&self, url: Url) -> Result<String, FourKHdHubError> {
 +        let referer = self.base_url.as_str().to_string();
-+        let response = self.client.get(url).header(reqwest::header::REFERER, referer).send().await?.error_for_status()?;
-+        Ok(response.text().await?)
++        get_page(&self.client, url.as_str(), Some(&referer)).await
 +    }
 +}
 +
