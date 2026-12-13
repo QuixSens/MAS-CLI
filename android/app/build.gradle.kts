@@ -15,7 +15,7 @@ val stagingAssets = staging.map { it.dir("assets").asFile }
 stagingPython.get().mkdirs()
 stagingAssets.get().mkdirs()
 
-// Release signing: keystore details come from environment (set by Build-AndroidTV.ps1 -Release).
+// Release signing: keystore details come from the environment (set by Build-AndroidTV.ps1 for -Release and -Phone).
 val ksFile = System.getenv("WT_KEYSTORE")
 
 android {
@@ -26,9 +26,11 @@ android {
         applicationId = "com.watchtracker.tv"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
-        ndk { abiFilters += listOf("armeabi-v7a") }
+        // Minutes since 1970, set by Build-AndroidTV.ps1: every build is newer than the one before, so it installs over it.
+        versionCode = System.getenv("WT_VERSION_CODE")?.toInt() ?: 2
+        versionName = System.getenv("WT_VERSION_NAME") ?: "0.2.0"
+        // armeabi-v7a = the TV, arm64-v8a = phones (Build-AndroidTV.ps1 -Phone)
+        ndk { abiFilters += (System.getenv("WT_ABIS") ?: "armeabi-v7a").split(",") }
     }
 
     signingConfigs {
@@ -45,6 +47,7 @@ android {
     buildTypes {
         debug {
             isDebuggable = true
+            if (ksFile != null) signingConfig = signingConfigs.getByName("wt")
         }
         release {
             isMinifyEnabled = false
@@ -95,5 +98,10 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3Version")
     implementation("androidx.media3:media3-ui:$media3Version")
     implementation("androidx.media3:media3-datasource:$media3Version")
+    implementation("androidx.media3:media3-datasource-okhttp:$media3Version")      // Net.kt
+    implementation("androidx.work:work-runtime:2.11.2")                   // SyncWorker
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")       // scan the PC's sync code
+    // Dolby / DTS audio in software: most phones have no decoder for it (a TV has). Used after the device's own.
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
     testImplementation("junit:junit:4.13.2")
 }

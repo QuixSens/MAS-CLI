@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, get, post, type FailureDetail, type Job } from "./api";
 import { clock } from "./format";
-import { isTv } from "./tv/tv";
+import { isApp, isPhone } from "./tv/tv";
 
-// What the play toasts call the player: the desktop opens mpv, the TV its own player screen.
-const PLAYER = () => isTv()
+// What the play toasts call the player: the desktop opens mpv, the Android app its own player screen.
+const PLAYER = () => isApp()
   ? { opening: "Opening the player…", closed: "Player closed", playing: "Playing", launching: "Opening the player" }
   : { opening: "Opening in mpv…", closed: "mpv closed", playing: "Playing in the mpv window", launching: "Opening mpv" };
 
@@ -32,13 +32,26 @@ const fresh = (path: string) => {
   return c !== undefined && Date.now() - c.at < CACHE_MS;
 };
 
+// The app's Discover pages come from the network (seconds on a phone): the last answer is kept between runs and shown
+// at once, while a new one is fetched. Search results are not kept.
+const KEPT = /^\/(anime\/discover|catalog(\?source=\w+)?|video\/home\?page=1)$/;
+const keptKey = (path: string) => `wt.kept:${path}`;
+function kept<T>(path: string | null): T | null {
+  if (!path || !isPhone() || !KEPT.test(path)) return null;
+  try { return JSON.parse(localStorage.getItem(keptKey(path)) ?? "null") as T | null; } catch { return null; }
+}
+function keep(path: string, data: unknown) {
+  if (!isPhone() || !KEPT.test(path)) return;
+  try { localStorage.setItem(keptKey(path), JSON.stringify(data)); } catch { /* full: the page loads as before */ }
+}
+
 /** `exact: true`: `data` is only ever the answer for the current `path` (null while a new path loads), never the
  * previous path's - for lists whose items act on what they were asked for (one episode's releases). */
 export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: boolean; exact?: boolean } = {}): Loaded<T> {
   const live = opts.live !== false;
   const cached = !!opts.cache;
   const hit = cached && path !== null && fresh(path);
-  const [data, setData] = useState<T | null>(hit ? (cache.get(path)!.data as T) : null);
+  const [data, setData] = useState<T | null>(() => hit ? (cache.get(path)!.data as T) : cached ? kept<T>(path) : null);
   const [dataPath, setDataPath] = useState<string | null>(hit ? path : null);
   const [errorPath, setErrorPath] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
@@ -54,10 +67,13 @@ export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: b
     const quiet = silent.current;
     silent.current = false;
     const ctl = new AbortController();
-    if (!quiet && !(cached && fresh(path))) setLoading(true);
+    const before = cached && !force ? kept<T>(path) : null;      // also when the path is known only after the first render
+    if (before) { setData(before); setDataPath(path); }
+    if (!quiet && !(cached && fresh(path))) setLoading(!before);
     get<T>(path, ctl.signal)
       .then((d) => {
         if (cached) {
+          keep(path, d);
           cache.delete(path);
           cache.set(path, { at: Date.now(), data: d });
           if (cache.size > 30) cache.delete(cache.keys().next().value as string);
@@ -67,7 +83,7 @@ export function useApi<T>(path: string | null, opts: { live?: boolean; cache?: b
         setError(null);
       })
       .catch((e) => {
-        if (e?.name !== "AbortError" && !quiet) {
+        if (e?.name !== "AbortError" && !quiet && !before) {
           setError(e);
           setErrorPath(path);
         }

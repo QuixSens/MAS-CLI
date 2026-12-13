@@ -21,6 +21,7 @@ import sys
 import threading
 import time
 
+from . import sync
 from .config import Config
 from .db import kv_set, open_db, transaction
 from .ingest import Ingestor
@@ -208,6 +209,8 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
         last_backup = 0.0
         last_watch = 0.0
         watch = PlayerWatch()
+        sync_stop = threading.Event()
+        threading.Thread(target=sync.loop, args=(paths, cfg, sync_stop), name="watchtracker-sync", daemon=True).start()
         while True:
             if paths.stop_flag.exists() or (stop_event is not None and stop_event.is_set()):
                 log.info("stop requested")
@@ -259,6 +262,7 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
                 stop_event.wait(delay)
             else:
                 time.sleep(delay)
+        sync_stop.set()
         ing.run_once()
         _store_metrics(conn, ing)
         conn.close()

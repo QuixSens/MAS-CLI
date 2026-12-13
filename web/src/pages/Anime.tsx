@@ -6,7 +6,7 @@ import { Icon } from "../components/Icon";
 import { clock, dateTime, duration, relative } from "../format";
 import { post } from "../api";
 import { go, useApi, usePlay, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
+import { isApp, isTv } from "../tv/tv";
 
 const PROVIDER_NAME: Record<string, string> = { anizone: "AniZone", hianime: "HiAnime", anikoto: "Anikoto" };
 const PROVIDER_STATUS: Partial<Record<AnimeProviderStatus["status"], string>> = {
@@ -71,7 +71,7 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
         <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
           <Icon name="search" size={16} />
           <span className="sr-only">Search anime</span>
-          <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} autoFocus={!isTv()} />
+          <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
         </label>
       </div>
       {status.data && !status.data.available && <NoPlayback reason={status.data.reason} />}

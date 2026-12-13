@@ -1,11 +1,11 @@
 # PROJECT_CONTEXT — read this first
 
-Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-10.
+Quick reference for a new session (person or AI agent). Last checked against the code: 2026-12-13.
 Directory map: [PROJECT-MAP.md](../PROJECT-MAP.md) · Diagrams: [ARCHITECTURE.md](ARCHITECTURE.md#diagrams) · Details: the linked doc per topic.
 This is an index, not a substitute for reading the code you change. Update it when an entry point, a table or a flow below changes.
 
 ## What it is
-A local watch tracker + website (Windows desktop; the same backend and UI also run inside an Android TV app). Python 3.13 (Starlette/uvicorn, SQLite), React + TypeScript (Vite), bundled mpv with Lua scripts, a Rust bridge to MovieBox-TUI's engine, and anime-sh as a library. Everything lives in this folder; user data only in `data\`.
+A local watch tracker + website (Windows desktop; the same backend and UI also run inside an Android app, for the TV and the phone). Python 3.13 (Starlette/uvicorn, SQLite), React + TypeScript (Vite), bundled mpv with Lua scripts, a Rust bridge to MovieBox-TUI's engine, and anime-sh as a library. Everything lives in this folder; user data only in `data\`.
 
 ## Where to look first
 
@@ -27,6 +27,9 @@ A local watch tracker + website (Windows desktop; the same backend and UI also r
 | Anime | `src/watchweb/anime.py`, `apps/anime-sh/src/anime_sh/` ([ANIME.md](ANIME.md)) |
 | Schema | `src/watchtracker/migrations/` (v5; a copy is made to `data\backups\pre-migration-*` before any change) |
 | TV app | `android/`, `src/watchweb/tvplayer.py`, `android_host.py` ([TV.md](TV.md)) |
+| Phone app | the same `android/` (`App.instance.isTv`), page `web/src/phone.css`, `PhoneNav` / `MorePage` in `components/Shell.tsx` ([PHONE.md](PHONE.md)) |
+| Phone app updates (no USB) | `src/watchtracker/app_update.py`, `Update-Phone.cmd` / `Build-AndroidTV.ps1 -Phone -Publish`, `components/AppUpdate.tsx`; key `data/android/phone.keystore` |
+| History sync between devices | `src/watchtracker/sync.py` (what travels, merging), `catalog_keys.py` (Trakt / TMDB keys: files, newest wins), `sync_drive.py` (Google Drive, sign-in, pairing code), thread in `daemon.py`, routes `/api/v1/sync*` in `app.py`, page `components/Sync.tsx`, `SyncWorker.kt` ([PHONE.md](PHONE.md)) |
 
 ## Website (web/src) map
 Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `watchlist`, `local`, `drive`, `discover`, `title?p=<provider>&s=<subject>`, `work/<id>` film page, `media/<id>`, `anime[/<id>]`, `settings`).
@@ -42,14 +45,14 @@ Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `wa
 | My Drive page, Drive/OlaMovies panels on title pages | `pages/Drive.tsx` (`DriveRow`, `ElsewherePanels part="drive"/"ola"`) |
 | Cards, chips, play buttons | `components/Media.tsx`; small parts (`Menu` ⋯ popover, `Progress`, `Empty`, rails): `components/Bits.tsx`; icons `components/Icon.tsx` |
 | API types + fetch, hooks (`useApi`, `usePlay`, toasts) | `api.ts`, `hooks.tsx`; formatting `format.ts`; styles one file `styles.css` |
-| TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` |
+| TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either) |
 
 UI conventions (the owner's preference): minimal, clean, only useful things. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
 Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\shot.py <outdir> <route without #/>` (headless Edge, local-only helper).
 
 ## Entry points and commands
 * Site `Start-Web.ps1` / `Stop-Web.ps1` (port 47615), tracker `Start-/Stop-WatchTracker.ps1`, CLI `watch.ps1` ([CLI.md](CLI.md)).
-* Build: `cd web; npm run build` · `scripts\Build-MovieBoxBridge.ps1` (stop the site first) · Android `scripts\Build-AndroidTV.ps1`.
+* Build: `cd web; npm run build` · `scripts\Build-MovieBoxBridge.ps1` (stop the site first) · Android `scripts\Build-AndroidTV.ps1` (`-Phone` for the phone).
 * Tests: `Test-WatchTracker.ps1 [-Only unit|integration|web]`; player UI (opens windows): `python -m unittest tests.mpvui.test_player_robust` (also `test_player_ui`, `test_player_nav`; `WT_TEST_MPV_DIR` = a separate mpv folder, so the real player is untouched).
 * **Edit → live copy:** `src\mpv\portable_config` → `vendor\mpv\portable_config` (Setup, or `tests.mpvui.driver.sync_config()`); `apps\anime-sh\src\anime_sh` → `envs\anime-sh\anime_sh`; after changing `apps\`, regenerate `patches\` ([MODIFICATIONS.md](MODIFICATIONS.md)). Python changes need a site / tracker restart.
 * Config: `config\watchtracker.toml`, `config\metadata.toml`; player state `data\mpv\wt-player.json`. Logs: `logs\web.log`, `daemon.log`, `mpv\wt-player.log`, `moviebox\`.
@@ -61,6 +64,7 @@ Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site
 * One film at a time from the website: a new player ends the earlier ones **after** it has started. Closing the website does not stop a film; a player that hangs (window and core dead for 30 s) is ended by the tracker.
 * Never open an mpv pipe with a plain `open()` while another thread reads it: writes then block (the 2026-12 anime freeze). Use `player_ctl.request` / `winpipe.WinPipe`.
 * The interface draws only what changes, and its full-width shading lives in `osd-msg1`: in the overlay it was re-uploaded every frame (3–5 GB at 3200×2000).
+* Only files that can seek are used, on every device: `preflight` in `fourkhdhub/client.rs` wants a 206, and Skydrop / FastDL / Vegadrop are gone (2026-12-13).
 * Resuming refuses a source that cannot seek (`need_seek` → `not_seekable`), otherwise the film starts at 0 and overwrites the place.
 * An mpv that exits before its pid is known has `UNKNOWN_EXIT`, never 0: the tracker's session decides whether it failed.
 * No title-specific logic; identity is never a display name or a URL.

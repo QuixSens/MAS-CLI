@@ -15,7 +15,7 @@ One local watch tracker with **three front ends over one backend**:
                     │  src/watchweb      HTTP API + providers (anime-sh, MovieBox bridge, hub sites)  │
                     │  web/src           React/TypeScript UI (desktop layout + `html.tv` TV layout)   │
                     └───────────────┬──────────────────────────────────────────────┬─────────────────┘
-        Windows desktop shell       │                                              │     Android shell (TV today, phone next)
+        Windows desktop shell       │                                              │     Android shell (TV and phone)
   mpv + Lua observer → JSONL spool  │                                              │  Chaquopy-embedded Python + WebView + Media3
   Edge --app window → 127.0.0.1     │                                              │  (android/, package com.watchtracker.tv)
 ```
@@ -33,7 +33,7 @@ Everything else (database, tracking rules, providers, UI) is the same code.
 | `src/moviebox-bridge/` | Rust crate: JSON-RPC bridge to MovieBox (desktop exe and Android `.so`) | yes | no |
 | `src/*_main.py` | Entry points: `watchtracker_main.py` (CLI), `watchweb_main.py` (server), `run_anime_sh.py` | yes | no |
 | `web/` | Frontend source (Vite + React + TS). `web/dist` is the built site served by desktop and bundled into the APK | src yes, `dist`/`node_modules` no | `dist`, `node_modules` regenerable |
-| `android/` | Gradle project (single module `app`, Kotlin): `App` (backend boot), `MainActivity` (WebView), `PlayerActivity` (+`PlayerUi`, `PlayerPrefs`, `SoundProfiles`, `PlayerBridge`) | yes | `app/build`, `.gradle` regenerable |
+| `android/` | Gradle project (single module `app`, Kotlin): `App` (backend boot), `MainActivity` (WebView), `PlayerActivity` (+`PlayerUi`, `PlayerPrefs`, `SoundProfiles`, `PlayerBridge`, `MkvIndex`), `SyncWorker` | yes | `app/build`, `.gradle` regenerable |
 | `apps/` | Upstream apps at pinned commits (nested git repos): `anime-sh`, `MovieBox-Tui`. Our changes live in `patches/` | no (own repos) | no |
 | `patches/` | `*.patch` — every modification to the upstream apps (see `docs/MODIFICATIONS.md`) | yes | no |
 | `config/` | `watchtracker.toml` (settings), `dependencies.json` (pinned downloads + hashes), `metadata.toml`, `web-requirements.txt` | yes | no |
@@ -59,7 +59,7 @@ Everything else (database, tracking rules, providers, UI) is the same code.
 | `.\watch.ps1 <cmd>` | CLI: `status history resume play stats watchlist doctor …` ([docs/CLI.md](docs/CLI.md)) |
 | `.\run-anime.ps1`, `.\run-moviebox.ps1` | anime-sh / MovieBox TUIs with tracking |
 | `.\Test-WatchTracker.ps1 [-Only unit\|integration\|web\|perf]` | Desktop test suites → `tests\results\summary.txt` |
-| `.\scripts\Build-AndroidTV.ps1 [-BuildWeb] [-Release] [-Install] [-Run]` | Build/install the TV app (debug by default) |
+| `.\scripts\Build-AndroidTV.ps1 [-Phone] [-BuildWeb] [-Release] [-Install] [-Run] [-Publish]` | Build/install the TV app, or the phone app with `-Phone` (debug by default) |
 | `.\scripts\Build-MovieBox.ps1`, `Build-MovieBoxBridge.ps1`, `Build-MovieBoxBridge-Android.ps1` | Rust builds |
 | `vendor\python\python.exe -s tests\tv\tv_device_audit.py --only …` | Real-device TV audit (needs `PYTHONPATH=".;src"`; do **not** use `-E`/`-I`) |
 

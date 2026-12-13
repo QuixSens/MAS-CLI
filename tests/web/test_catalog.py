@@ -136,7 +136,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.c.get("/api/v1/catalog/search?q=heart&source=tmdb").json()["items"][0]["id"], "tmdb:movie:1")
         post(self.c, "/api/v1/catalog/remove", {"which": "trakt"})
         self.assertEqual(self.c.get("/api/v1/catalog/status").json()["source"], "tmdb")
-        self.assertFalse((self.env.paths.data / "web" / "trakt.json").exists())
+        self.assertNotIn(TRAKT_ID, (self.env.paths.data / "web" / "trakt.json").read_text())
 
     def test_a_wrong_trakt_id_is_refused(self):
         r = post(self.c, "/api/v1/catalog/key", {"key": "d" * 64})
@@ -147,6 +147,16 @@ class Catalog(unittest.TestCase):
         post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
         again = make_app(self.env, metadata_transport=tmdb_fake(self.calls))
         self.assertTrue(again.catalog.configured)
+
+    def test_a_key_from_another_device_is_used_at_once_and_so_is_its_removal(self):
+        from watchtracker import catalog_keys
+        web = self.env.paths.data / "web"
+        self.assertIsNone(self.c.get("/api/v1/catalog/status").json()["source"])
+        catalog_keys.merge(web, {"trakt": {"client_id": TRAKT_ID, "at": 1000}, "tmdb": {"read_token": TOKEN, "at": 1000}})
+        st = self.c.get("/api/v1/catalog/status").json()
+        self.assertEqual((st["sources"], st["tmdb_removable"]), (["trakt", "tmdb"], True))
+        catalog_keys.merge(web, {"trakt": {"at": 2000}, "tmdb": {"at": 2000}})
+        self.assertEqual(self.c.get("/api/v1/catalog/status").json()["sources"], [])
 
 
 if __name__ == "__main__":

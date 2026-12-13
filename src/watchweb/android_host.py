@@ -3,6 +3,7 @@
     start(files_dir, native_lib_dir, app_version) -> '{"port": 47615, "launcher_secret": "...", "root": "..."}'
     stop() -> None
     status() -> '{"running": ..., ...}'
+    sync_now() -> bool              publish / fetch watch history (background work when the app is left)
 
 One Android process runs everything: the ingester (daemon thread, WATCHTRACKER_INPROCESS_DAEMON=1)
 and the website (uvicorn in a background thread, 127.0.0.1 only). The Kotlin side then fetches a
@@ -42,13 +43,15 @@ def _info() -> dict:
     return {"port": _state["port"], "launcher_secret": _state["secret"], "root": str(_state["root"])}
 
 
-def _prepare_environment(files_dir: str, native_lib_dir: str) -> Path:
+def _prepare_environment(files_dir: str, native_lib_dir: str, platform: str = "android-tv", device: str = "") -> Path:
     root = Path(files_dir) / "wt"
     for sub in ("", "config", "data", "tmp", "cache", "logs", "web", "home"):
         (root / sub).mkdir(parents=True, exist_ok=True)
     os.environ["WATCHTRACKER_ROOT"] = str(root)
     os.environ["WATCHTRACKER_INPROCESS_DAEMON"] = "1"
-    os.environ["WATCHWEB_PLATFORM"] = "android-tv"
+    os.environ["WATCHWEB_PLATFORM"] = platform          # android-tv | android-phone
+    if device:
+        os.environ["WATCHWEB_DEVICE_NAME"] = device
     os.environ["WATCHWEB_BRIDGE_EXE"] = str(Path(native_lib_dir) / "libmoviebox_bridge.so")
     os.environ["TMPDIR"] = str(root / "tmp")
     tempfile.tempdir = None                     # re-evaluate TMPDIR
@@ -59,7 +62,8 @@ def _prepare_environment(files_dir: str, native_lib_dir: str) -> Path:
     return root
 
 
-def start(files_dir: str, native_lib_dir: str, app_version: str) -> str:
+def start(files_dir: str, native_lib_dir: str, app_version: str, platform: str = "android-tv", device: str = "",
+          app_code: int = 0) -> str:
     """Start the tracker and the website; return once the server answers (up to ~60 s)."""
     with _lock:
         th = _state.get("thread")
@@ -68,17 +72,19 @@ def start(files_dir: str, native_lib_dir: str, app_version: str) -> str:
         if th is not None and th.is_alive():
             raise RuntimeError("watchweb is still starting or stopping")
         _state.clear()
-        root = _prepare_environment(files_dir, native_lib_dir)
+        root = _prepare_environment(files_dir, native_lib_dir, platform, device)
+        os.environ["WATCHWEB_APP_VERSION"] = f"{int(app_code)} {app_version}"      # app_update: what is installed
 
         frontend = root / "web" / "dist"
         if not (frontend / "index.html").is_file():
             raise FileNotFoundError(f"web UI missing: {frontend / 'index.html'} (the app must copy web/dist there)")
 
-        from watchtracker import daemon
+        from watchtracker import daemon, dnsfallback
         from watchtracker.config import load_config, write_default
         from watchtracker.paths import Paths
         from watchweb import server
 
+        dnsfallback.install()
         paths = Paths.default()
         if paths.root != root:
             raise RuntimeError(f"WATCHTRACKER_ROOT not honoured ({paths.root} != {root})")
@@ -156,6 +162,23 @@ def stop() -> None:
     with _lock:
         if th is None or not th.is_alive():
             _state.clear()
+
+
+def sync_now() -> bool:
+    """One sync round, waited for. False: try again later (no network). Never raises."""
+    from watchtracker import sync
+    from watchtracker.config import load_config
+    from watchtracker.paths import Paths
+    paths = Paths.default()
+    try:
+        time.sleep(1.5)                                     # let the ingester record the stop that led here
+        sync.sync_now(paths, load_config(paths.config_file))
+        return True
+    except sync.SyncError as e:
+        return e.code != "offline"
+    except Exception:  # noqa: BLE001
+        log.exception("background sync failed")
+        return True
 
 
 def status() -> str:

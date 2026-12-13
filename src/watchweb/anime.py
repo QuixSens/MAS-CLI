@@ -570,6 +570,8 @@ class AnimeService:
             job.state, job.message = "failed", str(err) or type(e).__name__
             job.details = list(getattr(e, "details", None) or [])
             job.emit("failed", episode=job.episode, error=job.message)
+            if self.player_host is not None:
+                self.player_host.nothing_follows()
 
     def stop(self, job) -> str:
         job._stopping = True

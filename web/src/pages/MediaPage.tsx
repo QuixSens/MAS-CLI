@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { post, type MediaDetail } from "../api";
 import { Art } from "../components/Art";
 import { ErrorState, Loading, Notice, OriginChip, StatusChip } from "../components/Bits";
+import { isApp, isPhone } from "../tv/tv";
 import { Icon } from "../components/Icon";
 import { PlayButtons, RemoveFromHistory } from "../components/Media";
 import { clock, dateTime, duration, percent, relative, sourceLabel, titleHref } from "../format";
@@ -95,8 +96,8 @@ export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
             <a className="link-button" href={`#/work/${data.work_id}`}>Film page →</a>
           )}
           {data.note && <div className="notice"><Icon name="info" size={16} /><div><b>Your note</b><div style={{ whiteSpace: "pre-wrap" }}>{data.note}</div></div></div>}
-          {data.provisional && <Notice tone="warn">This title was identified from its file name only. Its history is kept;
-            correct it with <code>.\watch.ps1 media edit {data.id}</code> or <code>media link</code> (identity fixes in the website come later).</Notice>}
+          {data.provisional && <Notice tone="warn">This title was identified from its file name only. Its history is kept;{" "}
+            {isApp() ? <>correct it on the PC.</> : <>correct it with <code>.\watch.ps1 media edit {data.id}</code> or <code>media link</code> (identity fixes in the website come later).</>}</Notice>}
         </div>
       </section>
 
@@ -105,7 +106,7 @@ export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
           <h2>Episodes in your history</h2>
           <div className="panel list">
             {data.children.map((c) => (
-              <a key={c.id} className="row" href={`#/media/${c.id}`} style={{ gridTemplateColumns: "1fr auto" }}>
+              <a key={c.id} className="row child" href={`#/media/${c.id}`} style={{ gridTemplateColumns: "1fr auto" }}>
                 <span className="ellipsis">{c.label}</span><Icon name="arrow" size={16} />
               </a>
             ))}
@@ -120,7 +121,7 @@ export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
         </section>
       )}
 
-      <section className="section">
+      {!isPhone() && <section className="section">
         <h2>Identity</h2>
         <div className="panel" style={{ padding: "16px 18px" }}>
           <dl className="kv">
@@ -136,7 +137,7 @@ export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
             {data.completions.length > 0 && <><dt>Completed</dt><dd>{data.completions.map((c) => `${dateTime(c.at)} (${c.basis})`).join(", ")}</dd></>}
           </dl>
         </div>
-      </section>
+      </section>}
     </>
   );
 }

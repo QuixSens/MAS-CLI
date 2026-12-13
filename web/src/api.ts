@@ -243,6 +243,7 @@ export interface Diagnostics {
   counts: Record<string, number>;
   pending: number;
   last_session_at: number | null;
+  synced_change_at?: number | null;
   daemon: { running: boolean; pid: number | null; heartbeat_age_s: number | null; heartbeat_fresh: boolean };
   server: { pid: number; port: number; uptime_s: number; bind: string };
   paths: Record<string, string>;
@@ -529,6 +530,9 @@ export interface VideoDownload {
   done_bytes: number;
   state: "queued" | "downloading" | "complete" | "failed" | "cancelled";
   error: string | null;
+  /** What a running download waits for (no network). */
+  note?: string | null;
+  poster?: string | null;
   speed_bps: number;
   eta_s: number | null;
   playable: boolean;

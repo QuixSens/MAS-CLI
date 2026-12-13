@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { post, type Home, type Video, type Item, type UpNextItem, type Session, type WatchlistEntry } from "../api";
 import { Art } from "../components/Art";
 import { Empty, EpisodeChip, ErrorState, Loading, Notice, OriginChip, Progress, RailSection } from "../components/Bits";
@@ -6,7 +6,7 @@ import { Icon } from "../components/Icon";
 import { ContinueCard, ItemRow, MarkCompleted, PlayButtons, PosterCard, RemoveFromHistory, UpNextCard } from "../components/Media";
 import { alsoOn, clock, dateTime, displayTitle, duration, episodeTag, itemHref, launcherLabel, relative, remaining, showHref, titleHref } from "../format";
 import { useApi, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
+import { isApp, isPhone } from "../tv/tv";
 import { CatalogCard, type CatalogHome } from "./Discover";
 import { unique, VideoCard } from "./Video";
 
@@ -32,13 +32,13 @@ export function HomePage() {
           <div className="hero-body">
             <div className="hero-eyebrow">{fresh ? "Your library is empty" : "Nothing in progress"}</div>
             <h1 className="hero-title">{fresh ? "Start watching to build your library" : "You're all caught up"}</h1>
-            <p className="muted">{fresh && isTv()
-              ? "Everything you play on this TV is tracked here automatically, with its exact resume position."
+            <p className="muted">{fresh && isApp()
+              ? "Everything you play here is tracked here automatically, with its exact resume position."
               : fresh
               ? "Everything you play in the bundled mpv - from anime-sh, MovieBox-TUI, watch play, or this website - is tracked here automatically."
               : "Titles you stop part-way appear here with their exact resume position."}</p>
             <div className="hero-actions">
-              {isTv()
+              {isApp()
                 ? <a className="btn primary" href="#/discover"><Icon name="play" size={16} />Browse movies &amp; series</a>
                 : <a className="btn primary" href="#/local"><Icon name="folder" size={16} />Browse local media</a>}
               {!fresh && <a className="btn" href="#/history"><Icon name="history" size={16} />History</a>}
@@ -230,11 +230,11 @@ export function ContinuePage() {
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading shape="cards" rows={6} /> :
         data && data.items.length === 0 && next.length === 0 ? <Empty icon="play" title="Nothing to continue">Start something and stop part-way - it will wait here.</Empty> :
         <>
-          {(data?.items.length ?? 0) > 0 && <div className="grid-cards">{data?.items.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}</div>}
+          {(data?.items.length ?? 0) > 0 && <div className="grid-cards compact">{data?.items.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}</div>}
           {next.length > 0 && (
             <section className="section">
               <div className="section-head"><h2>Up next</h2></div>
-              <div className="grid-cards">{next.map((i) => <UpNextCard key={i.group} item={i} onDone={reload} />)}</div>
+              <div className="grid-cards compact">{next.map((i) => <UpNextCard key={i.group} item={i} onDone={reload} />)}</div>
             </section>
           )}
         </>}
@@ -358,6 +358,7 @@ export function WatchlistPage() {
       setErr((x as Error).message);
     }
   };
+  const Form = isPhone() ? "details" : Fragment;          // a phone adds from a title's page; by name is the exception
   return (
     <>
       <div className="page-head">
@@ -366,6 +367,8 @@ export function WatchlistPage() {
           <p>Anime, movies and series to watch later.</p>
         </div>
       </div>
+      <Form>
+      {isPhone() && <summary className="muted">Add by name</summary>}
       <form className="panel" style={{ padding: 16, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }} onSubmit={add}>
         <div className="field" style={{ flex: "2 1 260px" }}>
           <label htmlFor="wl-title">Title</label>
@@ -379,11 +382,12 @@ export function WatchlistPage() {
         <button className="btn primary" type="submit" disabled={!title.trim()}><Icon name="plus" size={16} />Add</button>
         {err && <div className="field-error" role="alert" style={{ flexBasis: "100%" }}>{err}</div>}
       </form>
+      </Form>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={4} /> :
-        !data?.items.length ? <Empty icon="bookmark" title="Your watchlist is empty">Add something above, or use "Add to watchlist" on any title's page.</Empty> :
+        !data?.items.length ? <Empty icon="bookmark" title="Your watchlist is empty">{isPhone() ? "Use Watchlist on any title's page." : <>Add something above, or use "Add to watchlist" on any title's page.</>}</Empty> :
         <div className="panel list">{data.items.map((w) => <WatchlistRow key={w.id} w={w} onChange={reload} />)}</div>}
-      <Notice>A title you type is linked to your library automatically when exactly one known title has that name.
-        Titles added from Movies & Series or Anime pages link to that title, and pick up its progress once you watch it.</Notice>
+      {!isPhone() && <Notice>A title you type is linked to your library automatically when exactly one known title has that name.
+        Titles added from Movies & Series or Anime pages link to that title, and pick up its progress once you watch it.</Notice>}
     </>
   );
 }
@@ -421,7 +425,7 @@ function WatchlistRow({ w, onChange }: { w: WatchlistEntry; onChange: () => void
     </>
   );
   return (
-    <div className="row">
+    <div className="row wl-row">
       <Art title={w.label} shape="thumb" image={w.artwork} />
       {href ? <a className="row-title wl-open" href={href}>{head}</a> : <div className="row-title">{head}</div>}
       <div className="faint">Added {relative(w.added_at)}</div>

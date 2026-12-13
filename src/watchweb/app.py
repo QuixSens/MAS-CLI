@@ -19,6 +19,7 @@ import re
 import sqlite3
 import threading
 import time
+import webbrowser
 from contextlib import closing
 from pathlib import Path
 
@@ -29,7 +30,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from watchtracker import actions, choices, daemon, launch, player_ctl
+from watchtracker import actions, app_update, choices, daemon, launch, player_ctl, sync, sync_drive
 from watchtracker import identity as ident_mod
 from watchtracker import library as lib
 from watchtracker import works as works_mod
@@ -138,29 +139,38 @@ class WebApp:
                  anilist_transport=None, web_cache: Path | None = None, metadata_transport=None,
                  metadata_keys: Keys | None = None, ffmpeg: Path | None = None, player_host=None):
         self.paths, self.cfg = paths, cfg
-        # The TV (Android): a native player screen instead of mpv, and no local files / downloads / inspect.
+        # The TV / phone (Android): a native player screen instead of mpv, and no local files / inspect; downloads
+        # (to watch without a network) on the phone only.
         # Windows / desktop: no player host, and every code path below is the one it always was.
-        if player_host is None and os.environ.get("WATCHWEB_PLATFORM") == "android-tv":
+        android = os.environ.get("WATCHWEB_PLATFORM")
+        if player_host is None and android in ("android-tv", "android-phone"):
             from .tvplayer import AndroidPlayerHost
             player_host = AndroidPlayerHost()
         self.player_host = player_host
         if player_host is not None:
             player_host.bind(paths)
-        self.platform = "android-tv" if player_host is not None else "desktop"
+        self.platform = ("android-phone" if android == "android-phone" else "android-tv") if player_host is not None \
+            else "desktop"
         on_tv = player_host is not None
-        self.features = {"local": not on_tv, "downloads": not on_tv, "inspect": not on_tv, "drive": not on_tv,
-                         "stop_any": on_tv}
+        self.features = {"local": not on_tv, "downloads": self.platform != "android-tv", "inspect": not on_tv, "drive": not on_tv,
+                         "stop_any": on_tv, "sync_connect": not on_tv}
+        code, _, name = os.environ.get("WATCHWEB_APP_VERSION", "").partition(" ")
+        self.updater = app_update.Updater(paths, "phone", int(code), name) \
+            if self.platform == "android-phone" and code.isdigit() and int(code) else None
+        self.features["app_update"] = self.updater is not None
         self.port = port
         self.sessions = Sessions()
         self.settings = WebSettings(paths.data / "web" / "settings.json")
         self.index = LocalIndex()
         self.start_daemon = start_daemon
+        self._sync_check_at = 0.0
         self.last_request = time.time()
         self.started_at = time.time()
         self._works_cache = None           # (media table stamp, Works)
         self._works_lock = threading.Lock()
         self._art_inflight: dict[str, asyncio.Task] = {}
         self.should_exit = None            # set by the server: callable that stops it
+        self.open_browser = webbrowser.open
         self.jobs = Jobs(paths, find_session=self._find_session, ensure_daemon=self._ensure_daemon,
                          mpv_env=mpv_env, mpv_extra_args=mpv_extra_args, find_failed=self._find_failed,
                          stop_others=None if on_tv else self._stop_others)
@@ -189,6 +199,7 @@ class WebApp:
                                   artwork=self.artwork, player_host=player_host)
         self.video.choices_for, self.video.record_choice = self._choices_for, self._record_choice
         self.video.session_eof = self._session_eof
+        self.video.same_titles = self._same_video_titles
         routes = [
             Route("/launch", self.launch),
             Route("/_launcher/token", self.launcher_token, methods=["POST"]),
@@ -252,6 +263,15 @@ class WebApp:
             Route("/api/v1/video/downloads", self.api(self.video_downloads, feature="downloads")),
             Route("/api/v1/video/inspect", self.api(self.video_inspect, feature="inspect")),
             Route("/api/v1/olamovies", self.api(self.olamovies_files)),
+            Route("/api/v1/sync", self.api(self.sync_status)),
+            Route("/api/v1/sync/connect", self.api(self.sync_connect, body=True, feature="sync_connect"), methods=["POST"]),
+            Route("/api/v1/sync/code", self.api(self.sync_code, body=True), methods=["POST"]),
+            Route("/api/v1/sync/pair", self.api(self.sync_pair, body=True), methods=["POST"]),
+            Route("/api/v1/sync/now", self.api(self.sync_now, body=True), methods=["POST"]),
+            Route("/api/v1/sync/disconnect", self.api(self.sync_disconnect, body=True), methods=["POST"]),
+            Route("/api/v1/app/update", self.api(self.app_update_status, feature="app_update")),
+            Route("/api/v1/app/update/check", self.api(self.app_update_check, body=True, feature="app_update"), methods=["POST"]),
+            Route("/api/v1/app/update/download", self.api(self.app_update_download, body=True, feature="app_update"), methods=["POST"]),
             Route("/api/v1/drive", self.api(self.drive_status, feature="drive")),
             Route("/api/v1/drive/connect", self.api(self.drive_connect, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/drive/disconnect", self.api(self.drive_disconnect, body=True, feature="drive"), methods=["POST"]),
@@ -262,6 +282,7 @@ class WebApp:
             Route("/api/v1/drive/delete", self.api(self.drive_delete, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/drive/allow-delete", self.api(self.drive_allow_delete, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/drive/empty-trash", self.api(self.drive_empty_trash, body=True, feature="drive"), methods=["POST"]),
+            Route("/api/v1/video/download/resume", self.api(self.video_download_resume, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/video/download/cancel", self.api(self.video_download_cancel, body=True, feature="downloads"), methods=["POST"]),
             Route("/api/v1/img/{token}", self.api(self.image)),
             Route("/api/v1/art/{media_id:int}", self.api(self.art)),
@@ -289,6 +310,12 @@ class WebApp:
         if self.start_daemon:      # a tracker left running from before a code change records with old rules
             threading.Thread(target=daemon.restart_if_stale, args=(self.paths,), name="tracker-refresh",
                              daemon=True).start()
+        if self.player_host is not None:
+            from . import tvplayer
+            loop = asyncio.get_running_loop()
+            tvplayer.on_giveup = lambda: loop.call_soon_threadsafe(self._give_up)
+        if self.platform == "android-phone":
+            self._continuing = asyncio.create_task(self.video.continue_downloads())
         try:
             yield
         finally:
@@ -782,6 +809,7 @@ class WebApp:
                 return out
             year = w["year"] or next((r["year"] for r in rows if r["year"]), None)
             duration = next((r["duration"] for r in rows if r["duration"]), None)
+            self.catalog.refresh()
             r = self.metadata.identify(w["title"], year, duration, [a for a in aliases if a != w["title"]])
             with self.rw() as c, transaction(c):
                 if r["status"] == "matched":
@@ -828,6 +856,7 @@ class WebApp:
             library.update({f"tmdb:{r[0]}": r[1] for r in c.execute("SELECT tmdb_id, id FROM work WHERE tmdb_id IS NOT NULL")})
         fallback = await self._source_meta(wid) if ident["status"] != "matched" else None
         if ident["status"] == "matched":
+            self.catalog.refresh()
             d = await run_in_threadpool(self.metadata.details, ident, None, library.get)
         else:
             d = await run_in_threadpool(self.metadata.details, {}, fallback, library.get)
@@ -1534,6 +1563,21 @@ class WebApp:
             ids = []
         return [(works.titles[i].key, works.titles[i].provider) for i in ids]
 
+    def _give_up(self) -> None:
+        """The viewer left the player screen while something was still being looked for: do not open it after all."""
+        for j in self.jobs.active():
+            j._stopping = True
+            if j._task is not None and not j._task.done():
+                j.message = "player closed"
+                j._task.cancel()
+
+    def _same_video_titles(self, key) -> list[tuple[str, str]]:
+        """(provider, subject) of the library's other copies of the film / show of `key`."""
+        provider, subject, _, _ = parse_key(key)
+        with self.ro() as c:
+            found = self._sibling_titles(c, identity_key(provider, subject, 0, 0), None)
+        return [(p[0], p[1]) for p in (parse_key(k) for k, _ in found) if p is not None]
+
     def _video_states(self, provider, subject, meta=None) -> dict:
         """This title's tracker state per movie / episode; where another source's copy of it was
         watched more recently, that state (marked "elsewhere": its provider) - newest wins, as in the tracker."""
@@ -1610,7 +1654,7 @@ class WebApp:
         return await self._flushed({"items": await self.video.search(provider, q, _q_int(request, "page", 1, 1, 50))})
 
     async def video_download(self, request, body):
-        """Download a release (POST {release_id}); hosts that cannot seek play best from a download."""
+        """Download a release (POST {release_id})."""
         b = _obj(body, {"release_id"}, {"release_id"})
         return 202, await self.video.download(_str(b["release_id"], "release_id", max_len=32))
 
@@ -1626,6 +1670,11 @@ class WebApp:
         if request.query_params.get("subject"):
             return self.video.list_downloads(*self._video_target(request, episode=False))
         return self.video.list_downloads()
+
+    async def video_download_resume(self, request, body):
+        """Go on with a stopped or failed download (POST {download_id})."""
+        b = _obj(body, {"download_id"}, {"download_id"})
+        return 202, await self.video.resume_download(_str(b["download_id"], "download_id", max_len=32))
 
     async def video_download_cancel(self, request, body):
         b = _obj(body, {"download_id", "delete"}, {"download_id"})
@@ -1728,7 +1777,7 @@ class WebApp:
         b = _obj(body or {}, {"which"}, {"which"})
         if b["which"] not in ("trakt", "tmdb"):
             raise BadRequest("which must be trakt or tmdb")
-        return self._catalog(self.catalog.remove, b["which"])
+        return self._catalog_changed(self._catalog(self.catalog.remove, b["which"]))
 
     def catalog_search(self, request):
         q = request.query_params.get("q", "")
@@ -1738,7 +1787,82 @@ class WebApp:
 
     def catalog_key(self, request, body):
         b = _obj(body or {}, {"key"}, {"key"})
-        return self._catalog(self.catalog.set_key, _str(b["key"], "key", max_len=1000))
+        return self._catalog_changed(self._catalog(self.catalog.set_key, _str(b["key"], "key", max_len=1000)))
+
+    def _catalog_changed(self, status):
+        """The other devices get it too."""
+        if sync_drive.connected(self.paths):
+            self._sync_wanted()
+        return status
+
+    # ------------------------------------------------------------ history sync between devices
+    def _sync(self, fn, *args, **kw):
+        try:
+            return fn(*args, **kw)
+        except sync.SyncError as e:
+            raise BadRequest(str(e), 502 if e.code in ("offline", "failed") else 409, f"sync_{e.code}") from None
+
+    def sync_status(self, request):
+        dev, st = sync.device(self.paths), sync.status(self.paths)
+        return {"connected": sync_drive.connected(self.paths), "device": {"name": dev["name"], "platform": dev["platform"]},
+                "has_client": sync_drive.drive_client(self.paths) is not None, **sync_drive.flow_status(),
+                "ok_at": st.get("ok_at"), "error": st.get("error"), "code": st.get("code") if st.get("error") else None,
+                "clock_skew_s": st.get("clock_skew_s"), "skipped": len(st.get("skipped") or []),
+                "devices": list((st.get("devices") or {}).values())}
+
+    def sync_connect(self, request, body):
+        b = _obj(body or {}, {"client_id", "client_secret"})
+        url = self._sync(sync_drive.sign_in, self.paths,
+                         _str(b.get("client_id"), "client_id", max_len=250, required=False) or None,
+                         _str(b.get("client_secret"), "client_secret", max_len=120, required=False) or None,
+                         on_done=self._sync_wanted)
+        self.open_browser(url)
+        return self.sync_status(request)
+
+    def _sync_wanted(self):
+        sync.kick(self.paths)
+        self._ensure_daemon()
+
+    def _keep_syncing(self):
+        """The tracker does the syncing, but starts with a player and stops when idle: an open page keeps it going, so
+        what was watched on the phone is here without playing something first."""
+        if not self.start_daemon or time.monotonic() < self._sync_check_at:
+            return
+        self._sync_check_at = time.monotonic() + 60
+        if sync_drive.connected(self.paths) and not daemon.status(self.paths)["running"]:
+            threading.Thread(target=self._ensure_daemon, name="tracker-for-sync", daemon=True).start()
+
+    def sync_code(self, request, body):
+        """The sign-in as a code for another device: only ever shown on this PC's own screen, when asked for."""
+        _obj(body or {}, set())
+        return {"code": self._sync(sync_drive.pair_code, self.paths)}
+
+    def sync_pair(self, request, body):
+        b = _obj(body or {}, {"code"}, {"code"})
+        self._sync(sync_drive.pair, self.paths, _str(b["code"], "code", max_len=3000))
+        self._sync_wanted()
+        return self.sync_status(request)
+
+    def sync_now(self, request, body):
+        _obj(body or {}, set())
+        self._sync_wanted()
+        return self.sync_status(request)
+
+    def app_update_status(self, request):
+        return self.updater.poll()
+
+    def app_update_check(self, request, body):
+        _obj(body or {}, set())
+        return self.updater.check()
+
+    def app_update_download(self, request, body):
+        _obj(body or {}, set())
+        return self._sync(self.updater.download)
+
+    def sync_disconnect(self, request, body):
+        _obj(body or {}, set())
+        sync_drive.disconnect(self.paths)
+        return self.sync_status(request)
 
     def _drive(self, fn, *args, **kw):
         try:
@@ -2017,8 +2141,10 @@ class WebApp:
             pending = c.execute("SELECT COUNT(*) FROM pending_reconciliation WHERE resolved_at IS NULL").fetchone()[0]
             version = schema_version(c)
             last_session = c.execute("SELECT MAX(started_at) FROM playback_session").fetchone()[0]
+        self._keep_syncing()
         return {"version": __version__, "schema_version": version, "counts": counts, "pending": pending,
                 "last_session_at": last_session, "daemon": daemon.status(self.paths),
+                "synced_change_at": sync.status(self.paths).get("changed_at"),
                 "server": {"pid": os.getpid(), "port": self.port, "uptime_s": round(time.time() - self.started_at),
                            "bind": "127.0.0.1"},
                 "paths": {"root": str(self.paths.root), "database": str(self.paths.db),

@@ -54,13 +54,21 @@ def make_media(name: str, seconds: float, *, audio: bool = True) -> Path:
     return out
 
 
+class TestPaths(Paths):
+    """The real project, but a download started by a test never lands in the viewer's downloads folder."""
+
+    @property
+    def downloads(self) -> Path:
+        return self.data / "downloads"
+
+
 class TrackerEnv:
     """An isolated data directory (database + spool) inside ROOT\\tmp\\tests."""
 
     def __init__(self, name: str, cfg: Config | None = None):
         self.dir = TEST_TMP / f"{name}-{uuid.uuid4().hex[:8]}"
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.paths = Paths(root=ROOT, data=self.dir / "data")
+        self.paths = TestPaths(root=ROOT, data=self.dir / "data")
         self.paths.data.mkdir(parents=True, exist_ok=True)
         self.paths.spool.mkdir(parents=True, exist_ok=True)
         self.paths.run.mkdir(parents=True, exist_ok=True)

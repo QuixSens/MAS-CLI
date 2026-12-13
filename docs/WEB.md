@@ -49,7 +49,7 @@ The same website runs standalone on the user's Android TV (backend on the TV, TV
   file, so finished downloads are listed after a restart). Play on a download opens it in mpv under the title's
   own identity (bridge op `play_file`): through `appending://` while it is still arriving (seek within what has
   arrived), as a plain file once complete. A dropped connection resumes with a byte range, or by reading past the
-  saved bytes on hosts without ranges (Skydrop). For big remuxes and hosts that cannot seek.
+  saved bytes when a host ignores it. For big remuxes. Files on hosts that cannot seek are never listed or played.
 * **Inspect (2026-11-06):** a release row's Inspect button reads the first 24 MB of the file with the bundled
   ffmpeg (`/api/v1/video/inspect?release=`) and shows its real video / audio / subtitle tracks: the sites' labels
   are often wrong (KMMovies' "WEB-DL H.265" Race 2 is an H.264 Blu-ray remux with DTS-HD MA).

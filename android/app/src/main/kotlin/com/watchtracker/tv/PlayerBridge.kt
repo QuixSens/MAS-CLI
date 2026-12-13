@@ -36,6 +36,23 @@ object PlayerBridge {
     fun stop(itemId: String) {
         PlayerActivity.current?.let { a -> a.runOnUiThread { a.stopItem(itemId) } }
     }
+
+    /** Another episode follows this item: show Next and the "Up next" card. */
+    @JvmStatic
+    fun offerNext(itemId: String, label: String) {
+        PlayerActivity.current?.let { a -> a.runOnUiThread { a.offerNext(itemId, label) } }
+    }
+
+    /** The answer to a "relink" event: {item_id, url, headers} or {item_id, failed: true}. */
+    @JvmStatic
+    fun relink(json: String) {
+        val r = JSONObject(json)
+        PlayerActivity.current?.let { a -> a.runOnUiThread { a.relinked(r) } }
+    }
+
+    /** What is being downloaded: [{title, done, size, note}]. */
+    @JvmStatic
+    fun downloads(json: String) = DownloadService.update(org.json.JSONArray(json))
 }
 
 /** Kotlin -> Python events. One thread so ordering is kept and the UI thread never waits for Python. */

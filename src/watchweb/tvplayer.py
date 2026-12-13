@@ -45,6 +45,8 @@ ENDED_GRACE_S = 3.0        # after `ended` / `error`: how long the screen has to
 STOP_GRACE_S = 5.0         # after stop(): the same
 _REG_LOCK = threading.Lock()
 _HANDLES: dict[str, "PlayerHandle"] = {}
+# () -> None, any thread: the viewer left the screen while it waited for another source or the next episode (set by the app).
+on_giveup = None
 
 
 # ---------------------------------------------------------------------------- event entry point
@@ -57,6 +59,10 @@ def on_player_event(json_str: str) -> None:
         log.warning("unreadable player event: %r", str(json_str)[:200])
         return
     if not isinstance(ev, dict):
+        return
+    if ev.get("ev") == "giveup":             # about the search for the next item, which has no handle yet
+        if on_giveup is not None:
+            on_giveup()
         return
     with _REG_LOCK:
         h = _HANDLES.get(ev.get("item_id"))
@@ -88,6 +94,8 @@ class PlayerHandle:
         self._closed = asyncio.Event()
         self._drop = False
         self._timer = None
+        self.relinked_at: float | None = None      # the position at the last renewal
+        self.relinker = None               # async () -> {"url", "headers"} or None: a fresh address for this very item
 
     # -- state the callers read
     @property
@@ -115,6 +123,26 @@ class PlayerHandle:
             return
         self.host._native_stop(self.item_id)
         self._arm_timer(STOP_GRACE_S, "quit")
+
+    def offer_next(self, label: str = "") -> None:
+        """Another episode follows: the screen shows its Next button and the "Up next" card at the end."""
+        if self.alive:
+            self.host._native_offer_next(self.item_id, label)
+
+    def dismiss(self) -> None:
+        """The next episode the screen is waiting for does not come: close it."""
+        self.host._native_stop(self.item_id)
+
+    async def _relink(self) -> None:
+        """The stream's address stopped working while it played: the owner finds a new one, the screen goes on."""
+        fresh = None
+        try:
+            if self.relinker is not None:
+                fresh = await self.relinker()
+        except Exception as e:  # noqa: BLE001 - the screen then offers Try again / Close
+            log.info("no fresh address for item %s: %s", self.item_id, e)
+        if self.alive:
+            self.host._native_relink({"item_id": self.item_id, **(fresh or {"failed": True})})
 
     def discard_events(self) -> None:
         """Nobody will iterate events(): do not queue them (MovieBox jobs only watch the state)."""
@@ -165,6 +193,11 @@ class PlayerHandle:
     def _deliver(self, ev: dict) -> None:
         kind = ev.get("ev")
         if not self.alive:
+            return
+        if kind == "relink":                 # nothing about what is watched: not for the tracker
+            if isinstance(ev.get("position_s"), (int, float)):
+                self.position_s = float(ev["position_s"])
+            self._relink_task = asyncio.ensure_future(self._relink())
             return
         try:
             self.host.tracker.handle_event(ev)
@@ -229,6 +262,7 @@ class BasePlayerHost:
         self._tracker: TvTracker | None = None
         self._lock = threading.RLock()
         self._current: PlayerHandle | None = None
+        self._last_id: str | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
 
     def bind(self, paths) -> None:
@@ -266,7 +300,7 @@ class BasePlayerHost:
             handle = PlayerHandle(self, req, loop, session, since_ms)
             with _REG_LOCK:
                 _HANDLES[handle.item_id] = handle
-            self._current = handle
+            self._current, self._last_id = handle, handle.item_id
         try:
             self._native_open(req)
         except Exception as e:  # noqa: BLE001 - the item fails like an mpv that could not start
@@ -283,6 +317,14 @@ class BasePlayerHost:
         with self._lock:
             if self._current is handle:
                 self._current = None
+
+    def nothing_follows(self) -> None:
+        """The screen waits for another source after one that did not open, and none does: close it."""
+        if self._last_id is not None and self._current is None:
+            try:
+                self._native_stop(self._last_id)
+            except Exception as e:  # noqa: BLE001
+                log.debug("nothing_follows: %s", e)
 
     @property
     def current(self) -> PlayerHandle | None:
@@ -313,6 +355,12 @@ class BasePlayerHost:
     def _native_stop(self, item_id: str) -> None:
         raise NotImplementedError
 
+    def _native_offer_next(self, item_id: str, label: str) -> None:
+        raise NotImplementedError
+
+    def _native_relink(self, answer: dict) -> None:
+        raise NotImplementedError
+
 
 class AndroidPlayerHost(BasePlayerHost):
     """com.watchtracker.tv.PlayerBridge (Kotlin) over Chaquopy. `java` is imported on first use only."""
@@ -332,6 +380,16 @@ class AndroidPlayerHost(BasePlayerHost):
 
     def _native_stop(self, item_id: str) -> None:
         self._bridge().stop(item_id)
+
+    def _native_offer_next(self, item_id: str, label: str) -> None:
+        self._bridge().offerNext(item_id, label)
+
+    def _native_relink(self, answer: dict) -> None:
+        self._bridge().relink(json.dumps(answer, ensure_ascii=False))
+
+    def downloads_active(self, items: list) -> None:
+        """What is being downloaded now: the app keeps running for it and shows it (DownloadService)."""
+        self._bridge().downloads(json.dumps(items, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------------------- fake player (tests)
@@ -469,7 +527,7 @@ class FakePlayer:
             if self.finished:
                 return
             if err:
-                self._emit("error", code="open", message=err, position_s=0)
+                self._emit("error", code=self.host.failure_code, message=err, position_s=0)
                 self._closed("error")
                 return
             opened = {"duration_s": self.duration, "tracks": [{"type": "video", "width": 1280, "height": 720}]}
@@ -513,9 +571,12 @@ class FakePlayerHost(BasePlayerHost):
         self.opened_position = opened_position
         self.scripts: list = []
         self.failures: list[str] = []
+        self.failure_code = "open"
         self.requests: list[dict] = []
         self.players: list[FakePlayer] = []
         self.native_open_error: str | None = None
+        self.relinks: list[dict] = []
+        self.offered: list[tuple[str, str]] = []
 
     def duration_for(self, req: dict) -> float:
         d = self.duration
@@ -528,8 +589,9 @@ class FakePlayerHost(BasePlayerHost):
             return 60.0
         return float(d)
 
-    def fail_next(self, message: str = "could not open the stream") -> None:
+    def fail_next(self, message: str = "could not open the stream", code: str = "open") -> None:
         self.failures.append(message)
+        self.failure_code = code
 
     def take_open_failure(self, req: dict):
         return self.failures.pop(0) if self.failures else None
@@ -558,6 +620,12 @@ class FakePlayerHost(BasePlayerHost):
         p = self.player_for(item_id)
         if p is not None:
             p.command("stop")
+
+    def _native_offer_next(self, item_id: str, label: str) -> None:
+        self.offered.append((item_id, label))
+
+    def _native_relink(self, answer: dict) -> None:
+        self.relinks.append(answer)
 
 
 # ---------------------------------------------------------------------------- anime-sh's Player protocol

@@ -1,7 +1,8 @@
 # Android TV app (Phase 1 of TV / mobile)
 
 Status (2026-11-08): **working on the user's Sony BRAVIA, standalone (no PC)** - browse, search, play movies,
-series and anime, resume, history. Awaiting the user's approval; mobile (Phase 2) not started.
+series and anime, resume, history. Awaiting the user's approval; the phone version and history sync
+are in [PHONE.md](PHONE.md).
 
 ## Using it
 
@@ -25,7 +26,7 @@ The APK can also be copied to a USB stick and installed with a file manager on t
 - Anime: intro skip and the next episode play automatically, as on the PC.
 
 History lives on the TV (`/data/data/com.watchtracker.tv/files/wt/data/watch.db`), separate from the PC's
-(sync is a possible later step). Uninstalling the app deletes it.
+unless sync is on ([PHONE.md](PHONE.md)). Uninstalling the app deletes it.
 
 ## Verified on the BRAVIA (2026-11-08)
 
@@ -50,7 +51,7 @@ History lives on the TV (`/data/data/com.watchtracker.tv/files/wt/data/watch.db`
 - Not on the TV (yet): Local Media (PC files), Downloads, Inspect, PC <-> TV history sync, Letterboxd/trailer
   embeds and external links.
 - hdhub4u search fails right now on the PC too (site: "no post sitemaps listed"); dudefilms found nothing for
-  "Inception" - site-side, not TV-specific. Hosts without byte ranges (Skydrop) cannot seek, as on the PC.
+  "Inception" - site-side, not TV-specific. Files on hosts without byte ranges (Skydrop) are never offered, as on the PC.
 - `curl_cffi` (browser TLS impersonation, optional in anime-sh) has no Android build; anime-sh falls back to
   httpx. All three anime providers answered on 2026-11-08; a provider that later starts requiring
   impersonation would fail on the TV first.
@@ -161,8 +162,11 @@ Kotlin -> Python events (JSON, `item_id` on every one), delivered by calling
 | `ended` | `position_s`, `duration_s` | reached the end (`eof-reached`) |
 | `error` | `code`, `message`, `position_s` | could not open / playback failed |
 | `closed` | `reason` (`quit` = Back/stop, `replaced` = another open, `error`), `position_s`, `duration_s` | screen closed for this item (`end-file` + shutdown) |
+| `relink` | `position_s`, `code` | the address died while playing: Python answers with `relink` (a fresh address) or opens another release |
+| `giveup` | | the viewer left while another source was being looked for |
 
-Python -> Kotlin commands: `open(req_json)`, `seek(item_id, seconds)`, `stop(item_id)` on
+Python -> Kotlin commands: `offerNext(item_id, label)` (an episode follows), `relink(json)` (`item_id`, `url`, `headers`, or
+`failed`), `downloads(json)` (what is being downloaded; phone), `open(req_json)`, `seek(item_id, seconds)`, `stop(item_id)` on
 `com.watchtracker.tv.PlayerBridge` (static methods, called via Chaquopy `jclass`).
 
 Tests on Windows use `FakePlayerHost` (in `tvplayer.py`) that simulates these events in Python.

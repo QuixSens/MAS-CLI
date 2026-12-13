@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, get, post, type Video, type VideoCaption, type VideoCopy, type VideoRelease,
-  type VideoDownload, type VideoReleases, type VideoState, type VideoTitle } from "../api";
+  type VideoReleases, type VideoState, type VideoTitle } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Menu, PlayFailure, Progress } from "../components/Bits";
+import { DownloadRow, useDownloads, useStartDownload } from "../components/DownloadRow";
 import { Icon } from "../components/Icon";
 import { clock, duration, relative, titleHref } from "../format";
 import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
-import { isTv, useFeature } from "../tv/tv";
+import { isApp, isPhone, useFeature } from "../tv/tv";
 import { ElsewherePanels } from "./Drive";
 import { BUCKETS, bucket as bucketOf, describe as describeName, leftover, size } from "../releases";
 
@@ -219,35 +220,12 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const { push } = useToasts();
   const canDownload = useFeature("downloads");
   // Downloads of this title (any of its copies; for a show, the selected episode's).
-  const downloads = useApi<{ items: VideoDownload[] }>(t ? "/video/downloads" : null);
+  const downloads = useDownloads(!!t && canDownload);
+  const startDownload = useStartDownload(downloads.reload);
   const copyKeys = useMemo(() => new Set([`${provider}|${subject}`, ...others.map((c) => `${c.provider}|${c.subject}`)]),
     [provider, subject, others]);
   const mine = (downloads.data?.items ?? []).filter((d) => copyKeys.has(`${d.provider}|${d.subject}`)
     && (!t?.series || !sel || (d.season === sel.season && d.episode === sel.episode)));
-  const downloading = mine.some((d) => d.state === "downloading" || d.state === "queued");
-  const reloadDownloads = downloads.reload;
-  useEffect(() => {
-    if (!downloading) return;
-    const timer = window.setTimeout(reloadDownloads, 2000);
-    return () => window.clearTimeout(timer);
-  }, [downloads.data, downloading, reloadDownloads]);
-  const startDownload = async (id: string) => {
-    try {
-      await post("/video/download", { release_id: id });
-      push({ kind: "success", title: "Downloading", body: "It is listed under Downloads below; play it from there." });
-      reloadDownloads();
-    } catch (e) {
-      push({ kind: "error", title: "Could not start the download", body: (e as Error).message });
-    }
-  };
-  const stopDownload = async (d: VideoDownload, remove: boolean) => {
-    try {
-      await post("/video/download/cancel", { download_id: d.download_id, delete: remove });
-      reloadDownloads();
-    } catch (e) {
-      push({ kind: "error", title: remove ? "Could not delete" : "Could not stop", body: (e as Error).message });
-    }
-  };
   const addToWatchlist = async () => {
     try {
       const r = await post<{ existing: boolean }>("/watchlist", { video: { provider, subject } });
@@ -385,7 +363,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
         </section>
       )}
 
-      {!isTv() && sel && <ElsewherePanels key={`d${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
+      {!isApp() && sel && <ElsewherePanels key={`d${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
         season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="drive" />}
 
       <section className="section">
@@ -430,34 +408,12 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
           <>
             <div className="section-head" style={{ marginTop: 12 }}><h3>Downloads</h3></div>
             <div className="panel list" aria-label="Downloads">
-              {mine.map((d) => (
-                <div key={d.download_id} className="row release">
-                  <div className="row-title">
-                    <b className="ellipsis" title={d.file}>{d.release}</b>
-                    <div className="card-meta" style={{ flexWrap: "wrap" }}>
-                      <span className={`chip ${d.state === "complete" ? "good" : d.state === "failed" ? "warn" : "outline"}`}>{d.state}</span>
-                      <span className="faint">{[`${size(d.done_bytes) ?? "0 MB"}${d.size_bytes ? ` of ${size(d.size_bytes)}` : ""}`,
-                        d.state === "downloading" && d.speed_bps ? `${(d.speed_bps / 2 ** 20).toFixed(1)} MB/s` : null,
-                        d.eta_s != null ? `done in ${clock(d.eta_s)}` : null, d.error].filter(Boolean).join(" · ")}</span>
-                    </div>
-                    {d.size_bytes && d.state !== "complete" ? <Progress value={d.done_bytes / d.size_bytes} /> : null}
-                  </div>
-                  <div className="toolbar">
-                    <button className="btn primary" disabled={!!busy || !d.playable}
-                      title={d.playable ? (d.state === "complete" ? "Play the downloaded file" : "Play while it downloads (you can seek within what has arrived)") : "Starts once the first 48 MB have arrived"}
-                      onClick={() => play({ download: { download_id: d.download_id } }, label)}>
-                      <Icon name="play" size={14} />Play
-                    </button>
-                    {d.state === "downloading" || d.state === "queued"
-                      ? <button className="btn ghost" onClick={() => stopDownload(d, false)}><Icon name="x" size={14} />Stop</button>
-                      : <button className="btn ghost" onClick={() => stopDownload(d, true)}><Icon name="trash" size={14} />Delete</button>}
-                  </div>
-                </div>
-              ))}
+              {mine.map((d) => <DownloadRow key={d.download_id} d={d} busy={!!busy} reload={downloads.reload}
+                onPlay={() => play({ download: { download_id: d.download_id } }, label)} />)}
             </div>
           </>
         )}
-        {!isTv() && sel && <ElsewherePanels key={`${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
+        {!isApp() && sel && <ElsewherePanels key={`${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
           season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="ola" />}
       </section>
     </>
@@ -525,10 +481,12 @@ function ReleaseRow({ g, title, release, best, onPick, onPlay, onDownload, busy 
     }
   };
   const selected = r.release_id === release || also.some((a) => a.release_id === release);
+  // MovieBox plays its files but refuses to have them downloaded: the same file from another source, if there is one.
+  const file = [r, ...also].find((x) => !x.dash && x.source !== "moviebox");
   const drive = r.drive_page ?? also.find((a) => a.drive_page)?.drive_page ?? null;
   const what = describeName(r.filename, r.theatre ? null : r.tier) || leftover(r.filename, title) || "Release";
   const sources = [r, ...also].map((x) => PROVIDER[x.source] ?? x.source);
-  const meta = [r.codec, r.language, sources.length > 2 ? `${sources[0]} +${sources.length - 1}` : sources.join(", ")].filter(Boolean).join(" · ");
+  const meta = [isPhone() ? size(r.size_bytes) : null, r.codec, r.language, sources.length > 2 ? `${sources[0]} +${sources.length - 1}` : sources.join(", ")].filter(Boolean).join(" · ");
   const flags = [
     r.release_id === best && <span key="b" className="chip good" title="Best of every source: resolution, how it was made, then size">Best</span>,
     r.last_played && <span key="l" className="chip">Played last time</span>,
@@ -556,10 +514,15 @@ function ReleaseRow({ g, title, release, best, onPick, onPlay, onDownload, busy 
           onClick={(e) => { e.stopPropagation(); onPlay(r.release_id); }}>
           <Icon name="play" size={13} />Play
         </button>
-        {!isTv() && (
+        {isPhone() && onDownload && file && (
+          <button className="btn ghost small icon-btn" aria-label="Download" onClick={(e) => { e.stopPropagation(); onDownload(file.release_id); }}>
+            <Icon name="download" size={17} />
+          </button>
+        )}
+        {!isApp() && (
           <Menu label="More for this release" items={[
             onDownload && { label: "Download", icon: "download", onSelect: () => onDownload(r.release_id),
-              hint: "Save it, then play it from Downloads below (best for big files and hosts that cannot seek)" },
+              hint: "Save it, then play it from Downloads below (best for big files)" },
             !!drive && { label: "Save to Drive", icon: "cloud", href: drive,
               hint: "Opens the file's GDFlix page: sign in there with your Drive account to copy it into your Google Drive" },
             canInspect && !r.dash && !tracks.text && { label: tracks.busy ? "Reading…" : "Inspect tracks", icon: "layers", onSelect: inspect,

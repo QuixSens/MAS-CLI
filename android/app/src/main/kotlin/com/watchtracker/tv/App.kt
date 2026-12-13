@@ -1,6 +1,10 @@
 package com.watchtracker.tv
 
 import android.app.Application
+import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -32,6 +36,12 @@ class App : Application() {
     private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
     private var starting = false
+
+    /** A television (D-pad, 10-foot layout) or a phone / tablet (touch). One app, decided once per process. */
+    val isTv: Boolean by lazy {
+        (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature("android.software.leanback")
+    }
 
     /** ms since the process was forked (Application.onCreate is late in that), for the report. */
     @Volatile var timingText: String = ""
@@ -83,7 +93,8 @@ class App : Application() {
 
             val info = try {
                 py.getModule("watchweb.android_host")
-                    .callAttr("start", filesDir.path, applicationInfo.nativeLibraryDir, BuildConfig.VERSION_NAME)
+                    .callAttr("start", filesDir.path, applicationInfo.nativeLibraryDir, BuildConfig.VERSION_NAME,
+                        if (isTv) "android-tv" else "android-phone", "${Build.MANUFACTURER} ${Build.MODEL}".trim(), BuildConfig.VERSION_CODE)
                     .toString()
             } catch (e: com.chaquo.python.PyException) {
                 if (BuildConfig.DEBUG && (e.message ?: "").contains("No module named")) {

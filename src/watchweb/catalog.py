@@ -8,8 +8,8 @@ front page, as before):
 * TMDB: an API Read Access Token or v3 API key (its sign-up form asks for more personal details). Adds rows per
   streaming service in India. Film pages use this key too.
 
-Keys entered on the website stay on this PC: data\\web\\trakt.json and data\\web\\tmdb.json (local data, never in
-the repository). config\\metadata.toml / WATCHTRACKER_TMDB_* still work for TMDB and win. Lists are cached for
+Keys entered on the page are kept in data\\web\\trakt.json and data\\web\\tmdb.json (local data, never in the
+repository) and reach the viewer's other devices with the history sync (watchtracker.catalog_keys). config\\metadata.toml / WATCHTRACKER_TMDB_* still work for TMDB and win. Lists are cached for
 6 h in the metadata cache, so a page view usually costs the catalog nothing.
 
 A title found here is played by searching the viewer's sources for it (FindPage): the catalog only says what
@@ -18,13 +18,14 @@ exists and how it is rated.
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 import time
 import urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
+
+from watchtracker import catalog_keys
+from watchtracker.catalog_keys import TMDB_KEY_RE, TMDB_TOKEN_RE, TRAKT_ID_RE
 
 from .metadata import MetadataError, MetadataService, Stale
 
@@ -35,9 +36,6 @@ REGION = "IN"
 # TMDB streaming-service rows, by TMDB's provider name in India (ids are looked up, they change).
 SERVICES = (("Netflix", ("netflix",)), ("Prime Video", ("amazon prime video",)),
             ("JioHotstar", ("jiohotstar", "hotstar", "disney plus hotstar")))
-TMDB_TOKEN_RE = re.compile(r"^eyJ[A-Za-z0-9._-]{100,1000}$")   # v4 read access token (a JWT)
-TMDB_KEY_RE = re.compile(r"^[0-9a-f]{32}$")                    # v3 API key
-TRAKT_ID_RE = re.compile(r"^[0-9a-f]{64}$")                    # Trakt app Client ID
 TRAKT = "https://api.trakt.tv"
 
 
@@ -50,41 +48,36 @@ class CatalogError(Exception):
 class Catalog:
     def __init__(self, meta: MetadataService, data_dir: Path):
         self.meta = meta
-        self.tmdb_file = data_dir / "tmdb.json"
-        self.trakt_file = data_dir / "trakt.json"
+        self.dir = data_dir
+        self._stamp: tuple | None = None
         self.trakt_id: str | None = None
         self._tmdb_saved = False            # the TMDB key came from the page (so the page may remove it)
-        self._load_saved()
+        self.refresh()
 
     # ------------------------------------------------------------ keys
-    @staticmethod
-    def _read(path: Path) -> dict:
-        try:
-            d = json.loads(path.read_text(encoding="utf-8"))
-            return d if isinstance(d, dict) else {}
-        except (OSError, ValueError):
-            return {}
-
-    def _load_saved(self) -> None:
-        cid = self._read(self.trakt_file).get("client_id")
-        if isinstance(cid, str) and TRAKT_ID_RE.match(cid):
-            self.trakt_id = cid
-        if self.meta.keys.tmdb:
+    def refresh(self) -> None:
+        """Takes over keys that changed on disk: the history sync brings what another device connected or removed."""
+        stamp = catalog_keys.stamp(self.dir)
+        if stamp == self._stamp:
             return
-        saved = self._read(self.tmdb_file)
-        tok, key = saved.get("read_token"), saved.get("api_key")
-        if isinstance(tok, str) and TMDB_TOKEN_RE.match(tok):
-            self.meta.keys.tmdb_token, self._tmdb_saved = tok, True
-        elif isinstance(key, str) and TMDB_KEY_RE.match(key):
-            self.meta.keys.tmdb_key, self._tmdb_saved = key, True
+        self._stamp = stamp
+        self.trakt_id = catalog_keys.read(self.dir, "trakt").get("client_id")
+        keys = self.meta.keys
+        if keys.tmdb and not self._tmdb_saved:
+            return                                              # config\metadata.toml wins
+        saved = catalog_keys.read(self.dir, "tmdb")
+        keys.tmdb_token, keys.tmdb_key = saved.get("read_token"), saved.get("api_key")
+        self._tmdb_saved = bool(keys.tmdb)
 
     @property
     def source(self) -> str | None:
         """The catalog Discover uses: Trakt when it has a key, else TMDB, else none (MovieBox's front page)."""
+        self.refresh()
         return "trakt" if self.trakt_id else "tmdb" if self.meta.keys.tmdb else None
 
     def sources(self) -> list[str]:
         """Catalogs with a key, preferred first."""
+        self.refresh()
         return [s for s, ok in (("trakt", bool(self.trakt_id)), ("tmdb", self.meta.keys.tmdb)) if ok]
 
     def _pick(self, source: str | None) -> str:
@@ -105,7 +98,7 @@ class Catalog:
                 "tmdb_removable": self._tmdb_saved}
 
     def set_key(self, value: str) -> dict:
-        """A Trakt Client ID or a TMDB token / key: checked against the service, then kept on this PC."""
+        """A Trakt Client ID or a TMDB token / key: checked against the service, then kept."""
         value = (value or "").strip()
         if TRAKT_ID_RE.match(value):
             old, self.trakt_id = self.trakt_id, value
@@ -114,7 +107,7 @@ class Catalog:
             except MetadataError as e:
                 self.trakt_id = old
                 raise CatalogError(f"Trakt did not accept that Client ID ({e})", 400, "bad_key") from None
-            self._write(self.trakt_file, {"client_id": value})
+            catalog_keys.save(self.dir, "trakt", "client_id", value)
             log.info("catalog: Trakt Client ID saved")
             return self.status()
         if TMDB_TOKEN_RE.match(value):
@@ -134,7 +127,7 @@ class Catalog:
         except MetadataError as e:
             keys.tmdb_token, keys.tmdb_key = old
             raise CatalogError(f"TMDB did not accept it ({e})", 400, "bad_key") from None
-        self._write(self.tmdb_file, {field: value})
+        catalog_keys.save(self.dir, "tmdb", field, value)
         self._tmdb_saved = True
         log.info("catalog: TMDB key saved")
         return self.status()
@@ -142,20 +135,15 @@ class Catalog:
     def remove(self, which: str) -> dict:
         if which == "trakt":
             self.trakt_id = None
-            self.trakt_file.unlink(missing_ok=True)
+            catalog_keys.save(self.dir, "trakt")
         elif which == "tmdb" and self._tmdb_saved:
             self.meta.keys.tmdb_token = self.meta.keys.tmdb_key = None
             self._tmdb_saved = False
-            self.tmdb_file.unlink(missing_ok=True)
+            catalog_keys.save(self.dir, "tmdb")
         else:
             raise CatalogError("that key was not added on this page (config\\metadata.toml)", 409, "not_removable")
         log.info("catalog: %s key removed", which)
         return self.status()
-
-    @staticmethod
-    def _write(path: Path, data: dict) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data), encoding="utf-8")
 
     # ------------------------------------------------------------ fetching
     def _cached(self, kind: str, key: str, fetch):

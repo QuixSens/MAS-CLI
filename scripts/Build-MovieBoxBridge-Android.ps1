@@ -1,8 +1,7 @@
 <#
 .SYNOPSIS
-    Cross-compiles src\moviebox-bridge for the Android TV app (armv7-linux-androideabi, the
-    32-bit ABI of the target TV) and stages it as a native library:
-    android\app\src\main\jniLibs\armeabi-v7a\libmoviebox_bridge.so (an executable that the app
+    Cross-compiles src\moviebox-bridge for the Android app and stages it as a native library:
+    android\app\src\main\jniLibs\<abi>\libmoviebox_bridge.so (an executable that the app
     launches as a subprocess; Android extracts it into nativeLibraryDir).
 
 .DESCRIPTION
@@ -10,6 +9,8 @@
     TMP inside the project, caller's environment untouched), but linker and C compiler come from
     the NDK in tools\android\sdk\ndk. Separate target dir (build\moviebox-bridge-android-target),
     so the Windows build (build\moviebox-bridge) is never touched.
+.PARAMETER Abi
+    armeabi-v7a (the user's TV, default) and/or arm64-v8a (phones).
 .PARAMETER UpdateLock
     Let cargo record a changed bridge crate in Cargo.lock (shared crates stay pinned).
 .PARAMETER Online
@@ -18,12 +19,20 @@
     NDK clang API level (minSdk of the app). Default 24.
 #>
 [CmdletBinding()]
-param([switch]$UpdateLock, [switch]$Online, [int]$ApiLevel = 24)
+param(
+    [ValidateSet('armeabi-v7a', 'arm64-v8a')][string[]]$Abi = @('armeabi-v7a'),
+    [switch]$UpdateLock, [switch]$Online, [int]$ApiLevel = 24)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Root = Get-WtRoot
-$triple = 'armv7-linux-androideabi'
+# Rust target and NDK clang prefix per Android ABI
+$Targets = @{
+    'armeabi-v7a' = @('armv7-linux-androideabi', 'armv7a-linux-androideabi')
+    'arm64-v8a'   = @('aarch64-linux-android', 'aarch64-linux-android')
+}
+foreach ($a in $Abi) {
+$triple, $clangPrefix = $Targets[$a]
 $tripleEnv = $triple.Replace('-', '_')
 $tripleUp = $tripleEnv.ToUpperInvariant()
 $rustBin = Join-Path $Root 'tools\rust\bin'
@@ -31,8 +40,8 @@ $llvmBin = Join-Path $Root 'tools\llvm-mingw\bin'
 $ndkBin = Join-Path $Root 'tools\android\sdk\ndk\29.0.14206865\toolchains\llvm\prebuilt\windows-x86_64\bin'
 $targetDir = Join-Path $Root 'build\moviebox-bridge-android-target'
 if (-not (Test-Path -LiteralPath (Join-Path $rustBin 'cargo.exe'))) { throw 'tools\rust is missing; run Setup-WatchTracker.ps1 -Groups rust' }
-if (-not (Test-Path -LiteralPath (Join-Path $Root "tools\rust\lib\rustlib\$triple"))) { throw 'rust-std for armv7-linux-androideabi is missing; run Setup-WatchTracker.ps1 -Groups android' }
-$clang = Join-Path $ndkBin "armv7a-linux-androideabi$ApiLevel-clang.cmd"
+if (-not (Test-Path -LiteralPath (Join-Path $Root "tools\rust\lib\rustlib\$triple"))) { throw "rust-std for $triple is missing; run Setup-WatchTracker.ps1 -Groups android" }
+$clang = Join-Path $ndkBin "$clangPrefix$ApiLevel-clang.cmd"
 if (-not (Test-Path -LiteralPath $clang)) { throw "NDK clang not found: $clang (run Setup-AndroidTV.ps1)" }
 
 $buildTmp = Join-Path $Root 'tmp\build'
@@ -62,7 +71,8 @@ if (-not $UpdateLock) { $cargoArgs += '--locked' }
 $code = Invoke-WtChild -FilePath (Join-Path $rustBin 'cargo.exe') -ArgumentList $cargoArgs -Environment $envs -ReplacePath $path
 if ($code -ne 0) { throw "cargo build failed ($code)" }
 
-$outDir = Join-Path $Root 'android\app\src\main\jniLibs\armeabi-v7a'
+$outDir = Join-Path $Root "android\app\src\main\jniLibs\$a"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 Copy-Item -LiteralPath (Join-Path $targetDir "$triple\release\moviebox-bridge") -Destination (Join-Path $outDir 'libmoviebox_bridge.so') -Force
 Write-Host "built $outDir\libmoviebox_bridge.so"
+}

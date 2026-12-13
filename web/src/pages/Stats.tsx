@@ -40,7 +40,7 @@ export function StatsPage() {
               <Tile label="Rewatches completed" value={data.rewatches} />
               <Tile label="Sessions" value={data.sessions} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 18 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(380px, 100%), 1fr))", gap: 18 }}>
               <BarPanel title="Viewing time by type" rows={Object.entries(data.by_category).map(([k, v]) =>
                 ({ label: CATEGORY[k] ?? k, seconds: v.active_seconds ?? 0, sessions: v.sessions }))} />
               <BarPanel title="Viewing time by player" rows={Object.entries(data.by_source).map(([k, v]) =>

@@ -16,6 +16,9 @@ simulated screen that talks contract C1 from its own thread. Checked:
 from __future__ import annotations
 
 import asyncio
+import base64
+import io
+import zlib
 import json
 import os
 import sys
@@ -33,7 +36,9 @@ from tests.web.common import BASE, GOOD, OFFLINE_METADATA, PORT, offline_anilist
 from tests.web.test_tv_tracker import token
 from watchtracker.db import open_db
 from watchtracker.ingest import Ingestor
+from watchweb import tvplayer
 from watchweb.app import WebApp
+from watchweb.moviebox import VideoError
 from watchweb.tvplayer import FakePlayerHost
 
 SHOWS = {9001: "Alpha Test Show", 9002: "Beta Test Show"}
@@ -173,7 +178,7 @@ class TvAnime(TvBase):
     def test_1_session_info_and_the_tv_refusals(self):
         s = self.get("/api/v1/session")
         self.assertEqual((s["platform"], s["features"]),
-                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "drive": False, "stop_any": True}))
+                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "drive": False, "stop_any": True, "sync_connect": False, "app_update": False}))
         for path in ("/api/v1/local", "/api/v1/local/files", "/api/v1/video/downloads", "/api/v1/video/inspect?release=v1",
                      "/api/v1/frame/1", "/api/v1/local/thumb/abc"):
             r = self.c.get(path)
@@ -333,6 +338,7 @@ class FakeStreamBridge:
         self.calls: list[tuple] = []
         self.subtitle_file = subtitle_file
         self.closed: list[str] = []
+        self.gone: set[str] = set()              # release ids whose address cannot be renewed
         self._n = 0
 
     def status(self):
@@ -379,6 +385,12 @@ class FakeStreamBridge:
         if op == "stream_close":
             self.closed.append(args["stream_id"])
             return {"closed": True}
+        if op == "resolve":
+            if args["release_id"] in self.gone:
+                raise VideoError("the file is gone", 502, "no_stream")
+            return {"url": f"{CDN}/files/{args['release_id']}.mp4?sig=FRESH", "headers": [["Referer", f"{CDN}/"]]}
+        if op == "details" and args["subject"] == SHOW:
+            return {"seasons": [{"number": 1, "episodes": [{"number": 1}, {"number": 2}]}]}
         raise AssertionError(f"unexpected bridge op {op}")
 
 
@@ -543,6 +555,125 @@ class TvVideo(TvBase):
             self.assertEqual(r.json()["result"], "cancelled before the player started")
             self.wait_state(job["id"], ("cancelled", "failed", "ended"), 10)
 
+    def _relink(self, p, seconds=2):
+        """What the player screen does when its address answers 403: ask, and wait for the answer."""
+        n = len(self.host.relinks)
+        p._emit("relink", position_s=round(p.pos, 3), code="ERROR_CODE_IO_BAD_HTTP_STATUS")
+        end = time.time() + 20
+        while len(self.host.relinks) == n and not p.finished and time.time() < end:
+            time.sleep(0.05)
+            p._drain()
+        p.play(seconds)
+
+    def test_7_a_link_that_dies_is_renewed_then_another_release_takes_over(self):
+        app = self.app.video
+        app._down.clear()
+        self.host.duration = 600.0
+        self.host.requests.clear()
+        self.host.relinks.clear()
+        self.host.scripts.append(lambda p: (p.play(4), self._relink(p), self._relink(p), p.play(30)))
+        self.host.scripts.append(lambda p: (p.play(2), p.quit()))
+        job = self.play(self.release(MOVIE, "720p.A"), from_start=True)
+        self.wait_state(job["id"], ("ended", "failed"), 60)
+        self.assertEqual([(a["url"], a["headers"]) for a in self.host.relinks],
+                         [(f"{CDN}/files/rel-a.mp4?sig=FRESH", {"Referer": f"{CDN}/"})])
+        # It died again 2 s later: the other release goes on from there, in the same screen.
+        wait(lambda: len(self.host.requests) == 2, 20, what="the other release")
+        self.assertIn("rel-b", self.host.requests[1]["url"])
+        self.assertAlmostEqual(self.host.requests[1]["start_s"], 6.0, delta=1.5)
+        wait(lambda: not self.app.jobs.active(), 20, what="the second job to end")
+
+    def test_8_the_next_episode_follows(self):
+        self.app.video._down.clear()
+        self.host.duration = 8.0
+        self.host.requests.clear()
+        self.host.offered.clear()
+        job = self.play(self.release(SHOW, "S01E01", season=1, episode=1), from_start=True)
+        self.wait_state(job["id"], ("ended", "failed"), 60)
+        wait(lambda: len(self.host.requests) == 2, 30, what="the next episode")
+        self.assertEqual([o[1] for o in self.host.offered][:1], ["S01E02"])
+        self.assertIn("rel-s2", self.host.requests[1]["url"])
+        wait(lambda: not self.app.jobs.active(), 40, what="the second episode to end")
+        time.sleep(1)
+        self.assertEqual(len(self.host.requests), 2)               # nothing follows the last one
+
+    def test_9_a_downloaded_episode_plays_without_the_source(self):
+        video = self.app.video
+        with mock.patch.object(video, "on_phone", True), mock.patch.object(video.downloads, "offline", True):
+            body = b"x" * 4096
+            with mock.patch("watchweb.downloads.urllib.request.urlopen", lambda req, timeout: FakeFile(body)):
+                token = self.release(SHOW, "S01E02", season=1, episode=2)
+                r = self.c.portal.call(video.download, token)
+                wait(lambda: video.downloads.get(r["download_id"]).state == "complete", 10, what="the download")
+            self.assertEqual(self.ops("stream")[-1], {"release_id": "rel-s2", "caption_id": "cap-en"})
+            self.host.requests.clear()
+            self.host.scripts.append(lambda p: (p.play(2), p.quit()))
+
+            async def down(op, timeout=45.0, **args):
+                raise VideoError("no network", 502, "provider")
+            with mock.patch.object(self.bridge, "acall", down):
+                job = self.c.portal.call(lambda: video.play_identity(f"moviebox:moviebox:{SHOW}:s1e2", from_start=True))
+                done = self.wait_state(job.id, ("ended", "failed"), 30)
+            self.assertEqual(done["state"], "ended", done["events"][-4:])
+            req = self.host.requests[0]
+            self.assertTrue(req["url"].startswith("file:///") and req["url"].endswith("S01E02.720p.mp4"), req["url"])
+            self.assertEqual(req["title"], "Lantern Street · S01E02")
+            self.assertIn("Hello", Path(req["subtitles"][0]["path"]).read_text(encoding="utf-8"))      # kept with the film
+        self.wait_ingested()
+        self.assertEqual(self.key_sessions(f"moviebox:moviebox:{SHOW}:s1e2")[-1]["end_reason"], "quit")
+
+
+    def test_a_file_that_cannot_seek_is_never_played(self):
+        self.app.video._down.clear()
+        self.host.requests.clear()
+        for _ in range(2):                       # neither copy of the film can seek
+            self.host.fail_next("no ranges", code="not_seekable")
+        job = self.play(self.release(MOVIE, "720p.B"), from_start=True)
+        done = self.wait_state(job["id"], ("ended", "failed"), 60)
+        self.assertEqual(done["state"], "failed", done["events"][-4:])
+        self.assertEqual(["rel-b" in r["url"] for r in self.host.requests], [True, False])     # each asked once
+        self.assertEqual(len(self.app.video._down), 2)              # and left out for a while
+        self.app.video._down.clear()
+
+    def test_leaving_in_the_moment_the_search_starts_ends_it_too(self):
+        self.app.video._down.clear()
+        self.host.requests.clear()
+        self.host.fail_next("source error 403")
+        slow = self.app.video._fallback_candidates
+
+        async def left(job):                     # noted, but there was no task to cancel yet
+            job._stopping = True
+            return await slow(job)
+        with mock.patch.object(self.app.video, "_fallback_candidates", left):
+            job = self.play(self.release(MOVIE, "720p.A"), from_start=True)
+            done = self.wait_state(job["id"], ("ended", "failed", "cancelled"), 30)
+        self.assertEqual((done["state"], len(self.host.requests)), ("cancelled", 1))
+
+    def test_leaving_while_another_source_is_looked_for_ends_the_search(self):
+        self.app.video._down.clear()
+        self.host.requests.clear()
+        self.host.fail_next("source error 403")
+        slow = self.app.video._fallback_candidates
+
+        async def waiting(job):
+            tvplayer.on_player_event(json.dumps({"ev": "giveup", "item_id": "x"}))
+            await asyncio.sleep(1)
+            return await slow(job)
+        with mock.patch.object(self.app.video, "_fallback_candidates", waiting):
+            job = self.play(self.release(MOVIE, "720p.A"), from_start=True)
+            done = self.wait_state(job["id"], ("ended", "failed", "cancelled"), 30)
+        time.sleep(1)
+        self.assertEqual((done["state"], len(self.host.requests)), ("cancelled", 1))
+
+
+class FakeFile(io.BytesIO):
+    """urlopen's answer for a small file."""
+    status = 200
+
+    def __init__(self, body):
+        super().__init__(body)
+        self.headers = {"Content-Type": "video/mp4", "Content-Length": str(len(body))}
+
 
 # ============================================================================ the real bridge's "stream" op
 
@@ -694,6 +825,55 @@ class AndroidHostContract(unittest.TestCase):
         asyncio.run(host.aclose())
 
 
+# ============================================================================ the phone, and sync
+
+class PhoneSync(unittest.TestCase):
+    """The phone is the TV's host with its own name; the sync routes on it and on the PC (no Google here)."""
+
+    def _app(self, platform, host):
+        env = TrackerEnv("phone-sync")
+        self.addCleanup(env.close)
+        p = mock.patch.dict(os.environ, {**env.env(), "WATCHWEB_PLATFORM": platform or ""})
+        p.start()
+        self.addCleanup(p.stop)
+        app = WebApp(env.paths, env.cfg, frontend_dir=None, start_daemon=False, port=PORT, player_host=host,
+                     web_cache=env.dir / "cache-web", **OFFLINE_METADATA)
+        c = TestClient(app.asgi, base_url=BASE, follow_redirects=False)
+        c.__enter__()
+        self.addCleanup(c.__exit__, None, None, None)
+        self.assertEqual(c.get(f"/launch?t={app.sessions.new_launch_token()}").status_code, 303)
+        return app, c
+
+    def test_phone(self):
+        app, c = self._app("android-phone", None)
+        s = c.get("/api/v1/session").json()
+        self.assertEqual((s["platform"], s["features"]["local"], s["features"]["sync_connect"]), ("android-phone", False, False))
+        self.assertFalse(c.get("/api/v1/sync").json()["connected"])
+        app.open_browser = lambda url: self.fail("the phone never opens Google's sign-in")
+        self.assertEqual(post(c, "/api/v1/sync/connect", {}).status_code, 409)
+        r = post(c, "/api/v1/sync/pair", {"code": "WTSYNC1:nonsense"})
+        self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "sync_bad_code"))
+        self.assertFalse(c.get("/api/v1/sync").json()["connected"])
+        # a good code: the sign-in is kept, and never sent back by the status
+        from watchtracker import sync_drive
+        code = sync_drive.PAIR_PREFIX + base64.urlsafe_b64encode(zlib.compress(json.dumps(
+            ["client-id-12345", "client-secret-1", "refresh-token-1"]).encode())).rstrip(b"=").decode()
+        with mock.patch.object(sync_drive.Drive, "list", return_value={}):
+            r = post(c, "/api/v1/sync/pair", {"code": code[:30] + "\n " + code[30:]})
+        self.assertEqual((r.status_code, r.json()["connected"]), (200, True), r.text)
+        self.assertNotIn("refresh-token-1", r.text)
+        self.assertFalse(post(c, "/api/v1/sync/disconnect", {}).json()["connected"])
+
+    def test_pc(self):
+        app, c = self._app(None, None)
+        app.open_browser = lambda url: self.fail("no client, so nothing to open")
+        r = post(c, "/api/v1/sync/connect", {})
+        self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "sync_no_client"))
+        r = post(c, "/api/v1/sync/code", {})
+        self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "sync_not_connected"))
+        self.assertEqual(c.post("/api/v1/sync/code", json={}).status_code, 403)   # another site cannot ask for it
+
+
 # ============================================================================ desktop unchanged
 
 class DesktopUnchanged(unittest.TestCase):
@@ -724,7 +904,7 @@ class DesktopUnchanged(unittest.TestCase):
     def test_session_info_and_features(self):
         s = self.c.get("/api/v1/session").json()
         self.assertEqual((s["ok"], s["platform"], s["features"]),
-                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "drive": True, "stop_any": False}))
+                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "drive": True, "stop_any": False, "sync_connect": True, "app_update": False}))
         self.assertIsNone(self.app.player_host)
 
     def test_desktop_endpoints_are_not_refused(self):

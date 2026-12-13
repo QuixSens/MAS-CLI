@@ -7,7 +7,7 @@ import time
 import uuid
 
 from . import identity as ident_mod
-from . import progress
+from . import progress, sync
 from . import works as works_mod
 from .config import Config
 from .db import kv_get, kv_set, now_ms, transaction
@@ -356,6 +356,7 @@ def mark_watched(conn, cfg, media_id: int, watched: bool) -> str:
             msg = "marked watched"
         else:
             n = conn.execute("DELETE FROM completion WHERE media_id=? AND source='user'", (media_id,)).rowcount
+            sync.note_unwatched(conn, media_id)
             left = conn.execute("SELECT COUNT(*) FROM completion WHERE media_id=?", (media_id,)).fetchone()[0]
             msg = f"removed {n} manual completion(s)"
             if left:
@@ -449,6 +450,7 @@ def mark_work(conn, cfg: Config, work_id: int, completed: bool) -> dict:
         q = ",".join("?" * len(st["members"]))
         n = conn.execute(f"DELETE FROM completion WHERE source='user' AND media_id IN ({q})", st["members"]).rowcount
         for mid in st["members"]:
+            sync.note_unwatched(conn, mid)
             progress.recompute(conn, mid, cfg)
         left = conn.execute(f"SELECT COUNT(*) FROM completion WHERE media_id IN ({q})", st["members"]).fetchone()[0]
         msg = f"removed {n} manual completion(s)" if n else "there was no manual completion to remove"

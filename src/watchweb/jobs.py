@@ -71,6 +71,7 @@ class Job:
     _min_resolution: int | None = None                # video: the resolution a fallback looks for first
     _allow_lower: bool = False                        # video: Continue / History may end up below it
     _wanted: dict | None = None                       # video: the release (attributes) a fallback stays close to
+    _start_at: float | None = None                    # video: takes over from a film whose link died, at this position
     _on_playing: object = None                        # () -> None, once, when the tracker saw playback start
 
     def dto(self) -> dict:

@@ -4,8 +4,10 @@ fallback, with only the bridge's answers faked."""
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 import unittest
+from unittest import mock
 from types import SimpleNamespace
 
 from watchweb import moviebox as mb
@@ -560,6 +562,18 @@ class Grading(unittest.TestCase):
         self.assertEqual((zakhm["other_title"], zakhm["rank"][0]), ("Zakhm", 0))
         self.assertEqual(mb.choose_release([dict(release("a", 1080), down=True, rank=web["rank"]),
                                             dict(release("b", 720), rank=g("x", "b 720p", 720, None)["rank"])])["filename"], "b")
+
+    def test_a_phone_streams_a_file_of_sensible_size(self):
+        with mock.patch.dict(os.environ, {"WATCHWEB_PLATFORM": "android-phone"}):
+            g = mb.grade_release
+            remux = g("fourkhdhub", "Film 1080p BluRay REMUX", 1080, 30_000_000_000)
+            bluray = g("fourkhdhub", "Film 1080p BluRay x264", 1080, 12_000_000_000)
+            web = g("movies4u", "Film 1080p WEB-DL", 1080, 2_500_000_000)
+            small = g("movies4u", "Film 1080p WEB-DL x265", 1080, 1_500_000_000)
+            uhd = g("fourkhdhub", "Film 2160p WEB-DL HDR", 2160, 20_000_000_000)
+            hd = g("movies4u", "Film 720p WEB-DL", 720, 1_000_000_000)
+        order = sorted([remux, uhd, hd, small, bluray, web], key=lambda x: x["rank"], reverse=True)
+        self.assertEqual(order, [web, small, bluray, remux, uhd, hd])
 
 
 if __name__ == "__main__":

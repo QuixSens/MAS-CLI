@@ -85,6 +85,16 @@ export function displayTitle(item: { kind: string; title: string; label: string;
   return item.kind === "episode" ? item.show?.title || item.title || item.label : item.label;
 }
 
+/** Where to look for a title on the streaming sources, when its own copy does not play on this device (a file or a
+ * Drive film of the PC). Null for anime and for clips without a real title. */
+export function findHref(item: { kind: string; category: string; title: string; label: string; year: number | null; provisional?: boolean; show?: { title: string } | null }): string | null {
+  if (item.category === "anime" || item.kind === "video" || item.provisional) return null;
+  const series = item.kind !== "movie";
+  const q = new URLSearchParams({ q: item.kind === "episode" ? item.show?.title || item.title : item.title, k: series ? "series" : "movie" });
+  if (!series && item.year) q.set("y", String(item.year));
+  return `#/find?${q}`;
+}
+
 export function titleHref(provider: string, subject: string): string {
   return `#/title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subject)}`;
 }
@@ -117,6 +127,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   "anime-sh": "anime-sh",
   moviebox: "MovieBox",
   mpv: "mpv",
+  drive: "My Drive",
 };
 
 export function launcherLabel(source: string | null, launcher: string | null): string {

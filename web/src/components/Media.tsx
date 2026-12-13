@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { ApiError, post, type Item, type UpNextItem } from "../api";
-import { alsoOn, clock, displayTitle, duration, episodeTag, itemHref, relative, remaining, showHref, sourceLabel } from "../format";
+import { alsoOn, clock, displayTitle, duration, episodeTag, findHref, itemHref, relative, remaining, showHref, sourceLabel } from "../format";
 import { libraryChanged, usePlay, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
+import { isPhone, isTv } from "../tv/tv";
 import { Art } from "./Art";
 import { EpisodeChip, OriginChip, positionText, Progress, StatusChip } from "./Bits";
 import { ConfirmDialog } from "./Confirm";
@@ -94,6 +94,8 @@ export function MarkCompleted({ item, onDone, label }: { item: Item; onDone?: ()
 export function PlayButtons({ item, onDone, compact }: { item: Item; onDone?: () => void; compact?: boolean }) {
   const { play, busy } = usePlay(onDone);
   if (!item.play.web) {
+    const find = isPhone() ? findHref(item) : null;
+    if (find) return <a className={`btn ${compact ? "small" : ""}`} href={find} title={item.play.reason ?? ""}><Icon name="search" size={14} />Find a source</a>;
     return <span className="faint" title={item.play.reason ?? ""}>{compact ? "Play in its app" : item.play.reason}</span>;
   }
   const target = { media: { media_id: item.id } };
@@ -121,11 +123,12 @@ const tip = (item: Item) => [displayTitle(item), episodeTag(item)].filter(Boolea
 export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void }) {
   const { play, busy } = usePlay(onDone);
   const left = remaining(item.resume_target, item.duration);
+  const find = isPhone() ? findHref(item) : null;
   return (
     <article className="card">
       <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>
         <span className="art-kind"><OriginChip origin={item.origin} provider={item.provider} /></span>
-        <div className="play-hover">
+        <div className={`play-hover ${item.play.web ? "" : "off"}`}>
           <button className="play-disc" disabled={!item.play.web || !!busy}
             aria-label={item.play.web ? `Resume ${item.label}` : (item.play.reason ?? "Not playable here")}
             title={item.play.web ? `Resume at ${clock(item.resume_target)}` : (item.play.reason ?? "")}
@@ -144,7 +147,8 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
           <span style={{ flex: 1 }} />
           <MarkCompleted item={item} onDone={onDone} />
         </div>
-        {!item.play.web && <div className="faint ellipsis" title={item.play.reason ?? ""}>{item.play.reason}</div>}
+        {!item.play.web && (find ? <a className="link-button" href={find}>Find a source that plays here</a>
+          : <div className="faint ellipsis" title={item.play.reason ?? ""}>{item.play.reason}</div>)}
       </div>
     </article>
   );

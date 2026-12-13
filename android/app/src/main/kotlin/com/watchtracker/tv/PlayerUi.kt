@@ -32,31 +32,33 @@ object Ui {
     fun round(color: Int, radiusPx: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radiusPx }
 }
 
-enum class Icon { PLAY, PAUSE, BACK10, FWD10, NEXT, SUBS, SPEED, SETTINGS, CLOSE }
+enum class Icon { PLAY, PAUSE, BACK10, FWD10, NEXT, SUBS, SPEED, SETTINGS, CLOSE, LEAVE }
 
 /** A focusable round icon button; focus = filled light disc with a dark glyph, slightly enlarged. */
-class IconButton(ctx: Context, var icon: Icon, val label: String, private val big: Boolean = false) : View(ctx) {
+class IconButton(ctx: Context, var icon: Icon, val label: String, private val big: Boolean = false,
+                 private val sizeDp: Float = if (big) 52f else 44f) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    var idle = Color.TRANSPARENT            // the disc while not focused
     private val path = Path()
     private val disc = Paint(Paint.ANTI_ALIAS_FLAG)
 
     init {
         isFocusable = true; isClickable = true; isFocusableInTouchMode = false
         contentDescription = label
-        val s = Ui.dpi(ctx, if (big) 52f else 44f)
+        val s = Ui.dpi(ctx, sizeDp)
         minimumWidth = s; minimumHeight = s
         setOnFocusChangeListener { _, f -> animate().scaleX(if (f) 1.12f else 1f).scaleY(if (f) 1.12f else 1f).setDuration(120).start(); invalidate() }
     }
 
     override fun onMeasure(w: Int, h: Int) {
-        val s = Ui.dpi(context, if (big) 52f else 44f)
+        val s = Ui.dpi(context, sizeDp)
         setMeasuredDimension(s, s)
     }
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat(); val cx = w / 2; val cy = h / 2; val r = min(w, h) / 2
         val on = isFocused
-        disc.color = if (on) Ui.FOCUS_BG else Color.TRANSPARENT
+        disc.color = if (on) Ui.FOCUS_BG else idle
         c.drawCircle(cx, cy, r, disc)
         val fg = if (on) Ui.FOCUS_FG else Ui.TEXT
         p.color = fg; p.style = Paint.Style.FILL; p.strokeWidth = r * 0.12f; p.strokeCap = Paint.Cap.ROUND
@@ -105,6 +107,11 @@ class IconButton(ctx: Context, var icon: Icon, val label: String, private val bi
                     p.style = Paint.Style.FILL; c.drawCircle(kx, cy + u * k, u * 0.3f, p); p.style = Paint.Style.STROKE
                 }
             }
+            Icon.LEAVE -> {
+                p.style = Paint.Style.STROKE
+                c.drawLine(cx - u * 0.9f, cy, cx + u * 0.9f, cy, p)
+                c.drawLine(cx - u * 0.9f, cy, cx - u * 0.15f, cy - u * 0.75f, p); c.drawLine(cx - u * 0.9f, cy, cx - u * 0.15f, cy + u * 0.75f, p)
+            }
             Icon.CLOSE -> { p.style = Paint.Style.STROKE; c.drawLine(cx - u, cy - u, cx + u, cy + u, p); c.drawLine(cx + u, cy - u, cx - u, cy + u, p) }
         }
     }
@@ -116,6 +123,22 @@ class TvSeekBar(ctx: Context) : View(ctx) {
     var scrubMs = -1L                       // >= 0 while the user is scrubbing
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bubble = Paint(Paint.ANTI_ALIAS_FLAG)
+    /** Touch: the position under the finger, and whether it was lifted (then it is the choice). */
+    var onDrag: ((Long, Boolean) -> Unit)? = null
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        val go = onDrag ?: return super.onTouchEvent(e)
+        if (durationMs <= 0 || width <= 0) return true
+        val pad = Ui.dp(context, THUMB)
+        val at = (durationMs * ((e.x - pad) / (width - 2 * pad)).coerceIn(0f, 1f)).toLong()
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); go(at, false) }
+            android.view.MotionEvent.ACTION_MOVE -> go(at, false)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> go(at, true)
+        }
+        return true
+    }
 
     init {
         isFocusable = true; isClickable = true
@@ -126,25 +149,26 @@ class TvSeekBar(ctx: Context) : View(ctx) {
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), Ui.dpi(context, 34f))
 
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val cy = height / 2f
+        // the line ends half a thumb before the view does: at 0:00 the thumb is still whole
+        val x0 = Ui.dp(context, THUMB); val w = width - 2 * x0; val cy = height / 2f
         val th = Ui.dp(context, if (isFocused) 5f else 3.5f)
         val d = max(1L, durationMs).toFloat()
         val shown = if (scrubMs >= 0) scrubMs else positionMs
         p.style = Paint.Style.FILL
         p.color = Color.parseColor("#4DFFFFFF")
-        c.drawRoundRect(0f, cy - th / 2, w, cy + th / 2, th, th, p)
+        c.drawRoundRect(x0, cy - th / 2, x0 + w, cy + th / 2, th, th, p)
         p.color = Color.parseColor("#80FFFFFF")
-        c.drawRoundRect(0f, cy - th / 2, w * (bufferedMs / d).coerceIn(0f, 1f), cy + th / 2, th, th, p)
-        val x = w * (shown / d).coerceIn(0f, 1f)
+        c.drawRoundRect(x0, cy - th / 2, x0 + w * (bufferedMs / d).coerceIn(0f, 1f), cy + th / 2, th, th, p)
+        val x = x0 + w * (shown / d).coerceIn(0f, 1f)
         p.color = Ui.ACCENT
-        c.drawRoundRect(0f, cy - th / 2, x, cy + th / 2, th, th, p)
-        val r = Ui.dp(context, if (isFocused) 8f else 0f)
+        c.drawRoundRect(x0, cy - th / 2, x, cy + th / 2, th, th, p)
+        val r = Ui.dp(context, if (isFocused || onDrag != null) THUMB else 0f)
         if (r > 0) { p.color = Color.WHITE; c.drawCircle(x, cy, r, p) }
         if (scrubMs >= 0) {   // time bubble above the thumb
             val t = fmtTime(scrubMs)
             bubble.textSize = Ui.dp(context, 13f); bubble.color = Ui.FOCUS_FG; bubble.typeface = Typeface.DEFAULT_BOLD; bubble.textAlign = Paint.Align.CENTER
             val tw = bubble.measureText(t) + Ui.dp(context, 14f)
-            val bx = x.coerceIn(tw / 2, w - tw / 2)
+            val bx = x.coerceIn(tw / 2, width - tw / 2)
             p.color = Ui.FOCUS_BG
             c.drawRoundRect(bx - tw / 2, -Ui.dp(context, 28f), bx + tw / 2, -Ui.dp(context, 4f), 12f, 12f, p)
             c.drawText(t, bx, -Ui.dp(context, 10f), bubble)
@@ -152,6 +176,8 @@ class TvSeekBar(ctx: Context) : View(ctx) {
     }
 
     override fun onKeyDown(k: Int, e: KeyEvent?) = false
+
+    private companion object { const val THUMB = 8f }      // radius, dp
 }
 
 fun fmtTime(ms: Long): String {

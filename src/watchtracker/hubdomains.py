@@ -34,6 +34,11 @@ LISTS = (
     "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json",
     "https://raw.githubusercontent.com/SaurabhKaperwan/Utils/refs/heads/main/urls.json",
 )
+# The same files from jsDelivr, for when GitHub's raw host does not answer (some ISPs block it).
+MIRRORS = {
+    LISTS[0]: "https://cdn.jsdelivr.net/gh/phisher98/TVVVV@main/domains.json",
+    LISTS[1]: "https://cdn.jsdelivr.net/gh/SaurabhKaperwan/Utils@main/urls.json",
+}
 MAX_AGE_S = 12 * 3600
 SUCCESSORS = 3
 MAX_HOPS = 8                # 2026-12-12: zinkmovies.mobi -> .wtf -> .tattoo -> .beer -> new1.…beer -> new2.…tattoo
@@ -100,12 +105,16 @@ def from_list(raw) -> dict:
 def fetch_lists(timeout: float = 5.0) -> list[dict]:
     """Each list's usable entries ({} for one that could not be read), in LISTS order."""
     def one(url):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "watch-tracker"})
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return from_list(json.loads(resp.read(200_000).decode("utf-8")))
-        except (OSError, ValueError):
-            return {}
+        for u in (url, MIRRORS.get(url)):
+            if u is None:
+                continue
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "watch-tracker"})
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    return from_list(json.loads(resp.read(200_000).decode("utf-8")))
+            except (OSError, ValueError, http.client.HTTPException):
+                continue
+        return {}
     with ThreadPoolExecutor(max_workers=len(LISTS)) as pool:
         return list(pool.map(one, LISTS))
 

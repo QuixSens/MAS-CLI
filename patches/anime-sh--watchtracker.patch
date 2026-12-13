@@ -620,15 +620,16 @@ index ed3f86b..c75fe8f 100644
      duration = max(ev.duration_s, 0)
      return duration > 0 and (ev.position_s / duration) >= _COMPLETE_FRACTION
 diff --git a/src/anime_sh/app/providers.py b/src/anime_sh/app/providers.py
-index cdaa44f..a8dc2b3 100644
+index cdaa44f..f945e04 100644
 --- a/src/anime_sh/app/providers.py
 +++ b/src/anime_sh/app/providers.py
-@@ -18,9 +18,11 @@ from __future__ import annotations
+@@ -18,9 +18,12 @@ from __future__ import annotations
  
  import asyncio
  import logging
 +import re
 +import time
++from collections.abc import Coroutine
  from datetime import datetime, timezone
  
 -from ..domain.errors import ProviderError
@@ -636,7 +637,7 @@ index cdaa44f..a8dc2b3 100644
  from ..domain.health import CircuitBreaker
  from ..domain.models import (
      Anime,
-@@ -32,15 +34,93 @@ from ..domain.models import (
+@@ -32,15 +35,97 @@ from ..domain.models import (
      StreamCandidate,
  )
  from ..domain.ports import HealthStore, Provider
@@ -650,6 +651,10 @@ index cdaa44f..a8dc2b3 100644
 +# count as a candidate for the season filter. The same band rank_items uses for
 +# "genuinely similar" titles.
 +_STRONG_BAND = 0.15
++
++# Once one provider has the show: how much longer the others may look for it
++# (2026-12-13: a start waited 12 s for one site while two others had answered in 2 s).
++_GRACE_S = 3.0
 +
 +
 +def _strong_matches(options: list[SourceOption]) -> list[SourceOption]:
@@ -731,7 +736,7 @@ index cdaa44f..a8dc2b3 100644
  class ProviderManager:
      def __init__(
          self,
-@@ -75,18 +155,25 @@ class ProviderManager:
+@@ -75,18 +160,26 @@ class ProviderManager:
          return list(self._providers)
  
      async def resolve_sources(
@@ -753,13 +758,15 @@ index cdaa44f..a8dc2b3 100644
          """
          if self._health is None:
              selected = self._providers[: self._parallel]
-             results = await asyncio.gather(
+-            results = await asyncio.gather(
 -                *(self._match_guarded(p, anime, audio) for p in selected)
-+                *(self._match_guarded(p, anime, audio, report, patience) for p in selected)
++            results = await self._first_matches(
++                [(p, self._match_guarded(p, anime, audio, report, patience)) for p in selected],
++                report, patience,
              )
              return [ref for ref in results if ref is not None]
  
-@@ -106,64 +193,111 @@ class ProviderManager:
+@@ -106,64 +199,148 @@ class ProviderManager:
          # leaving the app dead for the rest of the cooldown.
          if not eligible:
              eligible = list(self._providers)
@@ -771,17 +778,57 @@ index cdaa44f..a8dc2b3 100644
              key=lambda p: (self._breaker.rank(healths[p.name], now), self._order_key(p))
          )
          selected = eligible[: self._parallel]
-         results = await asyncio.gather(
-             *(
+-        results = await asyncio.gather(
+-            *(
 -                self._match_recorded(p, anime, audio, healths[p.name], now)
-+                self._match_recorded(p, anime, audio, healths[p.name], now, report, patience)
++        results = await self._first_matches(
++            [
++                (p, self._match_recorded(p, anime, audio, healths[p.name], now, report, patience))
                  for p in selected
-             )
+-            )
++            ],
++            report, patience,
          )
          return [ref for ref in results if ref is not None]
  
 -    async def candidates_for(self, episode: Episode) -> list[StreamCandidate]:
 -        """Ordered stream candidates for an episode from its owning provider."""
++    async def _first_matches(
++        self, calls: list[tuple[Provider, Coroutine]], report: dict | None, patience: float,
++    ) -> list[ProviderRef | None]:
++        """The calls' results in the given order, without waiting for the slowest.
++
++        Once one provider has the show, the others get ``_GRACE_S`` more; whoever is
++        still looking then is left out of this walk, with nothing recorded against its
++        breaker. It is reported as transient, so when nothing plays the patient retry
++        (``patience`` > 1) waits for it in full.
++        """
++        tasks = [(p, asyncio.ensure_future(c)) for p, c in calls]
++        pending = {t for _, t in tasks}
++        loop = asyncio.get_running_loop()
++        deadline: float | None = None
++        try:
++            while pending:
++                left = None if deadline is None else max(0.0, deadline - loop.time())
++                done, pending = await asyncio.wait(
++                    pending, timeout=left, return_when=asyncio.FIRST_COMPLETED)
++                if not done:
++                    break
++                if deadline is None and patience <= 1.0 and any(t.result() is not None for t in done):
++                    deadline = loop.time() + _GRACE_S
++            for p, t in tasks:
++                if t in pending:
++                    log.info("provider %s is slower than the others; going on without it", p.name)
++                    if report is not None:
++                        report[p.name] = ("slower than the others", True)
++            return [None if t in pending else t.result() for _, t in tasks]
++        finally:
++            left_over = [t for _, t in tasks if not t.done()]
++            for t in left_over:
++                t.cancel()
++            if left_over:
++                await asyncio.gather(*left_over, return_exceptions=True)
++
 +    async def candidates_for(
 +        self, episode: Episode, *, report: dict | None = None
 +    ) -> list[StreamCandidate]:
@@ -892,7 +939,7 @@ index cdaa44f..a8dc2b3 100644
  
      async def health_snapshot(self) -> list[dict]:
          """Per-provider breaker status, for ``anime providers health``."""
-@@ -216,9 +350,10 @@ class ProviderManager:
+@@ -216,9 +393,10 @@ class ProviderManager:
  
      async def _match_recorded(
          self, provider: Provider, anime: Anime, audio: Audio,
@@ -905,7 +952,7 @@ index cdaa44f..a8dc2b3 100644
          updated = (
              self._breaker.record_success(health, now)
              if ok
-@@ -231,31 +366,8 @@ class ProviderManager:
+@@ -231,31 +409,8 @@ class ProviderManager:
      def _this_season(
          self, anime: Anime, options: list[SourceOption]
      ) -> list[SourceOption]:
@@ -939,7 +986,7 @@ index cdaa44f..a8dc2b3 100644
  
      async def _best_ref(
          self, provider: Provider, anime: Anime, audio: Audio
-@@ -272,43 +384,88 @@ class ProviderManager:
+@@ -272,43 +427,88 @@ class ProviderManager:
          options = await finder(anime, audio)
          if not options:
              return None
@@ -3225,6 +3272,73 @@ index 0000000..8d6119a
 +    assert _hosts(player) == ["pinnedhost"]
 +    assert top.calls == []
 +    assert "match" not in pinned.calls  # the pick replaces the search
+diff --git a/tests/unit/test_first_matches.py b/tests/unit/test_first_matches.py
+new file mode 100644
+index 0000000..fb7f304
+--- /dev/null
++++ b/tests/unit/test_first_matches.py
+@@ -0,0 +1,61 @@
++"""A start does not wait for the slowest provider once another one has the show."""
++
++from __future__ import annotations
++
++import asyncio
++import time
++
++import pytest
++
++from anime_sh.app import providers as mod
++from anime_sh.app.providers import ProviderManager
++from anime_sh.domain.models import Anime, AnimeId, Audio, ProviderRef, Title
++
++ANIME = Anime(id=AnimeId(anilist=1), title=Title(romaji="Frieren"))
++
++
++class _Provider:
++    priority = 10
++    api_version = 1
++
++    def __init__(self, name: str, delay: float, found: bool = True):
++        self.name, self.delay, self.found = name, delay, found
++
++    async def match(self, anime, audio):
++        await asyncio.sleep(self.delay)
++        return ProviderRef(provider=self.name, anime_key="1", audio=audio) if self.found else None
++
++
++@pytest.fixture(autouse=True)
++def short_grace(monkeypatch):
++    monkeypatch.setattr(mod, "_GRACE_S", 0.1)
++
++
++def _run(providers, **kw):
++    report: dict = {}
++    began = time.monotonic()
++    refs = asyncio.run(ProviderManager(providers, match_timeout_s=1.0).resolve_sources(
++        ANIME, Audio.SUB, report=report, **kw))
++    return [r.provider for r in refs], report, time.monotonic() - began
++
++
++def test_a_slow_provider_is_left_out_and_reported_as_worth_a_retry():
++    names, report, took = _run([_Provider("slow", 0.8), _Provider("fast", 0.01)])
++    assert names == ["fast"]
++    assert report["slow"] == ("slower than the others", True)
++    assert took < 0.6
++
++
++def test_one_that_answers_within_the_grace_keeps_its_place():
++    names, _, _ = _run([_Provider("preferred", 0.05), _Provider("fast", 0.01)])
++    assert names == ["preferred", "fast"]
++
++
++def test_not_carrying_the_show_does_not_start_the_clock():
++    names, _, _ = _run([_Provider("slow", 0.4), _Provider("without", 0.01, found=False)])
++    assert names == ["slow"]
++
++
++def test_the_patient_retry_waits_for_everyone():
++    names, _, _ = _run([_Provider("slow", 0.4), _Provider("fast", 0.01)], patience=2.0)
++    assert names == ["slow", "fast"]
 diff --git a/tests/unit/test_playback_robust.py b/tests/unit/test_playback_robust.py
 index 2e11e2e..ea681fb 100644
 --- a/tests/unit/test_playback_robust.py

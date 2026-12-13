@@ -129,7 +129,7 @@ fn hub_play_err(site: &str, why: &str) -> OpError {
         return err("timeout", format!("{site}: the file hosts did not answer in time (a slow or lossy connection to them); try again"));
     }
     err("no_stream", format!("{site}: {}", why
-        .replace("No working 4KHDHub mirrors found.", "every file-host mirror of this release is down right now; pick another release.")
+        .replace("No working 4KHDHub mirrors found.", "no file host serves this release right now (or only one that cannot seek); pick another release.")
         .replace("4KHDHub", "the file host")))
 }
 

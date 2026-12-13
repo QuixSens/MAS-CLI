@@ -15,6 +15,11 @@
     and neither is committed or copied anywhere else).
 
 .PARAMETER Release   Build a signed release APK instead of a debug APK.
+.PARAMETER Phone     Build for 64-bit Android phones (arm64-v8a) -> WatchTrackerPhone-<variant>.apk. Same app: it notices
+                     whether it runs on a TV or a phone. -Install / -Run then use the only device connected by USB.
+                     Both variants are signed with data\android\phone.keystore, so either installs over the other.
+.PARAMETER Publish   With -Phone: build the release variant and put it into the app's private Drive folder, where the
+                     phone finds it (watchtracker.app_update). Needs sync to be connected on this PC.
 .PARAMETER BuildWeb  Run `npm run build` in web\ first (needs D:\Softwares\NodeJS).
 .PARAMETER Install   adb install -r the APK on the TV.
 .PARAMETER Run       Launch the app on the TV afterwards.
@@ -28,12 +33,24 @@ param(
     [switch]$Install,
     [switch]$Run,
     [switch]$Clean,
-    [string]$Device = '192.168.1.8:5555'
+    [switch]$Phone,
+    [switch]$Publish,
+    [string]$Device
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'AndroidEnv.ps1')
 $sw = [Diagnostics.Stopwatch]::StartNew()
+if ($Publish) { if (-not $Phone) { throw '-Publish is for the phone app: add -Phone' }; $Release = $true }
+$now = Get-Date
+$env:WT_VERSION_CODE = [string][int][Math]::Floor([DateTimeOffset]::new($now).ToUnixTimeSeconds() / 60)
+$env:WT_VERSION_NAME = $now.ToString('yyyy.MM.dd.HHmm')
+$env:WT_KEYSTORE = $null; $env:WT_KEYSTORE_PASS = $null; $env:WT_KEY_ALIAS = $null
+$abi, $label = if ($Phone) { 'arm64-v8a', 'Phone' } else { 'armeabi-v7a', 'TV' }
+if (-not $Device -and $abi -eq 'armeabi-v7a') { $Device = '192.168.1.8:5555' }
+$env:WT_ABIS = $abi
+$bridge = Join-Path $Root "android\app\src\main\jniLibs\$abi\libmoviebox_bridge.so"
+if (-not (Test-Path $bridge)) { throw "The MovieBox bridge for $abi is not built: .\scripts\Build-MovieBoxBridge-Android.ps1 -Abi $abi" }
 
 function Sync-Dir([string]$From, [string]$To, [string[]]$ExcludeDirs = @('__pycache__')) {
     if (-not (Test-Path $From)) { throw "Missing source folder: $From" }
@@ -88,7 +105,19 @@ foreach ($f in 'watchtracker.toml', 'metadata.toml') {
 
 # ---- signing (release) ---------------------------------------------------------------------
 $variant = if ($Release) { 'release' } else { 'debug' }
-if ($Release) {
+if ($Phone) {
+    # The key the phone's app was first installed with (2026-12-13, Android's debug key made on this PC), kept with the
+    # data because tools\ can be set up again: without this very file every update would need an uninstall.
+    $ks = Join-Path $Root 'data\android\phone.keystore'
+    if (-not (Test-Path $ks)) {
+        $first = Join-Path $env:ANDROID_USER_HOME 'debug.keystore'
+        if (-not (Test-Path $first)) { throw "No signing key: $ks is missing. Restore it from a backup; a new key means uninstalling the app on the phone first." }
+        New-Item -ItemType Directory -Force -Path (Split-Path $ks) | Out-Null
+        Copy-Item $first $ks
+    }
+    $env:WT_KEYSTORE = $ks; $env:WT_KEYSTORE_PASS = 'android'; $env:WT_KEY_ALIAS = 'androiddebugkey'
+}
+elseif ($Release) {
     $ksDir = Join-Path $Root 'data\android'
     $ks = Join-Path $ksDir 'wt-release.jks'
     $kp = Join-Path $ksDir 'keystore.properties'
@@ -122,14 +151,27 @@ $apk = Join-Path $Android "app\build\outputs\apk\$variant\app-$variant.apk"
 if (-not (Test-Path $apk)) { throw "APK not found: $apk" }
 $out = Join-Path $Root 'build\android'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$dest = Join-Path $out "WatchTrackerTV-$variant.apk"
+$dest = Join-Path $out "WatchTracker$label-$variant.apk"
 Copy-Item $apk $dest -Force
 "APK: $dest ({0:N1} MB), build took {1:N0} s" -f ((Get-Item $dest).Length / 1MB), $sw.Elapsed.TotalSeconds
 
 # ---- adb -----------------------------------------------------------------------------------
 if ($Install -or $Run) {
     $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
-    if (-not ((& $adb devices) -match [regex]::Escape($Device) + '\s+device')) { & $adb connect $Device | Out-Host }
+    if (-not $Device) {
+        $found = @((& $adb devices) -match '\tdevice$' | ForEach-Object { ($_ -split '\t')[0] } | Where-Object { $_ -notmatch '^192\.168\.1\.8:' })
+        if ($found.Count -ne 1) { throw "Expected one connected device, found $($found.Count). Connect the phone by USB with USB debugging on, or give -Device." }
+        $Device = $found[0]
+    }
+    elseif (-not ((& $adb devices) -match [regex]::Escape($Device) + '\s+device')) { & $adb connect $Device | Out-Host }
     if ($Install) { & $adb -s $Device install -r $dest; if ($LASTEXITCODE) { throw 'adb install failed' } }
     if ($Run) { & $adb -s $Device shell am start -n com.watchtracker.tv/.MainActivity | Out-Host }
+}
+
+# ---- publish (phone) -----------------------------------------------------------------------
+if ($Publish) {
+    "uploading version $env:WT_VERSION_NAME"
+    $env:PYTHONPATH = Join-Path $Root 'src'
+    & (Join-Path $Root 'vendor\python\python.exe') -m watchtracker.app_update publish $dest phone $env:WT_VERSION_CODE $env:WT_VERSION_NAME
+    if ($LASTEXITCODE) { throw 'the new version was built but not published' }
 }

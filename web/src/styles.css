@@ -756,6 +756,7 @@ kbd {
 
 /* Hero facts are separated by a dot between items, never one dangling at the start. */
 html:not(.tv) .anime-hero .hero-facts span + span::before { content: "·"; margin-right: 10px; color: var(--text-3); }
+html:not(.tv) .anime-hero .hero-facts span + span.chip::before { content: none; }
 
 /* ------------------------------------------------------------------ back / forward */
 

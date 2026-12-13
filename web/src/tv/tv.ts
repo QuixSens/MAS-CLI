@@ -25,10 +25,27 @@ function detect(): boolean {
 let on = detect();
 if (on) document.documentElement.classList.add("tv");
 
+// The phone (same Android app): the user agent contains "WatchTrackerPhone/", or the session says android-phone, or
+// ?phone=1 was opened (for this page load only). The class `phone` on <html> scopes phone.css.
+let phone = !on && (/WatchTrackerPhone\//.test(navigator.userAgent) || new URLSearchParams(window.location.search).get("phone") === "1");
+if (phone) document.documentElement.classList.add("phone");
+
 const bus = new EventTarget();
 
 /** True when the TV layout is active. Read at render time; a late switch (session says android-tv) remounts the app. */
 export const isTv = () => on;
+
+export const isPhone = () => phone;
+
+/** The Android app, TV or phone: playback is its own player screen, and nothing of the PC (mpv, files) is here. */
+export const isApp = () => on || phone;
+
+function enablePhone() {
+  if (on || phone) return;
+  phone = true;
+  document.documentElement.classList.add("phone");
+  bus.dispatchEvent(new Event("tv"));
+}
 
 /** Switch to the TV layout after the fact (the session said so). */
 export function enableTv() {
@@ -38,10 +55,13 @@ export function enableTv() {
   bus.dispatchEvent(new Event("tv"));
 }
 
-export function useTvFlag(): boolean {
-  const [v, setV] = useState(on);
+export type Layout = "tv" | "phone" | "desktop";
+const layout = (): Layout => (on ? "tv" : phone ? "phone" : "desktop");
+
+export function useLayout(): Layout {
+  const [v, setV] = useState(layout);
   useEffect(() => {
-    const f = () => setV(on);
+    const f = () => setV(layout());
     bus.addEventListener("tv", f);
     return () => bus.removeEventListener("tv", f);
   }, []);
@@ -51,8 +71,8 @@ export function useTvFlag(): boolean {
 // ------------------------------------------------------------------ session (C4)
 
 export interface SessionInfo {
-  platform?: "desktop" | "android-tv";
-  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; drive?: boolean; stop_any?: boolean };
+  platform?: "desktop" | "android-tv" | "android-phone";
+  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; drive?: boolean; stop_any?: boolean; sync_connect?: boolean; app_update?: boolean };
 }
 
 let session: SessionInfo | null = null;
@@ -63,27 +83,27 @@ export function loadSession(): Promise<SessionInfo | null> {
   return asked;
 }
 
-export type Feature = "local" | "downloads" | "inspect" | "drive";
+export type Feature = "local" | "downloads" | "inspect" | "drive" | "sync_connect" | "app_update";
 
 /**
- * Is a desktop-only feature available here? Always on the desktop. On the TV the session decides;
+ * Is a desktop-only feature available here? Always on the desktop. In the Android app the session decides;
  * a desktop browser emulating the TV (?tv=1) has no session proof, so it behaves like the TV: off.
  */
 export function useFeature(name: Feature): boolean {
-  const tv = useTvFlag();
+  const app = useLayout() !== "desktop";
   const [, tick] = useState(0);
   useEffect(() => {
-    if (!tv) return;
+    if (!app) return;
     const f = () => tick((n) => n + 1);
     bus.addEventListener("session", f);
     void loadSession();
     return () => bus.removeEventListener("session", f);
-  }, [tv]);
-  if (!tv) return true;
-  return session?.platform === "android-tv" ? session.features?.[name] === true : false;
+  }, [app]);
+  if (!app) return true;
+  return session?.platform?.startsWith("android") ? session.features?.[name] === true : false;
 }
 
-/** Called once at start: a session that says android-tv switches the layout on. */
+/** Called once at start: a session that says android-tv / android-phone switches the layout on. */
 export function watchSession() {
-  void loadSession().then((s) => { if (s?.platform === "android-tv") enableTv(); });
+  void loadSession().then((s) => { if (s?.platform === "android-tv") enableTv(); else if (s?.platform === "android-phone") enablePhone(); });
 }

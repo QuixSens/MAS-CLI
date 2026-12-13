@@ -1,0 +1,127 @@
+/* Android phone (html.phone, set in tv/tv.ts): one column, bottom tabs, finger-sized targets. */
+html.phone { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; --phone-nav: 60px; }
+html.phone body { overflow-x: hidden; }
+html.phone .app { display: block; }
+html.phone .topbar { padding: 8px 14px; }
+html.phone .search { max-width: none; }
+html.phone .search-box { height: 44px; }
+html.phone .search-box .kbd { display: none; }
+html.phone .search-results { max-height: min(60vh, 460px); }
+html.phone input, html.phone textarea, html.phone select { font-size: 16px; }
+html.phone .content { padding: 18px 14px calc(var(--phone-nav) + 96px); gap: 26px; }
+html.phone h1 { font-size: 24px; }
+html.phone .btn { min-height: 42px; }
+html.phone .btn.small { min-height: 38px; }
+html.phone .icon-btn, html.phone .btn.icon { min-width: 42px; justify-content: center; }
+html.phone .rail { scrollbar-width: none; }
+html.phone .rail::-webkit-scrollbar { display: none; }
+html.phone .rail-btn { display: none; }
+html.phone .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html.phone .segmented::-webkit-scrollbar { display: none; }
+html.phone .segmented button, html.phone .segmented .seg-link { flex: none; white-space: nowrap; padding: 9px 13px; }
+html.phone .hero { grid-template-columns: 1fr; }
+html.phone .hero > .art { order: -1; min-height: 0; height: auto; aspect-ratio: 16 / 9; }
+html.phone .hero-body { padding: 18px; }
+html.phone .hero-title { font-size: 23px; overflow-wrap: anywhere; }
+html.phone .hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+html.phone .anime-hero-body { padding: 20px 16px; gap: 16px; }
+html.phone .kv { grid-template-columns: 1fr; gap: 2px 0; }
+html.phone .kv dd { margin: 0 0 10px; overflow-wrap: anywhere; }
+html.phone .content .search, html.phone .content .search-box { max-width: none; width: 100%; }
+html.phone .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+html.phone .tile { padding: 12px 14px; min-width: 0; }
+html.phone .detail-head .art, html.phone .anime-hero-body > .art.poster, html.phone .film-poster { max-width: 120px; }
+/* list rows: picture left; title, progress and buttons under each other */
+html.phone .row:not(.release) { grid-template-columns: 56px minmax(0, 1fr); gap: 8px 14px; padding: 14px; }
+html.phone .row.list-head { display: none; }
+html.phone .row:not(.release) > * { grid-column: 2; min-width: 0; }
+html.phone .row:not(.release) > .art { grid-column: 1; grid-row: 1 / span 3; align-self: start; width: 100%; }
+html.phone .row-title > * { flex-wrap: wrap; }
+html.phone .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
+html.phone .row-actions .btn { padding-left: 11px; padding-right: 11px; }
+html.phone .menu-pop > a, html.phone .menu-pop > button { padding: 12px; }
+html.phone .toasts { left: 14px; right: 14px; top: 10px; width: auto; max-width: none; }
+
+.phone-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; height: var(--phone-nav);
+  display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg-raised); border-top: 1px solid var(--line);
+}
+.phone-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-2); }
+.phone-nav a[aria-current="page"] { color: var(--accent); }
+html.phone .now-playing { left: 10px; right: 10px; bottom: calc(var(--phone-nav) + 10px); }
+html.phone .np-item { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; }
+html.phone .np-time { display: none; }
+
+.update-bar {
+  position: fixed; left: 10px; right: 10px; bottom: calc(var(--phone-nav) + 10px); z-index: 34; display: flex; align-items: center; gap: 10px;
+  padding: 10px 8px 10px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 600;
+}
+.update-bar > span:first-child { flex: 1; }
+.update-bar small { font-weight: 400; white-space: nowrap; }
+
+.more-list { display: flex; flex-direction: column; overflow: hidden; }
+.more-list a { display: flex; align-items: center; gap: 14px; padding: 16px; font-weight: 600; }
+.more-list a + a { border-top: 1px solid var(--line); }
+.more-list a > :last-child { margin-left: auto; color: var(--text-3); transform: rotate(-90deg); }
+
+/* Settings > Sync (every device) */
+.sync-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.sync-bad { color: var(--bad); }
+.sync-code { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 16px; }
+.sync-code > div { flex: 1 1 240px; }
+.qr { width: min(330px, 100%); height: auto; border-radius: 10px; flex: none; }
+.sync-paste { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 260px; max-width: 520px; }
+.sync-paste .search-box { flex: 1 1 180px; }
+html.phone .section-head { flex-wrap: wrap; }
+html.phone .toolbar { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+html.phone .select { max-width: 100%; height: 42px; }
+html.phone details > summary { padding: 10px 0; font-weight: 600; }
+.phone-about { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+/* bars: name and time on one line, the bar under them */
+html.phone .bar-row, html.phone .bar-row.wide { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+html.phone .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+html.phone .hero-figure { font-size: 40px; }
+html.phone .row-actions .card-actions { gap: 4px; margin: 0; }
+html.phone .row-actions .btn.ghost, html.phone .row-actions .icon-btn { padding-left: 8px; padding-right: 8px; min-width: 40px; }
+html.phone .hero-backdrop .portrait-fill .art-img { display: none; }   /* a portrait poster: only its blurred copy */
+
+/* a download: text over its buttons */
+html.phone .row.download { grid-template-columns: minmax(0, 1fr); display: grid; gap: 10px; }
+html.phone .rel-actions .icon-btn { min-width: 40px; min-height: 40px; }
+
+/* No hover on a phone: what can be played shows its button. */
+html.phone .card .art .play-hover { opacity: 1; background: none; }
+html.phone .card .art .play-hover.off { display: none; }
+html.phone .play-disc { width: 44px; height: 44px; background: rgba(10, 12, 18, 0.72); color: #fff; box-shadow: none; }
+html.phone .art-kind .chip { background: rgba(10, 12, 18, 0.78); }
+
+/* Continue watching: picture left, text right; three times as many on a screen */
+html.phone .grid-cards.compact { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+html.phone .grid-cards.compact .card { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 12px; align-items: center; }
+html.phone .grid-cards.compact .card-meta { flex-wrap: wrap; gap: 4px 8px; }
+html.phone .grid-cards.compact .card-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Title and film pages: the poster beside the title, the rest over the full width */
+html.phone .anime-hero:not(.home-hero) .anime-hero-body:has(> .art.poster) { grid-template-columns: 104px minmax(0, 1fr); gap: 10px 14px; align-items: start; }
+html.phone .anime-hero:not(.home-hero) .anime-hero-body > .art.poster { grid-column: 1; grid-row: 1 / span 4; }
+html.phone .anime-hero:not(.home-hero) .anime-hero-body:has(> .art.poster) > .anime-meta { display: contents; }
+html.phone .anime-hero:not(.home-hero) .anime-hero-body:has(> .art.poster) > .anime-meta > * { grid-column: 1 / -1; min-width: 0; }
+html.phone .anime-hero:not(.home-hero) .anime-hero-body:has(> .art.poster) > .anime-meta > :nth-child(-n + 3) { grid-column: 2; }
+
+html.phone .rel-meta { white-space: normal; }
+html.phone .row.child { grid-template-columns: minmax(0, 1fr) auto; }
+html.phone .row.child > * { grid-column: auto; }
+/* a watchlist entry that is not watched yet: the bin beside it */
+html.phone .row.wl-row { grid-template-columns: 56px minmax(0, 1fr) auto; }
+html.phone .row.wl-row > .row-actions { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+html.phone .row.wl-row > .col-optional { display: none; }
+html.phone .grid-cards.compact .art-kind, html.phone .grid-cards.compact .art-badge { display: none; }
+html.phone .grid-cards.compact .continue-meta > .btn { margin-left: auto; }
+html.phone .home-hero .hero-actions .btn { min-height: 42px; font-size: 14px; align-items: center; }
+html.phone .episodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html.phone .film-hero-body { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; padding: 20px 16px; }
+html.phone .film-hero-body { row-gap: 8px; }
+html.phone .film-poster { grid-row: 1 / span 6; }
+html.phone .film-info { display: contents; }
+html.phone .film-info > * { grid-column: 2; min-width: 0; margin: 0; }
+html.phone .film-info > .film-synopsis, html.phone .film-info > .film-skel, html.phone .film-info > p:last-child { grid-column: 1 / -1; }

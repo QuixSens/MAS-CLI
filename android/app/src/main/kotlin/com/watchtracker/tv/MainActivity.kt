@@ -1,6 +1,7 @@
 package com.watchtracker.tv
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -28,8 +29,13 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -43,6 +49,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var errorText: TextView
     private lateinit var retry: Button
     private var web: WebView? = null
+    private val isTv get() = App.instance.isTv
+    /** Reads the sync code shown by the PC (Settings > Sync); the page gets the text, or "" when cancelled. */
+    private val scan = registerForActivityResult(ScanContract()) { r ->
+        web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('wt-scan', {detail: ${JSONObject.quote(r.contents ?: "")}}))", null)
+    }
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var ready: App.State.Ready? = null
     private var signingIn = false
     private var reloginCount = 0
@@ -50,9 +62,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        if (isTv) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
         buildViews()
+        // A phone keeps its status and navigation bars: the page stays clear of them, of the notch and of the keyboard.
+        if (!isTv) ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                WindowInsetsCompat.Type.ime())
+            v.setPadding(i.left, i.top, i.right, i.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = onBack()
         })
@@ -171,19 +193,48 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportMultipleWindows(false)
             mediaPlaybackRequiresUserGesture = false
-            userAgentString = userAgentString + " WatchTrackerTV/" + BuildConfig.VERSION_NAME
+            userAgentString = userAgentString + (if (isTv) " WatchTrackerTV/" else " WatchTrackerPhone/") + BuildConfig.VERSION_NAME
             allowFileAccess = false
             allowContentAccess = false
         }
-        // One native call for the page: close the on-screen keyboard after a search is submitted (a field
-        // turning read-only does not close it on Android TV). Nothing else is exposed; the WebView only ever
-        // loads the local site (shouldOverrideUrlLoading below).
+        // Native calls for the page: close the on-screen keyboard after a search is submitted (a field turning
+        // read-only does not close it on Android TV), and scan the PC's sync code. Nothing else is exposed; the
+        // WebView only ever loads the local site (shouldOverrideUrlLoading below).
         w.addJavascriptInterface(object {
             @JavascriptInterface
             fun hideKeyboard() {
                 runOnUiThread {
                     (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(w.windowToken, 0)
+                }
+            }
+
+            /** A download starts: its progress is shown as a notification (Android 13+ asks for that once). */
+            @JavascriptInterface
+            fun askNotifications() {
+                if (android.os.Build.VERSION.SDK_INT >= 33) runOnUiThread { notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            }
+
+            /** The new version watchtracker.app_update downloaded and checked: Android asks, installs and offers Open. */
+            @JavascriptInterface
+            fun installUpdate() {
+                val apk = java.io.File(filesDir, "wt/cache/update/WatchTracker.apk")
+                if (!apk.isFile) return
+                runOnUiThread {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.update", apk)
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    }.onFailure { Log.e(TAG, "no installer", it) }
+                }
+            }
+
+            @JavascriptInterface
+            fun scanCode() {
+                runOnUiThread {
+                    scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+                        .setOrientationLocked(false).setPrompt("Point the camera at the code in Settings on the PC"))
                 }
             }
         }, "WTNative")
@@ -194,7 +245,11 @@ class MainActivity : AppCompatActivity() {
         w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 val h = req.url.host
-                return !(h == "127.0.0.1" || h == "localhost")      // never navigate away from the local site
+                if (h == "127.0.0.1" || h == "localhost") return false
+                // Never navigate away from the local site; a phone opens outside links in its browser.
+                if (!isTv && req.isForMainFrame && req.hasGesture() && req.url.scheme in setOf("http", "https"))
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, req.url)) }
+                return true
             }
 
             override fun onPageFinished(v: WebView, url: String?) {
@@ -262,6 +317,7 @@ class MainActivity : AppCompatActivity() {
             w.goBack()
             return
         }
+        if (!isTv) { moveTaskToBack(true); return }          // as every phone app: Back at the top leaves it
         AlertDialog.Builder(this)
             .setTitle("Exit Watch Tracker?")
             .setPositiveButton("Exit") { _, _ -> finishAndRemoveTask() }
@@ -276,6 +332,11 @@ class MainActivity : AppCompatActivity() {
         web?.requestFocus()
         // Back from the player (or Home): the page restores focus and re-fetches progress (web\src\tv\nav.ts).
         web?.evaluateJavascript("window.dispatchEvent(new Event('wt-resume'))", null)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        SyncWorker.schedule(this)                            // leaving: publish what was watched, even if Android ends the app
     }
 
     override fun onPause() {

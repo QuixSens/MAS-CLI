@@ -5,7 +5,7 @@ import { Empty, ErrorState, Loading, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { titleHref } from "../format";
 import { go, useApi, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
+import { isApp } from "../tv/tv";
 import { unique, VideoCard, type SearchFailure } from "./Video";
 
 /** A title from the catalog (Trakt or TMDB): what exists and how it is rated; where to play it is found on click. */
@@ -130,7 +130,7 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
         <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
           <Icon name="search" size={16} />
           <span className="sr-only">Search movies and series</span>
-          <input value={q} placeholder={`Search ${SRC_LABEL[src]}…`} onChange={(e) => setQ(e.target.value)} autoFocus={!isTv()} />
+          <input value={q} placeholder={`Search ${SRC_LABEL[src]}…`} onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
         </label>
       </div>
       <div className="discover-offer">
@@ -264,7 +264,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
         {onCancel && <button className="btn ghost" onClick={onCancel}>Cancel</button>}
       </div>
       {error && <div className="field-error" role="alert" style={{ marginTop: 8 }}>{error}</div>}
-      <div className="faint" style={{ fontSize: 12.5, marginTop: 10 }}>It stays on this PC (data\web). You can add the other one later too; Trakt is used when both are there.</div>
+      <div className="faint" style={{ fontSize: 12.5, marginTop: 10 }}>Your other devices get it too when they are signed in to the same Google account (Settings). You can add the other one later; Trakt is used when both are there.</div>
     </section>
   );
 }

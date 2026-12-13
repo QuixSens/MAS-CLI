@@ -58,6 +58,7 @@ def wait(d, states=("complete", "failed", "cancelled"), timeout=20):
     end = time.time() + timeout
     while d.state not in states and time.time() < end:
         time.sleep(0.05)
+    if d.state != 'downloading' and d._thread: d._thread.join(5)      # its record is written last
     return d.state
 
 
@@ -111,6 +112,74 @@ class DownloadsTest(unittest.TestCase):
         self.assertTrue(mgr.cancel(d.id, delete=True))
         self.assertFalse(d.path.exists())
         self.assertEqual(mgr.list(), [])
+
+    # ---- the phone: to watch without a network
+    def phone(self, **kw):
+        return dl.Downloads(self.root, offline=True, **kw)
+
+    def test_the_phone_plays_finished_files_only_and_says_what_is_running(self):
+        srv, _h, url = serve(ranges=True)
+        self.addCleanup(srv.shutdown)
+        seen = []
+        mgr = self.phone(on_active=lambda items: seen.append(len(items)))
+        d = self.start(mgr, url)
+        self.assertEqual(wait(d), "complete", d.error)
+        d._thread.join(5)
+        self.assertEqual((seen[0], seen[-1]), (1, 0))
+        self.assertFalse(d.growing)
+        key = ("kmmovies", "/film/race-2-2013/", 0, 0)
+        self.assertIs(mgr.finished([("moviebox", "1", 0, 0), key]), d)
+        self.assertIsNone(mgr.finished([("moviebox", "1", 0, 0)]))
+
+    def test_what_was_running_when_the_app_ended_is_unfinished_but_a_stopped_one_is_not(self):
+        srv, _h, url = serve(ranges=True)
+        self.addCleanup(srv.shutdown)
+        mgr = self.phone()
+        d = self.start(mgr, url)
+        wait(d)
+        side = d.path.with_name(d.path.name + ".json")
+        for state, n in (("partial", 1), ("stopped", 0)):
+            m = json.loads(side.read_text(encoding="utf-8"))
+            side.write_text(json.dumps({**m, "state": state}), encoding="utf-8")
+            again = self.phone()
+            self.assertEqual(len(again.unfinished()), n, state)
+        self.assertEqual(again.get(d.id).state, "cancelled")
+
+    def test_another_file_at_the_new_address_starts_again_instead_of_being_joined_on(self):
+        srv, _h, url = serve(ranges=True)
+        self.addCleanup(srv.shutdown)
+        mgr = self.phone()
+        d = self.start(mgr, url)
+        wait(d)
+        d.path.write_bytes(b"x" * 1000)
+        d.state, d.size = "failed", 5_000_000          # a file of another length was begun
+        self.start(mgr, url)
+        self.assertEqual(wait(d), "complete", d.error)
+        self.assertEqual(d.path.read_bytes(), BODY)
+
+    def test_a_full_disk_is_said_and_not_tried_again(self):
+        srv, _h, url = serve(ranges=True)
+        self.addCleanup(srv.shutdown)
+        usage = dl.shutil.disk_usage
+        dl.shutil.disk_usage = lambda p: type("U", (), {"free": 1 << 20})()
+        self.addCleanup(setattr, dl.shutil, "disk_usage", usage)
+        d = self.start(self.phone(), url)
+        self.assertEqual(wait(d), "failed")
+        self.assertIn("not enough space", d.error)
+
+    def test_a_host_that_refuses_is_not_asked_again(self):
+        srv, h, url = serve(ranges=True)
+        self.addCleanup(srv.shutdown)
+        asked = []
+
+        def refuse(self):
+            asked.append(1)
+            self.send_error(428)
+        h.do_GET = refuse
+        d = self.start(self.phone(), url)
+        self.assertEqual(wait(d), "failed")
+        self.assertIn("does not allow downloads", d.error)
+        self.assertEqual(len(asked), 1)
 
     def test_file_names_are_safe(self):
         self.assertEqual(dl.safe_name('Race 2 – 1080p: "REMUX" <30 GB>?'), "Race 2 – 1080p REMUX 30 GB")

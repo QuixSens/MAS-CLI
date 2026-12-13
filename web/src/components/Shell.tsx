@@ -3,7 +3,7 @@ import { get, post, type Anime, type Diagnostics, type Job, type NowPlaying, typ
 import { titleHref, unique } from "../pages/Video";
 import { clock, launcherLabel, ORIGIN_LABEL } from "../format";
 import { go, jobStatus, libraryChanged, usePoll, useToasts } from "../hooks";
-import { useFeature } from "../tv/tv";
+import { isPhone, useFeature } from "../tv/tv";
 import { Art } from "./Art";
 import { Progress } from "./Bits";
 import { Icon } from "./Icon";
@@ -99,6 +99,43 @@ export function TvNav({ page }: { page: string }) {
   );
 }
 
+const PHONE_NAV: { page: string; label: string; icon: string; also?: string[] }[] = [
+  { page: "home", label: "Home", icon: "home" },
+  { page: "discover", label: "Movies", icon: "film", also: ["title", "find"] },
+  { page: "anime", label: "Anime", icon: "sparkle" },
+  { page: "watchlist", label: "Watchlist", icon: "bookmark" },
+  { page: "more", label: "More", icon: "more", also: ["continue", "history", "downloads", "stats", "settings"] },
+];
+
+/** The phone's bottom tabs. */
+export function PhoneNav({ page }: { page: string }) {
+  return (
+    <nav className="phone-nav" aria-label="Main">
+      {PHONE_NAV.map((n) => (
+        <a key={n.page} href={`#/${n.page}`} aria-current={page === n.page || n.also?.includes(page) ? "page" : undefined}
+          onClick={() => { if (page === n.page) window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <Icon name={n.icon} size={21} /><span>{n.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** The phone's "More" tab: the pages that have no tab of their own. */
+export function MorePage() {
+  return (
+    <>
+      <div className="page-head"><h1>More</h1></div>
+      <nav className="panel more-list" aria-label="More pages">
+        {[["continue", "Continue watching", "resume"], ["downloads", "Downloads", "download"], ["history", "History", "history"], ["stats", "Statistics", "chart"],
+          ["settings", "Settings and sync", "settings"]].map(([p, label, icon]) => (
+          <a key={p} href={`#/${p}`}><Icon name={icon} /><span>{label}</span><Icon name="chevron" size={16} /></a>
+        ))}
+      </nav>
+    </>
+  );
+}
+
 export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -107,6 +144,7 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const phone = isPhone();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -159,7 +197,7 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
       <label className="search-box">
         <Icon name="search" size={17} />
         <span className="sr-only">Search your library</span>
-        <input ref={input} value={q} placeholder="Search your library…" autoComplete="off" spellCheck={false}
+        <input ref={input} value={q} placeholder={page || !phone ? "Search your library…" : "Search your library and titles…"} autoComplete="off" spellCheck={false}
           onFocus={() => setOpen(true)}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onKeyDown={(e) => {
@@ -317,7 +355,7 @@ export function NowPlayingBar() {
             {desktop ? <button className="btn small" disabled={stopping === n.id} onClick={() => stopPlayer(n)}>
                 <Icon name="x" size={13} />{stopping === n.id ? "Stopping…" : "Stop"}</button>
               : job ? <button className="btn small" onClick={() => stop(job)}><Icon name="x" size={13} />Stop</button>
-              : <span className="faint nowrap">in the mpv window</span>}
+              : <span />}
           </div>
         );
       })}

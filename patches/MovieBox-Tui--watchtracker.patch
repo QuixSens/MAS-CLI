@@ -569,10 +569,10 @@ index 89f9084..cb58337 100644
          assert!(args.contains(&"--http-referrer=https://example.test/".into()));
          assert!(args.contains(&"--http-user-agent=MovieBox-Test".into()));
 diff --git a/src/providers/fourkhdhub/client.rs b/src/providers/fourkhdhub/client.rs
-index ef46b91..beb817a 100644
+index ef46b91..9ed265b 100644
 --- a/src/providers/fourkhdhub/client.rs
 +++ b/src/providers/fourkhdhub/client.rs
-@@ -54,6 +54,88 @@ impl FourKHdHubError {
+@@ -54,6 +54,118 @@ impl FourKHdHubError {
      }
  }
  
@@ -650,18 +650,48 @@ index ef46b91..beb817a 100644
 +    })
 +}
 +
++/// Whether the start of a file is a Matroska one written to a pipe: its Segment has no size and no SeekHead comes
++/// before the tracks, so it has neither an index nor a length. 2026-12-13: Movies4u's 480p "The Office" S01.
++fn mkv_without_index(head: &[u8]) -> bool {
++    fn element(b: &[u8], at: usize) -> Option<(u32, Option<u64>, usize)> {
++        let width = b.get(at)?.leading_zeros() as usize + 1;
++        if width > 4 {
++            return None;
++        }
++        let id = b.get(at..at + width)?.iter().fold(0u32, |v, &x| v << 8 | u32::from(x));
++        let at = at + width;
++        let first = *b.get(at)?;
++        let width = first.leading_zeros() as usize + 1;
++        if width > 8 {
++            return None;
++        }
++        let raw = b.get(at..at + width)?.iter().fold(0u64, |v, &x| v << 8 | u64::from(x));
++        let all = (1u64 << (7 * width)) - 1;
++        let size = raw & all;
++        Some((id, (size != all).then_some(size), at + width))
++    }
++    let Some((0x1A45_DFA3, Some(size), at)) = element(head, 0) else { return false };
++    let Some((0x1853_8067, None, mut at)) = element(head, at + size as usize) else { return false };
++    while let Some((id, size, data)) = element(head, at) {
++        match (id, size) {
++            (0x114D_9B74 | 0x1C53_BB6B, _) => return false, // SeekHead, Cues
++            (0x1654_AE6B | 0x1F43_B675, _) | (_, None) => return true, // Tracks, Cluster
++            (_, Some(size)) => at = data.saturating_add(size as usize),
++        }
++    }
++    false
++}
++
 +/// How long resolving one release may take in all (the bridge gives up at 20 s, losing what was found).
 +const RESOLVE_BUDGET: std::time::Duration = std::time::Duration::from_secs(18);
-+/// With a file that plays but cannot seek in hand, how much longer to wait for one that can.
-+const SEEKABLE_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
-+/// With a seekable file in hand, how much longer to wait for a faster server's.
++/// With a file in hand, how much longer to wait for a faster server's.
 +const BETTER_GRACE: std::time::Duration = std::time::Duration::from_millis(1500);
 +const PREFLIGHT_BUDGET: std::time::Duration = std::time::Duration::from_secs(10);
 +
  type PageCache = std::sync::Arc<std::sync::Mutex<Option<(String, std::time::Instant, String)>>>;
  
  #[derive(Clone)]
-@@ -138,11 +220,13 @@ impl FourKHdHubClient {
+@@ -138,11 +250,13 @@ impl FourKHdHubClient {
          release: &Release,
          intent: ResolutionIntent,
      ) -> Result<PlaybackSource, FourKHdHubError> {
@@ -676,20 +706,16 @@ index ef46b91..beb817a 100644
          let referer = self.base_url.as_str().trim_end_matches('/').to_string();
          use futures::StreamExt;
          let mut resolve_tasks = futures::stream::FuturesUnordered::new();
-@@ -161,17 +245,38 @@ impl FourKHdHubClient {
+@@ -161,17 +275,31 @@ impl FourKHdHubClient {
                          || mirror_url.contains("greenmountmotors.")
                      {
                          hubcloud::resolve_greenmotors(&client, &mirror_url, intent).await
-+                    } else if hubcloud::is_skydrop_url(&mirror_url) {
-+                        hubcloud::resolve_skydrop(&client, &mirror_url).await
 +                    } else if hubcloud::is_vcloud_url(&mirror_url) {
 +                        hubcloud::resolve_vcloud(&client, &mirror_url, intent).await
 +                    } else if hubcloud::is_gdflix_url(&mirror_url) {
 +                        hubcloud::resolve_gdflix(&mirror_url).await
 +                    } else if hubcloud::is_mcloud_url(&mirror_url) {
 +                        hubcloud::resolve_mcloud(&client, &mirror_url, intent).await
-+                    } else if hubcloud::is_fastdl_url(&mirror_url) {
-+                        hubcloud::resolve_fastdl(&client, &mirror_url).await
 +                    } else if hubcloud::is_vegadrive_url(&mirror_url) {
 +                        hubcloud::resolve_vegadrive(&mirror_url).await
                      } else {
@@ -698,10 +724,7 @@ index ef46b91..beb817a 100644
                      }
                  };
 -                tokio::time::timeout(std::time::Duration::from_millis(7000), fetch)
-+                // Skydrop prepares a file in four requests and may ask to wait a moment.
-+                let budget = if hubcloud::is_skydrop_url(&mirror_url) {
-+                    15_000
-+                } else if hubcloud::is_gdflix_url(&mirror_url) || hubcloud::is_vegadrive_url(&mirror_url) {
++                let budget = if hubcloud::is_gdflix_url(&mirror_url) || hubcloud::is_vegadrive_url(&mirror_url) {
 +                    15_000 // a page, a few redirects, maybe another host first
 +                } else {
 +                    14_000 // three pages in a row (HubCloud); one stalled request must not end it
@@ -717,7 +740,7 @@ index ef46b91..beb817a 100644
              });
          }
  
-@@ -179,10 +284,30 @@ impl FourKHdHubClient {
+@@ -179,14 +307,34 @@ impl FourKHdHubClient {
          let mut seen = std::collections::HashSet::new();
          let mut spawned_preflights = 0usize;
          let mut fallbacks = Vec::new();
@@ -748,34 +771,44 @@ index ef46b91..beb817a 100644
                      if let Ok(mut cand_list) = resolve_res {
                          cand_list.sort_by_key(|(url, label, _)| hubcloud::score(url, label, intent));
                          for (url, label, headers) in cand_list {
-@@ -206,11 +331,13 @@ impl FourKHdHubClient {
+-                            if spawned_preflights >= 6 || !seen.insert(url.clone()) {
++                            if spawned_preflights >= 8 || !seen.insert(url.clone()) {
+                                 continue;
+                             }
+                             spawned_preflights += 1;
+@@ -206,12 +354,13 @@ impl FourKHdHubClient {
                                  merged.push(("User-Agent".to_string(), BROWSER_UA.to_string()));
                              }
                              preflight_tasks.push(async move {
 -                                let (playable_url, is_seekable) =
 -                                    this.preflight_with_seekable(&url, &merged).await?;
-+                                let (playable_url, is_seekable) = this
-+                                    .preflight_with_seekable(&url, &merged)
++                                let playable_url = this
++                                    .preflight(&url, &merged)
 +                                    .await
 +                                    .map_err(|e| (format!("{label} ({})", crate::logging::sanitize_url(&url)), e))?;
                                  let resolved_score =
                                      cand_score.min(hubcloud::score(&playable_url, &label, intent));
 -                                Ok::<_, FourKHdHubError>((
+-                                    is_seekable,
 +                                Ok::<_, (String, FourKHdHubError)>((
-                                     is_seekable,
                                      resolved_score,
                                      playable_url,
-@@ -222,6 +349,9 @@ impl FourKHdHubClient {
+                                     label,
+@@ -222,16 +371,17 @@ impl FourKHdHubClient {
                      }
                  }
                  Some(preflight_res) = preflight_tasks.next(), if !preflight_tasks.is_empty() => {
+-                    if let Ok((is_seekable, resolved_score, playable_url, label, headers)) =
+-                        preflight_res
+-                    {
+-                        if is_seekable && resolved_score <= 1 {
 +                    if let Err((place, error)) = &preflight_res {
 +                        note(place, error);
 +                    }
-                     if let Ok((is_seekable, resolved_score, playable_url, label, headers)) =
-                         preflight_res
-                     {
-@@ -231,7 +361,7 @@ impl FourKHdHubClient {
++                    if let Ok((resolved_score, playable_url, label, headers)) = preflight_res {
++                        if resolved_score <= 1 {
+                             log::info!(
+                                 "4KHDHub seekable mirror playable: {label} ({})",
                                  crate::logging::sanitize_url(&playable_url)
                              );
                              return Ok(PlaybackSource {
@@ -784,12 +817,13 @@ index ef46b91..beb817a 100644
                                  url: playable_url,
                                  headers,
                                  subtitle: None,
-@@ -240,17 +370,14 @@ impl FourKHdHubClient {
+@@ -239,27 +389,22 @@ impl FourKHdHubClient {
+                                 max_height: None,
                              });
                          }
-                         fallbacks.push((is_seekable, resolved_score, playable_url, label, headers));
-+                        let grace = if is_seekable { BETTER_GRACE } else { SEEKABLE_GRACE };
-+                        deadline = deadline.min(tokio::time::Instant::now() + grace);
+-                        fallbacks.push((is_seekable, resolved_score, playable_url, label, headers));
++                        fallbacks.push((resolved_score, playable_url, label, headers));
++                        deadline = deadline.min(tokio::time::Instant::now() + BETTER_GRACE);
                      }
                  }
                  else => break,
@@ -801,10 +835,13 @@ index ef46b91..beb817a 100644
 -                "no working mirror links extracted".into(),
 -            ));
 -        }
-         fallbacks
-             .sort_by_key(|(is_seekable, resolved_score, _, _, _)| (!*is_seekable, *resolved_score));
-         if let Some((_, _, playable_url, label, headers)) = fallbacks.into_iter().next() {
-@@ -259,7 +386,7 @@ impl FourKHdHubClient {
+-        fallbacks
+-            .sort_by_key(|(is_seekable, resolved_score, _, _, _)| (!*is_seekable, *resolved_score));
+-        if let Some((_, _, playable_url, label, headers)) = fallbacks.into_iter().next() {
++        fallbacks.sort_by_key(|(resolved_score, _, _, _)| *resolved_score);
++        if let Some((_, playable_url, label, headers)) = fallbacks.into_iter().next() {
+             log::info!(
+                 "4KHDHub fallback mirror playable: {label} ({})",
                  crate::logging::sanitize_url(&playable_url)
              );
              return Ok(PlaybackSource {
@@ -813,7 +850,7 @@ index ef46b91..beb817a 100644
                  url: playable_url,
                  headers,
                  subtitle: None,
-@@ -271,9 +398,13 @@ impl FourKHdHubClient {
+@@ -271,36 +416,54 @@ impl FourKHdHubClient {
              "4KHDHub: no playable mirror for release {:?}",
              release.filename
          );
@@ -829,9 +866,23 @@ index ef46b91..beb817a 100644
 +        }))
      }
  
++    /// The address a file really has, if its host serves it and answers byte ranges. One that does not
++    /// (Google's video-downloads host) can neither be sought in nor resumed, and is never used.
      pub async fn preflight(
-@@ -293,14 +424,36 @@ impl FourKHdHubClient {
-     ) -> Result<(String, bool), FourKHdHubError> {
+         &self,
+         url: &str,
+         headers: &[(String, String)],
+     ) -> Result<String, FourKHdHubError> {
+-        self.preflight_with_seekable(url, headers)
+-            .await
+-            .map(|(u, _)| u)
+-    }
+-
+-    async fn preflight_with_seekable(
+-        &self,
+-        url: &str,
+-        headers: &[(String, String)],
+-    ) -> Result<(String, bool), FourKHdHubError> {
          let probe = async {
              hubcloud::validate_playback_url(url)?;
 -            let mut request = self
@@ -874,7 +925,16 @@ index ef46b91..beb817a 100644
              let mut is_seekable = response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
              let mut final_url = response.url().clone();
              hubcloud::validate_playback_url(final_url.as_str())?;
-@@ -342,14 +495,7 @@ impl FourKHdHubClient {
+@@ -310,7 +473,7 @@ impl FourKHdHubClient {
+                 .and_then(|value| value.to_str().ok())
+                 .unwrap_or_default()
+                 .to_ascii_lowercase();
+-            if content_type.contains("text/html")
++            let media = if content_type.contains("text/html")
+                 || content_type.contains("application/zip")
+                 || content_type.contains("text/plain")
+             {
+@@ -342,14 +505,7 @@ impl FourKHdHubClient {
                          ))
                      })?;
                  hubcloud::validate_playback_url(&wrapped)?;
@@ -890,8 +950,22 @@ index ef46b91..beb817a 100644
                  is_seekable = wrapped_response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
                  final_url = wrapped_response.url().clone();
                  hubcloud::validate_playback_url(final_url.as_str())?;
-@@ -387,16 +533,15 @@ impl FourKHdHubClient {
-             Ok((final_url.to_string(), is_seekable))
+@@ -383,20 +539,28 @@ impl FourKHdHubClient {
+                         "invalid wrapped media content type: {wrapped_type}"
+                     )));
+                 }
++                wrapped_response
++            } else {
++                response
++            };
++            if !is_seekable {
++                return Err(FourKHdHubError::NoPlayableMirror("the host cannot seek in this file".into()));
+             }
+-            Ok((final_url.to_string(), is_seekable))
++            if media.bytes().await.is_ok_and(|head| mkv_without_index(&head)) {
++                return Err(FourKHdHubError::NoPlayableMirror("the file has no index: it cannot be sought in".into()));
++            }
++            Ok(final_url.to_string())
          };
  
 -        tokio::time::timeout(std::time::Duration::from_millis(3500), probe)
@@ -910,7 +984,7 @@ index ef46b91..beb817a 100644
      }
  
      fn provider_url(&self, id: &str) -> Result<Url, FourKHdHubError> {
-@@ -416,7 +561,15 @@ fn build_client() -> reqwest::Client {
+@@ -416,7 +580,15 @@ fn build_client() -> reqwest::Client {
          .timeout(std::time::Duration::from_secs(20))
          .connect_timeout(std::time::Duration::from_secs(5))
          .user_agent(BROWSER_UA)
@@ -927,7 +1001,7 @@ index ef46b91..beb817a 100644
          .build()
          .unwrap_or_default()
  }
-@@ -425,6 +578,48 @@ fn build_client() -> reqwest::Client {
+@@ -425,6 +597,48 @@ fn build_client() -> reqwest::Client {
  mod tests {
      use super::*;
  
@@ -976,8 +1050,60 @@ index ef46b91..beb817a 100644
      #[tokio::test]
      async fn rejects_non_fourkhdhub_release() {
          let client = FourKHdHubClient::new().expect("client creation");
+@@ -455,8 +669,24 @@ mod tests {
+         assert!(client.provider_url("https://evil.com/movie").is_err());
+     }
+ 
++    #[test]
++    fn a_matroska_file_written_to_a_pipe_has_no_index() {
++        let ebml = [0x1A, 0x45, 0xDF, 0xA3, 0x81, 0x00];
++        let open = [0x18, 0x53, 0x80, 0x67, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
++        let sized = [0x18, 0x53, 0x80, 0x67, 0x01, 0, 0, 0, 0, 1, 0, 0];
++        let void = [0xEC, 0x82, 0, 0];
++        let tracks = [0x16, 0x54, 0xAE, 0x6B, 0x81, 0];
++        let seek = [0x11, 0x4D, 0x9B, 0x74, 0x81, 0];
++        let of = |parts: &[&[u8]]| mkv_without_index(&parts.concat());
++        assert!(of(&[&ebml, &open, &void, &tracks]));
++        assert!(!of(&[&ebml, &open, &seek, &void, &tracks]));
++        assert!(!of(&[&ebml, &sized, &void, &tracks]));
++        assert!(!of(&[&ebml, &open, &void])); // cut short: not known, so not refused
++        assert!(!mkv_without_index(b"\0\0\0 ftypisom") && !mkv_without_index(b""));
++    }
++
+     #[tokio::test]
+-    async fn preflight_blocks_loopback_ssrf_and_prioritizes_seekable_mirrors() {
++    async fn preflight_blocks_loopback_ssrf() {
+         let client = FourKHdHubClient::new().expect("client");
+         assert!(
+             client
+@@ -464,25 +694,5 @@ mod tests {
+                 .await
+                 .is_err()
+         );
+-
+-        let mut candidates = [
+-            (
+-                false,
+-                0_u8,
+-                "https://r2.dev/unseekable.mkv",
+-                "10Gbps Server",
+-            ),
+-            (false, 4_u8, "https://workers.dev/quota.mkv", "HubCloud"),
+-            (
+-                true,
+-                1_u8,
+-                "https://pixeldrain.dev/seekable.mkv",
+-                "PixelDrain",
+-            ),
+-        ];
+-        candidates.sort_by_key(|(is_seekable, score, _, _)| (!*is_seekable, *score));
+-        assert_eq!(candidates[0].2, "https://pixeldrain.dev/seekable.mkv");
+-        assert_eq!(candidates[1].2, "https://r2.dev/unseekable.mkv");
+-        assert_eq!(candidates[2].2, "https://workers.dev/quota.mkv");
+     }
+ }
 diff --git a/src/providers/fourkhdhub/hubcloud.rs b/src/providers/fourkhdhub/hubcloud.rs
-index f1a30af..5fed2ad 100644
+index f1a30af..e3f2259 100644
 --- a/src/providers/fourkhdhub/hubcloud.rs
 +++ b/src/providers/fourkhdhub/hubcloud.rs
 @@ -1,4 +1,4 @@
@@ -1083,7 +1209,7 @@ index f1a30af..5fed2ad 100644
                      let url = pixeldrain_api_url(&url).unwrap_or(url);
                      (score(&url, &label, intent), url, clean_label(&label))
                  })
-@@ -89,48 +128,503 @@ pub async fn resolve(
+@@ -89,48 +128,378 @@ pub async fn resolve(
      }
  }
  
@@ -1166,14 +1292,6 @@ index f1a30af..5fed2ad 100644
      resolve(client, &hubcloud_url, intent).await
  }
  
-+/// A Skydrop download page (KMMovies' main file host): `https://<w>.skydrop.<tld>/download.php?id=…`.
-+pub fn is_skydrop_url(raw: &str) -> bool {
-+    Url::parse(raw).is_ok_and(|u| {
-+        u.scheme() == "https"
-+            && u.host_str().is_some_and(|h| h.to_ascii_lowercase().contains("skydrop."))
-+    })
-+}
-+
 +/// The `name=value` pairs of a response's cookies, as a `Cookie` header value.
 +fn cookie_pairs(headers: &reqwest::header::HeaderMap, into: &mut Vec<String>) {
 +    for value in headers.get_all(reqwest::header::SET_COOKIE) {
@@ -1183,96 +1301,6 @@ index f1a30af..5fed2ad 100644
 +            into.push(pair.trim().to_string());
 +        }
 +    }
-+}
-+
-+/// Skydrop, as its page does it: the download page sets a session cookie; `POST /resolve/` prepares
-+/// the file (`{"success":true,"ready_url":"/id/"}`, or "busy" / "pending" to wait on); `POST /fetch/`
-+/// answers with a redirect to the file itself (video-downloads.googleusercontent.com, which serves
-+/// the whole file but no byte ranges). Verified 2026-11-06 with KMMovies' Race 2 (2013) remux.
-+pub async fn resolve_skydrop(
-+    _client: &reqwest::Client,
-+    page_url: &str,
-+) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
-+    use reqwest::header::{CONTENT_LENGTH, COOKIE, LOCATION, REFERER, USER_AGENT};
-+    if !is_skydrop_url(page_url) {
-+        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
-+    }
-+    let page = Url::parse(page_url).map_err(|_| FourKHdHubError::InvalidUrl(page_url.into()))?;
-+    let origin = page.join("/").map_err(|_| FourKHdHubError::InvalidUrl(page_url.into()))?;
-+    let same_host = |u: &Url| u.scheme() == "https" && u.host_str() == page.host_str();
-+    // Its own client: the final answer is a redirect to read, not to follow into a multi-GB file.
-+    let client = crate::net::http_client_builder_base()
-+        .redirect(reqwest::redirect::Policy::none())
-+        .timeout(std::time::Duration::from_secs(12))
-+        .build()?;
-+    let ua = crate::net::DEFAULT_BROWSER_USER_AGENT;
-+    let mut cookies: Vec<String> = Vec::new();
-+
-+    let first = client.get(page.clone()).header(USER_AGENT, ua).send().await?.error_for_status()?;
-+    cookie_pairs(first.headers(), &mut cookies);
-+    let html = first.text().await.unwrap_or_default().to_ascii_lowercase();
-+    if cookies.is_empty() || html.contains("file not found") || html.contains("file has been removed") {
-+        return Err(FourKHdHubError::NoPlayableMirror("Skydrop: the file is not available".into()));
-+    }
-+
-+    let mut ready: Option<String> = None;
-+    for attempt in 0..8 {
-+        let resp = client
-+            .post(origin.join("resolve/").map_err(|_| FourKHdHubError::InvalidUrl(page_url.into()))?)
-+            .header(USER_AGENT, ua)
-+            .header(COOKIE, cookies.join("; "))
-+            .header(REFERER, page.as_str())
-+            .header("X-Requested-With", "XMLHttpRequest")
-+            .header(CONTENT_LENGTH, "0")
-+            .send()
-+            .await?;
-+        let status = resp.status();
-+        cookie_pairs(resp.headers(), &mut cookies);
-+        let body: serde_json::Value = resp.json().await.unwrap_or(serde_json::Value::Null);
-+        if let Some(url) = body.get("ready_url").and_then(serde_json::Value::as_str) {
-+            ready = Some(url.to_string());
-+            break;
-+        }
-+        if body.get("original_unavailable").and_then(serde_json::Value::as_bool) == Some(true) {
-+            return Err(FourKHdHubError::NoPlayableMirror("Skydrop: the original file is unavailable".into()));
-+        }
-+        let waiting = status == reqwest::StatusCode::SERVICE_UNAVAILABLE
-+            || body.get("pending").is_some()
-+            || body.get("busy").is_some();
-+        if !waiting && attempt >= 1 {
-+            break;
-+        }
-+        tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
-+    }
-+    let ready = ready.ok_or_else(|| FourKHdHubError::NoPlayableMirror("Skydrop did not prepare the file".into()))?;
-+    let ready_url = origin.join(&ready).map_err(|_| FourKHdHubError::InvalidUrl(ready.clone()))?;
-+    if !same_host(&ready_url) {
-+        return Err(FourKHdHubError::InvalidUrl(ready_url.to_string()));
-+    }
-+    let shown = client
-+        .get(ready_url.clone())
-+        .header(USER_AGENT, ua)
-+        .header(COOKIE, cookies.join("; "))
-+        .header(REFERER, page.as_str())
-+        .send()
-+        .await?;
-+    cookie_pairs(shown.headers(), &mut cookies);
-+    let fetch = client
-+        .post(origin.join("fetch/").map_err(|_| FourKHdHubError::InvalidUrl(page_url.into()))?)
-+        .header(USER_AGENT, ua)
-+        .header(COOKIE, cookies.join("; "))
-+        .header(REFERER, ready_url.as_str())
-+        .header(CONTENT_LENGTH, "0")
-+        .send()
-+        .await?;
-+    let location = fetch
-+        .headers()
-+        .get(LOCATION)
-+        .and_then(|v| v.to_str().ok())
-+        .ok_or_else(|| FourKHdHubError::NoPlayableMirror("Skydrop gave no file link".into()))?;
-+    let target = origin.join(location).map_err(|_| FourKHdHubError::InvalidUrl(location.into()))?;
-+    let url = validate_playback_url(target.as_str())?;
-+    Ok(vec![(url, "Skydrop".to_string(), Vec::new())])
 +}
 +
 +fn host_has(raw: &str, needles: &[&str]) -> bool {
@@ -1318,41 +1346,14 @@ index f1a30af..5fed2ad 100644
 +    candidates_at(client, &next, intent).await
 +}
 +
-+/// A FastDL page (CineVood "G-Direct"): `https://fastdl.<tld>/embed?download=…`.
-+pub fn is_fastdl_url(raw: &str) -> bool {
-+    host_has(raw, &["fastdl."])
-+}
-+
-+/// The file a FastDL page sends to: `/dl.php?link=https://video-downloads.googleusercontent.com/…`.
-+fn fastdl_target(html: &str) -> Option<String> {
-+    let at = html.find("dl.php?link=")? + "dl.php?link=".len();
-+    let rest = &html[at..];
-+    let end = rest.find(['"', '\'', '<', ' ']).unwrap_or(rest.len());
-+    let link = rest[..end].replace("&amp;", "&");
-+    link.starts_with("https://").then_some(link)
-+}
-+
-+/// FastDL: the page names a Google download URL (whole file, no byte ranges: plays, cannot seek).
-+pub async fn resolve_fastdl(
-+    client: &reqwest::Client,
-+    page_url: &str,
-+) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
-+    if !is_fastdl_url(page_url) {
-+        return Err(FourKHdHubError::InvalidUrl(page_url.into()));
-+    }
-+    let html = get_page(client, page_url, None).await?;
-+    let target = fastdl_target(&html).ok_or_else(|| FourKHdHubError::NoPlayableMirror("FastDL named no file".into()))?;
-+    Ok(vec![(validate_playback_url(&target)?, "G-Direct".to_string(), Vec::new())])
-+}
-+
 +/// A Vega Drive share page (CineVood "M-Drive"): `https://m-drive.<tld>/s/<id>`, which moves to `vegadrive.<tld>`.
 +pub fn is_vegadrive_url(raw: &str) -> bool {
 +    host_has(raw, &["m-drive.", "vegadrive."])
 +}
 +
 +/// Vega Drive (2026-12-09): the share page sets a session cookie; `/d/<id>/pixeldrain` then leads through
-+/// `/__vega_bridge/link/<id>?provider=pixeldrain` to a PixelDrain file (byte ranges), and `/go/<id>/skydrop` through
-+/// the same bridge to a Google file (no byte ranges). Each step only answers with the cookie and the page as referer.
++/// `/__vega_bridge/link/<id>?provider=pixeldrain` to a PixelDrain file. Its other server
++/// (`/go/<id>/skydrop`) leads to a Google file that cannot seek, and is not asked. Each step only answers with the cookie and the page as referer.
 +pub async fn resolve_vegadrive(page_url: &str) -> Result<Vec<(String, String, Vec<(String, String)>)>, FourKHdHubError> {
 +    use reqwest::header::{COOKIE, LOCATION, REFERER, USER_AGENT};
 +    if !is_vegadrive_url(page_url) {
@@ -1383,7 +1384,7 @@ index f1a30af..5fed2ad 100644
 +        .filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
 +        .ok_or_else(|| FourKHdHubError::Parse("Vega Drive share id missing".into()))?;
 +    let mut out = Vec::new();
-+    for (step, label) in [(format!("/d/{id}/pixeldrain"), "PixelDrain"), (format!("/go/{id}/skydrop"), "Vegadrop")] {
++    for (step, label) in [(format!("/d/{id}/pixeldrain"), "PixelDrain")] {
 +        let mut url = page.join(&step).map_err(|_| FourKHdHubError::InvalidUrl(step.clone()))?;
 +        let mut referer = page.to_string();
 +        for _ in 0..4 {
@@ -1601,7 +1602,7 @@ index f1a30af..5fed2ad 100644
  fn validate_greenmotors_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
-@@ -297,7 +791,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
+@@ -297,7 +666,10 @@ fn pixeldrain_api_url(raw: &str) -> Option<String> {
  fn validate_resolver_url(raw: &str) -> Result<(), FourKHdHubError> {
      let url = Url::parse(raw).map_err(|_| FourKHdHubError::InvalidUrl(raw.into()))?;
      let host = url.host_str().unwrap_or_default();
@@ -1613,7 +1614,7 @@ index f1a30af..5fed2ad 100644
      {
          return Err(FourKHdHubError::InvalidUrl(raw.into()));
      }
-@@ -468,6 +965,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
+@@ -468,6 +840,35 @@ pub fn score(url: &str, label: &str, intent: ResolutionIntent) -> u8 {
      }
  }
  
@@ -1649,7 +1650,7 @@ index f1a30af..5fed2ad 100644
  fn clean_label(label: &str) -> String {
      let clean = label.split_whitespace().collect::<Vec<_>>().join(" ");
      if clean.is_empty() {
-@@ -481,6 +1007,84 @@ fn clean_label(label: &str) -> String {
+@@ -481,6 +882,78 @@ fn clean_label(label: &str) -> String {
  mod tests {
      use super::*;
  
@@ -1668,16 +1669,13 @@ index f1a30af..5fed2ad 100644
 +    }
 +
 +    #[test]
-+    fn mcloud_fastdl_and_vegadrive_pages() {
++    fn mcloud_and_vegadrive_pages() {
 +        let mc = r#"<button id="downloadBtn">Generate</button><script>document.getElementById('downloadBtn').onclick = function() {
 +            window.location.assign("/0uz9c0ysdhyzyww?token=NkNoY3dnYm1MQW5JYXRw"); };</script>"#;
 +        assert_eq!(mcloud_next_url(mc, "https://mcloud.best/0uz9c0ysdhyzyww").as_deref(),
 +                   Some("https://mcloud.best/0uz9c0ysdhyzyww?token=NkNoY3dnYm1MQW5JYXRw"));
 +        assert_eq!(mcloud_next_url(r#"window.location.assign("https://evil.test/x")"#, "https://mcloud.best/a"), None);
-+        let fd = r#"<noscript><p><a href="/dl.php?link=https://video-downloads.googleusercontent.com/ADGPM2m-eF02">Continue</a></p></noscript>"#;
-+        assert_eq!(fastdl_target(fd).as_deref(), Some("https://video-downloads.googleusercontent.com/ADGPM2m-eF02"));
-+        assert!(is_mcloud_url("https://mcloud.best/bks6gj8xkixrk1j") && is_fastdl_url("https://fastdl.rest/embed?download=S0J"));
-+        assert!(!is_fastdl_url("https://dl.fastdlserver.site/?id=x"));
++        assert!(is_mcloud_url("https://mcloud.best/bks6gj8xkixrk1j"));
 +        assert!(is_vegadrive_url("https://m-drive.lol/s/Ojt") && is_vegadrive_url("https://one.vegadrive.me/s/Ojt"));
 +    }
 +
@@ -1715,10 +1713,7 @@ index f1a30af..5fed2ad 100644
 +    }
 +
 +    #[test]
-+    fn skydrop_and_hblinks_pages_are_recognised_only_over_https() {
-+        assert!(is_skydrop_url("https://w1.skydrop.sbs/download.php?id=abc"));
-+        assert!(!is_skydrop_url("http://w1.skydrop.sbs/download.php?id=abc"));
-+        assert!(!is_skydrop_url("https://evil.test/skydrop/download.php"));
++    fn hblinks_pages_are_recognised_only_over_https() {
 +        assert!(is_hblinks_url("https://hblinks.lol/archives/84440"));
 +        assert!(!is_hblinks_url("https://evil.test/hblinks/archives/1"));
 +    }
@@ -1734,7 +1729,7 @@ index f1a30af..5fed2ad 100644
      #[test]
      fn validates_and_encodes_unencoded_playback_paths() {
          let raw = "https://cdn.example.com/0:/Game of Thrones/Game.of.Thrones.S01E01.[1080p].mkv";
-@@ -499,6 +1103,15 @@ mod tests {
+@@ -499,6 +972,15 @@ mod tests {
          assert!(validate_playback_url("https://example.com/login.php").is_err());
      }
  
@@ -1750,7 +1745,7 @@ index f1a30af..5fed2ad 100644
      #[test]
      fn scores_mirrors_by_priority() {
          assert_eq!(
-@@ -577,4 +1190,19 @@ mod tests {
+@@ -577,4 +1059,19 @@ mod tests {
              Some("TEST_PAYLOAD_ABC123")
          );
      }
@@ -1846,10 +1841,10 @@ index 8e12a39..540ed00 100644
  }
 diff --git a/src/providers/hubsite/client.rs b/src/providers/hubsite/client.rs
 new file mode 100644
-index 0000000..e0b5325
+index 0000000..f2c3e3f
 --- /dev/null
 +++ b/src/providers/hubsite/client.rs
-@@ -0,0 +1,1060 @@
+@@ -0,0 +1,1061 @@
 +use super::imdb;
 +use super::index::{self, Entry, Group, PostFacts};
 +use super::page::{self, Link};
@@ -1895,15 +1890,16 @@ index 0000000..e0b5325
 +const PAGE_TTL: Duration = Duration::from_secs(600);
 +/// How long a search waits for the site's own search page (it only adds posts the sitemaps lack).
 +const SITE_SEARCH_WAIT: Duration = Duration::from_secs(6);
-+/// The file hosts the 4KHDHub resolver handles (Skydrop: KMMovies).
 +/// Titles among a search's first results whose posts are read for the work they link.
 +const REFINE_GROUPS: usize = 6;
 +/// Post pages read for that per search (the answers are kept), and per title opened.
 +const SEARCH_FACT_POSTS: usize = 24;
 +const TITLE_FACT_POSTS: usize = 48;
-+const RESOLVER_HOSTS: [&str; 15] = [
-+    "hubcloud.", "hubdrive.", "greenmotors.", "greenmountmotors.", "pixeldrain.", "skydrop.", "vcloud.", "gdflix.", "fastdlserver.",
-+    "gdlink.", "only-apis.", "mcloud.", "fastdl.", "m-drive.", "vegadrive.",
++/// The file hosts the 4KHDHub resolver handles. Not Skydrop (most of KMMovies) and FastDL (CineVood's
++/// "G-Direct"): they end at Google addresses that cannot seek, so a release that exists only there is not listed.
++const RESOLVER_HOSTS: [&str; 13] = [
++    "hubcloud.", "hubdrive.", "greenmotors.", "greenmountmotors.", "pixeldrain.", "vcloud.", "gdflix.", "fastdlserver.",
++    "gdlink.", "only-apis.", "mcloud.", "m-drive.", "vegadrive.",
 +];
 +
 +pub struct Loaded {
@@ -1994,15 +1990,15 @@ index 0000000..e0b5325
 +/// A link text naming a file host the resolver handles ("HubCloud", "Hub-Drive", "Pixeldrain").
 +fn names_resolver_host(text: &str) -> bool {
 +    let t: String = text.to_ascii_lowercase().chars().filter(char::is_ascii_alphanumeric).collect();
-+    ["hubcloud", "hubdrive", "pixeldrain", "skydrop", "greenmotors", "hblinks", "vcloud", "gdflix", "mcloud", "mdrive"].iter().any(|h| t.contains(h))
++    ["hubcloud", "hubdrive", "pixeldrain", "greenmotors", "hblinks", "vcloud", "gdflix", "mcloud", "mdrive"].iter().any(|h| t.contains(h))
 +}
 +
 +fn mirror_label(href: &str) -> String {
 +    let host = host_of(href);
 +    for (needle, label) in [("hubcloud.", "HubCloud"), ("hubdrive.", "HubDrive"), ("greenmotors.", "GreenMotors"),
-+                            ("greenmountmotors.", "GreenMotors"), ("pixeldrain.", "Pixeldrain"), ("skydrop.", "Skydrop"), ("vcloud.", "V-Cloud"), ("gdflix.", "GDFlix"), ("fastdlserver.", "GDFlix"),
++                            ("greenmountmotors.", "GreenMotors"), ("pixeldrain.", "Pixeldrain"), ("vcloud.", "V-Cloud"), ("gdflix.", "GDFlix"), ("fastdlserver.", "GDFlix"),
 +                            ("gdlink.", "GDFlix"), ("only-apis.", "GDFlix"),
-+                            ("mcloud.", "M-Cloud"), ("fastdl.", "G-Direct"), ("m-drive.", "M-Drive"), ("vegadrive.", "M-Drive")] {
++                            ("mcloud.", "M-Cloud"), ("m-drive.", "M-Drive"), ("vegadrive.", "M-Drive")] {
 +        if host.contains(needle) {
 +            return label.to_string();
 +        }
@@ -3602,7 +3598,7 @@ index 0000000..a3023e4
 +}
 diff --git a/src/providers/hubsite/mod.rs b/src/providers/hubsite/mod.rs
 new file mode 100644
-index 0000000..d86492b
+index 0000000..2857e96
 --- /dev/null
 +++ b/src/providers/hubsite/mod.rs
 @@ -0,0 +1,94 @@
@@ -3647,7 +3643,7 @@ index 0000000..d86492b
 +    SiteConfig { kind: ProviderKind::MoviesDrive, default_base: "https://new1.moviesdrive.cyou/", env: "MOVIEBOX_MOVIESDRIVE_URL", link_hosts: &["mdrive."] },
 +    SiteConfig { kind: ProviderKind::Movies4u, default_base: "https://new5.movies4u.garden/", env: "MOVIEBOX_MOVIES4U_URL", link_hosts: &["m4ulinks."] },
 +    SiteConfig { kind: ProviderKind::DudeFilms, default_base: "https://new1.dudefilms.church/", env: "MOVIEBOX_DUDEFILMS_URL", link_hosts: &["dflinks."] },
-+    // KMMovies (2026-11-06): each release links to a "magiclinks" page listing its file hosts (Skydrop resolves here).
++    // KMMovies (2026-11-06): each release links to a "magiclinks" page listing its file hosts.
 +    SiteConfig { kind: ProviderKind::KmMovies, default_base: "https://kmmovies.autos/", env: "MOVIEBOX_KMMOVIES_URL", link_hosts: &["magiclinks."] },
 +    // VegaMovies / RogMovies (2026-12-08, one family): each release heading links to a "nexdrive" page whose V-Cloud
 +    // mirror resolves like HubCloud (same software; one encoded step more, hubcloud::resolve_vcloud).
