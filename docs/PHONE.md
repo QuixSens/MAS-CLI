@@ -23,6 +23,11 @@ downloads. **Keep that file** (it is in no backup the app makes, and not in git)
 before another build can be installed. The bridge must be built once:
 `.\scripts\Build-MovieBoxBridge-Android.ps1 -Abi arm64-v8a`.
 
+## A file to share
+
+Double-click `Build-Phone-Apk.cmd`: it builds the signed release app as `build\android\Matinee.apk` and uploads nothing.
+Other people get no updates by themselves (those come through the owner's own Drive): send them a newer file.
+
 ## Update the phone without USB
 
 1. PC: double-click `Update-Phone.cmd`. It builds the release app and uploads it (about 26 MB) to the hidden Drive folder
