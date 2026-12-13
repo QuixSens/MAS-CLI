@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { PlayButtons, RemoveFromHistory } from "../components/Media";
 import { clock, duration, percent, titleHref } from "../format";
 import { go, libraryChanged, useApi, useToasts } from "../hooks";
+import { isTv } from "../tv/tv";
 import { SessionsTable } from "./Library";
 
 export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
@@ -49,8 +50,8 @@ export function MediaPage({ id, raw }: { id: string | null; raw?: boolean }) {
   const isSeries = data.kind === "series";
   return (
     <>
-      <button className="btn ghost small" onClick={() => history.back()} style={{ alignSelf: "flex-start" }}>
-        <Icon name="back" size={15} />Back</button>
+      {isTv() && <button className="btn ghost small" onClick={() => history.back()} style={{ alignSelf: "flex-start" }}>
+        <Icon name="back" size={15} />Back</button>}
       <section className="detail-head">
         <Art title={data.label} shape="poster" showTitle={false} image={data.artwork} fallback={data.frame} />
         <div className="detail-meta">

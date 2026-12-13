@@ -50,7 +50,7 @@ Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `wa
 | TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either) |
 
 UI conventions (the owner's preference): minimal, clean, only useful things. **It speaks like a streaming service:** no names of parts, sites' failures, platforms or files in messages. Errors go through `web/src/wording.ts` (`friendly`, `said`); the server's technical text stays for logs and tests. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
-Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\look.py <outdir> desk|phone|tv <route without #/>` (headless Edge, local-only helper).
+Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\look.py <outdir> desk|phone|tv <route without #/>` (headless Edge, local-only helper). After a layout change also `python -m tests.web.layout_check`: no block of any page may sit on one side of a wide window.
 
 ## Look and name
 Matinee since 2026-12-14: black and white (`#0b0b0c`, `#f5f3ef`), Instrument Sans, Phosphor icons (`components/Icon.tsx` only), the disc-on-a-horizon mark (`components/Brand.tsx`).

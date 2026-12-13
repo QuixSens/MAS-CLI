@@ -197,7 +197,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
     }
   };
   return (
-    <section className="panel" style={{ padding: 20, maxWidth: 760, marginBottom: 24 }}>
+    <section className="panel" style={{ padding: 20, marginBottom: 24 }}>
       <div className="section-head" style={{ margin: 0 }}>
         <h2 style={{ margin: 0 }}>Connect Trakt or TMDB</h2>
         <div className="segmented" role="group" aria-label="Catalog">

@@ -242,8 +242,9 @@ html:not(.tv) .card .art.poster::after, html:not(.tv) .anime-card .art::after { 
 
 /* ------------------------------------------------------------------ quieter pages */
 
-.page-settings > *, .page-stats > *, .page-downloads > *, .page-media > * { width: 100%; max-width: 1040px; }
-.page-settings { gap: 18px; }
+/* How wide a page is belongs to the page, never to the blocks in it: those always fill it, so a wide window cannot leave
+   them on one side (tests/web/layout_check.py). Settings is for reading: a narrower column, in the middle. */
+.page-settings { gap: 18px; padding-inline: max(var(--gutter), calc((100% - 1040px) / 2)); }
 .panel { border-color: transparent; }
 .add-form { padding: 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
 .fold > summary { cursor: pointer; color: var(--text-2); font-weight: 600; width: fit-content; margin-bottom: 12px; }

@@ -88,7 +88,7 @@ export function BackgroundTrailer({ trailers, active, muted, onShown, onEnd }: {
   const reveal = useRef(0);
   const { frame, say, loaded } = usePlayer(
     (s) => {
-      if (s === 1 && !reveal.current) reveal.current = window.setTimeout(() => setShown(true), 1100);
+      if (s === 1 && !reveal.current) reveal.current = window.setTimeout(() => setShown(true), 4200);      // YouTube shows its pause sign for the first 4 s
       if (s === 0) { setShown(false); setOver(true); }
     },
     (at, total) => { if (total > 20 && at > total - 6) { setShown(false); setOver(true); } },
