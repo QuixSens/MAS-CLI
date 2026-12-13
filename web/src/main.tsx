@@ -44,7 +44,7 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
     return (
       <Empty icon="alert" title="This page could not be shown"
         action={<button className="btn" onClick={() => window.location.reload()}>Reload</button>}>
-        Something went wrong while drawing it. Other pages still work from the sidebar.
+        Something went wrong. Please try again, or open another page.
       </Empty>
     );
   }
@@ -80,13 +80,11 @@ function App({ layout }: { layout: Layout }) {
   }, [phone]);
   const mainRef = useRef<HTMLElement>(null);
   const [mode, setModeState] = useState<Mode>(loadMode);
-  const [diag, setDiag] = useState<Diagnostics | null>(null);
   const [lost, setLost] = useState(false);
   useEffect(() => setSessionLostHandler(() => setLost(true)), []);
   const synced = useRef<number | null | undefined>(undefined);
   usePoll(() => {
     get<Diagnostics>("/diagnostics").then((d) => {
-      setDiag(d);
       // Another device's viewing arrived: what is on screen shows it without leaving the page.
       if (synced.current !== undefined && d.synced_change_at !== synced.current) libraryChanged();
       synced.current = d.synced_change_at ?? null;
@@ -106,9 +104,9 @@ function App({ layout }: { layout: Layout }) {
   if (lost) {
     return (
       <div className="state" style={{ minHeight: "100vh", justifyContent: "center" }}>
-        <Empty icon="alert" title="This window's session has ended"
+        <Empty icon="alert" title="Watch Tracker was closed"
           action={layout === "desktop" ? undefined : <button className="btn" onClick={() => window.location.reload()}>Open again</button>}>
-          {layout !== "desktop" ? "The app restarted in the background." : <>The website restarted or the session expired. Open it again with Start-Web (Start-Web.cmd in the project folder).</>}
+          {layout !== "desktop" ? "Open it again to continue." : "Please start it again from your computer to continue."}
         </Empty>
       </div>
     );
@@ -123,8 +121,8 @@ function App({ layout }: { layout: Layout }) {
     case "history": page = <HistoryPage />; break;
     case "stats": page = <StatsPage />; break;
     case "watchlist": page = <WatchlistPage />; break;
-    case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Local media is not on this device">Files on the PC are only browsable from the PC.</Empty>; break;
-    case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="My Drive is on the PC">Drive files play in the PC's player.</Empty>; break;
+    case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Not available on this device">Your local videos are on your computer.</Empty>; break;
+    case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="Not available on this device">My Drive is available on your computer.</Empty>; break;
     case "search": page = tv ? <SearchPage initial={loadMode()} /> : <Empty icon="compass" title="Page not found" action={<a className="btn" href="#/home">Go home</a>} />; break;
     case "media": page = <MediaPage key={route.param} id={route.param} raw={route.query.get("raw") === "1"} />; break;
     case "work": page = <FilmPage key={route.param} id={route.param} />; break;
@@ -141,7 +139,7 @@ function App({ layout }: { layout: Layout }) {
     <div className="app">
       <button className="skip-link" onClick={() => mainRef.current?.focus()}>Skip to content</button>
       {tv ? <div className="tv-top"><TvNav page={route.page} /><NowPlayingBar /></div>
-        : phone ? null : <Sidebar page={route.page} mode={shown} setMode={setMode} diag={diag} />}
+        : phone ? null : <Sidebar page={route.page} mode={shown} setMode={setMode} />}
       <div className="main">
         {!tv && (!phone || LIBRARY_PAGES.has(route.page)) && <header className="topbar">{!phone && <HistoryNav />}<Search mode={shown} /></header>}
         <main className="content" key={route.page + (route.param ?? "") + (route.page === "title" ? titleKey(route.query) : "")} ref={mainRef} tabIndex={-1}><PageBoundary>{page}</PageBoundary></main>

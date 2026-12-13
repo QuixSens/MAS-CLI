@@ -18,7 +18,7 @@ export function DownloadsPage() {
       <div className="page-head"><div><h1>Downloads</h1>
         {items.length > 0 && <p>{[`${bytes(used)} used`, r.data.free_bytes != null ? `${bytes(r.data.free_bytes)} free` : null].filter(Boolean).join(", ")}</p>}</div></div>
       {items.length === 0
-        ? <Empty icon="download" title="Nothing downloaded yet">Open a film or episode and press the download button next to a release.</Empty>
+        ? <Empty icon="download" title="Nothing downloaded yet">Download films and episodes to watch them offline.</Empty>
         : (
           <div className="panel list" aria-label="Downloads">
             {items.map((d) => {

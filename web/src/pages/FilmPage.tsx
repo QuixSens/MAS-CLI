@@ -4,11 +4,12 @@ import { Art } from "../components/Art";
 import { Empty, ErrorState, Menu, Notice, Progress, RailSection, StatusChip } from "../components/Bits";
 import { ConfirmDialog } from "../components/Confirm";
 import { Icon } from "../components/Icon";
-import { clock, dateTime, duration, relative, sourceLabel, titleHref } from "../format";
+import { clock, duration, relative, sourceLabel, titleHref } from "../format";
 import { go, libraryChanged, useApi, usePlay, useToasts } from "../hooks";
 import { SessionsTable } from "./Library";
+import { said } from "../wording";
 
-const msg = (e: unknown) => (e instanceof ApiError ? e.message : "The website could not reach its server.");
+const msg = (e: unknown) => (said(e));
 
 function fmtDate(v: number | string | null | undefined): string | null {
   if (v == null || v === "") return null;
@@ -38,7 +39,7 @@ export function FilmPage({ id }: { id: string | null }) {
   }, [target]);
 
   if (!valid) return <ErrorState error={new Error("bad id")} />;
-  if (target) return <FilmSkeleton hint="Following this film to its current page…" />;
+  if (target) return <FilmSkeleton hint="Loading…" />;
   if (wp.error && !wp.data) {
     return (
       <>
@@ -68,7 +69,7 @@ function FilmSkeleton({ hint }: { hint?: string }) {
 
 function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetadata>> }) {
   const m = md.data;
-  const { work, state } = wp;
+  const { work } = wp;
   const title = m?.title || work.title;
   const metaPending = md.loading && !m;
   const idStatus = m?.identity.status;
@@ -80,19 +81,16 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
 
       {m && idStatus && idStatus !== "matched" && (
         <Notice tone="warn">
-          <b>{idStatus === "ambiguous" ? "Several films could match this one." : idStatus === "error" ? "Could not identify this film."
-            : "This film is not identified yet."}</b>{" "}
-          {m.identity.note ?? "Details from the web are limited; your activity and playback below are not affected."}
+          Some details for this film aren't available yet.
         </Notice>
       )}
-      {wp.ambiguous.map((a, i) => <Notice key={i} tone="warn">{a}</Notice>)}
       {md.error && !m && (
         <div className="panel inline-error" role="alert">
-          <span className="muted">Film details could not be loaded ({msg(md.error)}). Your activity and playback still work.</span>
-          <button className="btn small" onClick={md.reload}><Icon name="refresh" size={14} />Retry</button>
+          <span className="muted">Some details couldn't be loaded.</span>
+          <button className="btn small" onClick={md.reload}><Icon name="refresh" size={14} />Try again</button>
         </div>
       )}
-      {metaPending && <div className="faint film-hint" role="status"><Icon name="loader" size={14} className="spin" /> Fetching film details… the first time can take up to 20 seconds.</div>}
+      {metaPending && <div className="faint film-hint" role="status"><Icon name="loader" size={14} className="spin" /> Loading details…</div>}
 
       <div className="film-cols">
         <div className="film-side">
@@ -108,7 +106,7 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
       </div>
 
       {m && m.related.filter((g) => g.items.length > 0).map((g) => (
-        <RailSection key={g.kind + g.title} title={g.title} posters link={<span className="faint">via {g.source}</span>}>
+        <RailSection key={g.kind + g.title} title={g.title} posters>
           {g.items.map((r, i) => <RelatedCard key={i} r={r} />)}
         </RailSection>
       ))}
@@ -120,21 +118,8 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
       )}
 
       <details className="film-fold">
-        <summary><h2>Viewing sessions <span className="faint">({wp.sessions.length})</span></h2></summary>
+        <summary><h2>Watch history</h2></summary>
         {wp.sessions.length ? <SessionsTable sessions={wp.sessions} showTitle /> : <div className="panel"><Empty icon="history" title="No sessions yet" /></div>}
-        {wp.completions.length > 0 && (
-          <div className="panel" style={{ padding: "14px 18px", marginTop: 14 }}>
-            <h3 style={{ marginBottom: 8 }}>Completions</h3>
-            <ul className="film-list">
-              {wp.completions.map((c, i) => (
-                <li key={i}>{dateTime(c.at)} <span className="faint">· {c.basis} · {c.source === "user" ? "marked by you" : c.source}</span></li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <p className="faint" style={{ marginTop: 12 }}>
-          <a href={`#/media/${state.lead}?raw=1`}>Technical details →</a> (identity key, aliases, watched intervals)
-        </p>
       </details>
 
       <Footer wp={wp} m={m} />
@@ -212,11 +197,11 @@ function Metric({ r, unit, name }: { r: Rating; unit: string; name?: string }) {
       ) : (
         <>
           <div className="rating-value off">Unavailable</div>
-          {r.note && <div className="rating-unit">{r.note}</div>}
+
         </>
       )}
-      {(r.via || asOf) && v != null && (
-        <div className="faint rating-small">{[r.via ? `via ${r.via}` : null, asOf ? `as of ${asOf}` : null].filter(Boolean).join(" · ")}
+      {asOf && v != null && (
+        <div className="faint rating-small">as of {asOf}
           {r.dated && <> <span className="chip warn">may be out of date</span></>}</div>
       )}
       {r.url && ext(r.url, <>{v != null ? "View" : "Check"} on {site} <Icon name="arrow" size={12} /></>, `${r.label} on ${site}`)}
@@ -246,8 +231,8 @@ function LetterboxdEmbed({ r, title }: { r: Rating; title: string }) {
   return (
     <div className="rating-metric">
       <div className="lb-embed" ref={box}>
-        {offline ? <div className="faint lb-note">Offline — Letterboxd's ratings chart can't load.</div>
-          : late && !loaded ? <div className="faint lb-note">Letterboxd's ratings chart didn't load (offline, or third-party content is blocked).</div>
+        {offline ? <div className="faint lb-note">Not available offline.</div>
+          : late && !loaded ? <div className="faint lb-note">Letterboxd ratings couldn't be loaded.</div>
           : near && r.embed && (
             <>
               {!loaded && <div className="skeleton lb-skel" role="status"><span className="faint">Loading Letterboxd ratings…</span></div>}
@@ -257,7 +242,7 @@ function LetterboxdEmbed({ r, title }: { r: Rating; title: string }) {
             </>
           )}
       </div>
-      {loaded && <div className="faint rating-small">Chart and weighted average by Letterboxd. Blank? Open it on Letterboxd.</div>}
+      {loaded && <div className="faint rating-small">Ratings by Letterboxd.</div>}
       {r.url && ext(r.url, <>View on Letterboxd <Icon name="arrow" size={12} /></>, "Film on Letterboxd")}
     </div>
   );
@@ -308,7 +293,7 @@ function RatingsSection({ m, pending }: { m: WorkMetadata | null; pending: boole
                   </table>
                 </div>
                 <p className="muted film-explain">{w.explanation}</p>
-                {w.missing.length > 0 && <p className="faint rating-small">Not counted (never treated as 0): {w.missing.map((x) => x.label).join(", ")}.</p>}
+                {w.missing.length > 0 && <p className="faint rating-small">Not included: {w.missing.map((x) => x.label).join(", ")}.</p>}
                 <div className="faint rating-small">Not endorsed by Letterboxd, IMDb or Rotten Tomatoes.</div>
               </>
             )}
@@ -353,8 +338,8 @@ function WatchPanel({ wp }: { wp: WorkPage }) {
   const set = async (completed: boolean) => {
     setBusy(true);
     try {
-      const r = await post<{ message: string }>(`/works/${work.id}/completed`, { completed });
-      push({ kind: "success", title: completed ? "Marked completed" : "Manual mark removed", body: r.message });
+      await post(`/works/${work.id}/completed`, { completed });
+      push({ kind: "success", title: completed ? "Marked as watched" : "Mark removed" });
       libraryChanged();
     } catch (e) {
       push({ kind: "error", title: "Could not change it", body: msg(e) }, 10000);
@@ -371,8 +356,7 @@ function WatchPanel({ wp }: { wp: WorkPage }) {
     <section className="panel film-panel" aria-labelledby="film-watch">
       <div className="watch-head">
         <h2 id="film-watch">Watch</h2>
-        <span title={state.rule}><StatusChip item={chipItem} /></span>
-        {state.completed_by === "manual" && <span className="chip outline">marked by you</span>}
+        <span><StatusChip item={chipItem} /></span>
       </div>
       {resumable && (
         <div className="film-progress">
@@ -391,16 +375,16 @@ function WatchPanel({ wp }: { wp: WorkPage }) {
           <button className="btn icon-btn" disabled={!!playing} title="Start over" aria-label="Start over"
             onClick={() => play({ media: { media_id: first.id } }, first.label, { fromStart: true })}><Icon name="restart" size={15} /></button>
         )}
-        {!state.completed && <button className="btn ghost" disabled={busy} onClick={() => set(true)}><Icon name="check" size={15} />Mark completed</button>}
-        {state.manual_marks > 0 && <button className="btn ghost" disabled={busy} onClick={() => set(false)}>Undo completed</button>}
+        {!state.completed && <button className="btn ghost" disabled={busy} onClick={() => set(true)}><Icon name="check" size={15} />Mark as watched</button>}
+        {state.manual_marks > 0 && <button className="btn ghost" disabled={busy} onClick={() => set(false)}>Undo watched</button>}
       </div>
       {wp.sources.length > 0 && (
         <div className="copies">
-          <div className="copies-head faint">{wp.sources.length > 1 ? "Your copies · each continues from the same point" : "Your copy"}</div>
+          <div className="copies-head faint">{wp.sources.length > 1 ? "Versions" : "Version"}</div>
           {wp.sources.map((s) => <CopyRow key={s.id} s={s} workId={work.id} many={wp.sources.length > 1} play={play} busy={!!playing} />)}
         </div>
       )}
-      {wp.sources.length === 0 && <p className="faint">No playable copy is recorded for this film.</p>}
+      {wp.sources.length === 0 && <p className="faint">Not available to play right now.</p>}
     </section>
   );
 }
@@ -434,14 +418,14 @@ function CopyRow({ s, workId, many, play, busy }: {
       <div className="copy-main">
         <b>{label}</b>
         <span className="faint ellipsis" title={file ? file.path : undefined}>
-          {file ? (file.exists ? file.path.split(/[\\/]/).pop() : "file missing") : s.last_watched_at ? `watched ${relative(s.last_watched_at)}` : ""}
+          {file ? (file.exists ? file.path.split(/[\\/]/).pop() : "File not found") : s.last_watched_at ? `watched ${relative(s.last_watched_at)}` : ""}
         </span>
       </div>
       <div className="copy-actions">
         {s.play.web ? (
           <button className="btn small" disabled={busy} onClick={() => play({ media: { media_id: s.id } }, s.label)}>
             <Icon name="play" size={12} />Play</button>
-        ) : <span className="faint" title={s.play.reason ?? ""}>not playable here</span>}
+        ) : <span className="faint" title={s.play.reason ?? ""}>Not available</span>}
         <Menu label={`More for the ${label} copy`} items={[
           video && { label: "Choose a release", icon: "layers", onSelect: () => { location.hash = titleHref(video.provider, video.subject); } },
           many && { label: "Not the same film?", icon: "x", onSelect: () => setOpen(true) },
@@ -648,14 +632,6 @@ function Footer({ wp, m }: { wp: WorkPage; m: WorkMetadata | null }) {
   return (
     <details className="film-footer film-fold">
       <summary><h2>About this data</h2></summary>
-      {m.stale && <div className="faint">Showing saved details; they could not be refreshed just now.</div>}
-      <ul className="provider-list">
-        {m.providers.map((p) => (
-          <li key={p.name}><b>{p.name}</b> <span className={`chip ${p.status === "ok" || p.status === "embed" ? "good" : p.status === "error" ? "warn" : "outline"}`}>{p.status.replace("_", " ")}</span>
-            {p.note && <span className="faint"> {p.note}</span>}</li>
-        ))}
-        {m.problems.map((p, i) => <li key={`p${i}`} className="faint">{p.provider}: {p.error}{p.stale ? " (showing older data)" : ""}</li>)}
-      </ul>
       <div className="faint film-attrib">
         <p>Data: Wikidata (CC0), Wikipedia (CC BY-SA)</p>
         {imdb && <p>IMDb ratings: Information courtesy of IMDb (https://www.imdb.com). Used with permission.</p>}

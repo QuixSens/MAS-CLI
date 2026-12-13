@@ -1,3 +1,4 @@
+import { said } from "../wording";
 import { useMemo, useState } from "react";
 import { ApiError, post, type DriveFile, type DriveStatus, type DriveStorage, type OlaFiles } from "../api";
 import { Empty, ErrorState, Loading, Menu, Progress } from "../components/Bits";
@@ -23,22 +24,22 @@ export function DrivePage() {
     setBusy(true);
     try {
       await post("/drive/connect", client ?? {});
-      push({ kind: "info", title: "Sign in to Google in your browser", body: "Use the account you keep for transfers. Access is read-only." }, 10000);
+      push({ kind: "info", title: "Sign in to Google in your browser", body: "Choose the account with your videos." }, 10000);
       status.reload();
     } catch (e) {
-      push({ kind: "error", title: "Could not start the sign-in", body: (e as Error).message }, 10000);
+      push({ kind: "error", title: "Could not start the sign-in", body: said(e) }, 10000);
     } finally {
       setBusy(false);
     }
   };
   const cancel = async () => {
     try { await post("/drive/connect", { cancel: true }); status.reload(); }
-    catch (e) { push({ kind: "error", title: "Could not cancel", body: (e as Error).message }); }
+    catch (e) { push({ kind: "error", title: "Could not cancel", body: said(e) }); }
   };
   const disconnect = async () => {
-    if (!window.confirm("Disconnect Google Drive? Your files stay in Drive; this PC forgets the sign-in.")) return;
+    if (!window.confirm("Disconnect Google Drive? Your files stay in Drive; you can connect again any time.")) return;
     try { await post("/drive/disconnect", {}); status.reload(); }
-    catch (e) { push({ kind: "error", title: "Could not disconnect", body: (e as Error).message }); }
+    catch (e) { push({ kind: "error", title: "Could not disconnect", body: said(e) }); }
   };
 
   return (
@@ -46,19 +47,19 @@ export function DrivePage() {
       <div className="page-head">
         <div>
           <h1>My Drive</h1>
-          <p>Videos you saved to your Google Drive. Progress is shared with the same film on other sources.</p>
+          <p>Videos saved in your Google Drive.</p>
         </div>
         {st?.connected && (
           <div className="toolbar">
-            {st.account && <span className="chip outline" title="The Google account this PC reads">{st.account}</span>}
+            {st.account && <span className="chip outline" title="Connected account">{st.account}</span>}
             <button className="btn small danger" onClick={disconnect}>Disconnect</button>
           </div>
         )}
       </div>
       {status.error ? <ErrorState error={status.error} retry={status.reload} /> : !st ? <Loading rows={3} /> :
         !st.installed ? (
-          <Empty icon="alert" title="rclone is not installed">
-            Run Setup-WatchTracker.cmd once more: it fetches rclone into tools\rclone. Then restart the website.
+          <Empty icon="alert" title="My Drive isn't set up">
+            Please run the Watch Tracker setup again to add it.
           </Empty>
         ) : !st.connected ? (
           <>
@@ -67,9 +68,8 @@ export function DrivePage() {
                 ? <div className="toolbar"><span className="faint"><Icon name="loader" size={15} className="spin" /> Finish the sign-in in your browser</span>
                     <button className="btn" onClick={cancel}>Cancel</button></div>
                 : <button className="btn primary" disabled={busy} onClick={() => connect()}>Connect Google Drive</button>}>
-              A Google sign-in page opens in your browser. Choose the account you keep for transfers. This PC only gets
-              read-only access, and the key stays in data\rclone on this PC. If Google says "Access blocked … rate limit",
-              press Cancel and use your own Google client below.
+              Sign in with Google to watch the videos in your Drive. If Google doesn't let you in, press Cancel and follow
+              the steps below.
             </Empty>
             {!st.connecting && <OwnClient busy={busy} onConnect={connect} />}
           </>
@@ -77,7 +77,7 @@ export function DrivePage() {
           <Empty icon="database" title="Waiting for Google…"
             action={<div className="toolbar"><span className="faint"><Icon name="loader" size={15} className="spin" /> Finish the sign-in in your browser</span>
               <button className="btn" onClick={cancel}>Cancel</button></div>}>
-            Sign in again with the account you keep for transfers.
+            Sign in again to continue.
           </Empty>
         ) : <DriveFiles canDelete={st.can_delete} onStatus={status.reload}
           onReconnect={async () => { await post("/drive/connect", { reconnect: true }); status.reload(); }} />}
@@ -93,7 +93,7 @@ function OwnClient({ busy, onConnect }: { busy: boolean; onConnect: (c: { client
   return (
     <section className="panel" style={{ padding: 16, marginTop: 16 }}>
       <div className="section-head" style={{ margin: 0 }}>
-        <h3 style={{ margin: 0 }}>Use your own Google client</h3>
+        <h3 style={{ margin: 0 }}>Trouble signing in?</h3>
         <button className="btn small" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Hide" : "Show steps"}</button>
       </div>
       {open && (
@@ -124,7 +124,6 @@ function OwnClient({ busy, onConnect }: { busy: boolean; onConnect: (c: { client
             <button className="btn primary" disabled={busy || !id.endsWith(".apps.googleusercontent.com") || secret.length < 10}
               onClick={() => onConnect({ client_id: id, client_secret: secret })}>Connect</button>
           </div>
-          <div className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>Both stay in data\rclone on this PC.</div>
         </>
       )}
     </section>
@@ -143,13 +142,13 @@ function DriveFiles({ onReconnect, canDelete, onStatus }: { onReconnect: () => P
   const act = async (fn: () => Promise<unknown>, fail: string) => {
     setWorking(true);
     try { await fn(); return true; }
-    catch (e) { push({ kind: "error", title: fail, body: (e as Error).message }, 10000); return false; }
+    catch (e) { push({ kind: "error", title: fail, body: said(e) }, 10000); return false; }
     finally { setWorking(false); }
   };
   const allowDelete = async () => {
     if (await act(() => post("/drive/allow-delete", {}), "Could not start the sign-in")) {
       setDoomed(null);
-      push({ kind: "info", title: "Approve in your browser", body: "Google asks to allow full access to this Drive, so files can be deleted." }, 10000);
+      push({ kind: "info", title: "Approve in your browser", body: "Google asks you to allow deleting files." }, 10000);
       onStatus();
     }
   };
@@ -184,10 +183,9 @@ function DriveFiles({ onReconnect, canDelete, onStatus }: { onReconnect: () => P
   }, [data, filter, hideWatched]);
   if (error instanceof ApiError && error.code === "drive_expired") {
     return (
-      <Empty icon="alert" title="Google ended the Drive sign-in"
+      <Empty icon="alert" title="Please sign in to Google again"
         action={<button className="btn primary" onClick={() => onReconnect().catch(() => {})}>Reconnect</button>}>
-        While your Google client is in Testing mode, Google ends its sign-in every 7 days. Reconnect opens Google's
-        sign-in page in your browser; choose the same account. (Publishing the client stops this.)
+        Your sign-in has expired.
       </Empty>
     );
   }
@@ -215,7 +213,7 @@ function DriveFiles({ onReconnect, canDelete, onStatus }: { onReconnect: () => P
       ) : null}
       {loading && !data ? <Loading rows={6} /> : groups.length === 0 ? (
         <Empty icon="video" title={data?.files.length ? "No videos match" : "No videos in this Drive yet"}>
-          {data?.files.length ? "Clear the filter to see everything." : "Transfer a file to this account from OMDrive or GDFlix, then press Refresh."}
+          {data?.files.length ? "Clear the filter to see everything." : "Videos you add to this Drive appear here."}
         </Empty>
       ) : groups.map(([folder, files]) => (
         <div key={folder} className="folder-group">
@@ -233,10 +231,10 @@ function DriveFiles({ onReconnect, canDelete, onStatus }: { onReconnect: () => P
               <span><b>Delete permanently</b><span className="faint">Frees {size(doomed?.size_bytes) ?? "its space"} now. Cannot be undone.</span></span></label>
             <label><input type="radio" name="del" checked={!permanent} onChange={() => setPermanent(false)} />
               <span><b>Move to trash</b><span className="faint">Restorable from drive.google.com for 30 days, but still uses storage until then.</span></span></label>
-            {doomed?.position && !doomed.watched ? <p className="warn-text">You are part-way through this one. Your progress stays in the tracker.</p> : null}
+            {doomed?.position && !doomed.watched ? <p className="warn-text">You are part-way through this one. Your progress is kept.</p> : null}
           </div>
         ) : (
-          <p>This PC can only read your Drive. Google will ask once more in your browser, this time to allow full access, so files can be deleted.</p>
+          <p>Google will ask you once more to allow this.</p>
         )}
       </ConfirmDialog>
       <ConfirmDialog open={emptying} busy={working} danger title="Empty the Drive's trash?" confirmLabel="Empty trash"
@@ -332,7 +330,7 @@ function OlaList({ q, title }: { q: string; title: string }) {
   const { data, error, loading, reload } = useApi<OlaFiles>(`/olamovies?${q}`);
   if (error) return <ErrorState error={error} retry={reload} />;
   if (loading && !data) return <Loading rows={3} />;
-  if (!data?.post) return <div className="faint">OlaMovies has no post for this title.</div>;
+  if (!data?.post) return <div className="faint">Nothing more for this title.</div>;
   if (data.files.length === 0) return <div className="faint">Its post (<a href={data.post.url} target="_blank" rel="noopener noreferrer">{data.post.name}</a>) has no file for this episode.</div>;
   return (
     <>

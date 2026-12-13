@@ -481,7 +481,7 @@ index e0e78d6..dbbcdca 100644
      }
      data_dir()
 diff --git a/src/net.rs b/src/net.rs
-index 82bbe5c..f3942af 100644
+index 82bbe5c..b273d50 100644
 --- a/src/net.rs
 +++ b/src/net.rs
 @@ -41,6 +41,12 @@ fn fallback_config() -> ResolverConfig {
@@ -510,7 +510,7 @@ index 82bbe5c..f3942af 100644
 +});
 +
 +// Addresses ISP filters answer with instead of the real site (Airtel's "restricted.rpz.airtelspam.com").
-+const FILTER_ADDRESSES: &[&str] = &["13.127.247.216", "202.56.230.30"];
++const FILTER_ADDRESSES: &[&str] = &["13.127.247.216", "202.56.230.30", "49.44.79.236"];
 +
 +/// Whether a system DNS answer is an ISP filter's block page rather than the site:
 +/// it passes through a response-policy-zone alias, or lands on a known block address.
@@ -4780,7 +4780,7 @@ index 02543ff..5bc7013 100644
                  ProviderKind::BdixDhakaFlix => "DhakaFlix",
                  ProviderKind::Addons => "Addon",
 diff --git a/src/providers/moviebox/adapt.rs b/src/providers/moviebox/adapt.rs
-index 55d1478..c2077de 100644
+index 55d1478..e31ee68 100644
 --- a/src/providers/moviebox/adapt.rs
 +++ b/src/providers/moviebox/adapt.rs
 @@ -561,6 +561,141 @@ pub fn moviebox_resource_item_to_release(item: &serde_json::Value) -> Release {
@@ -4925,10 +4925,48 @@ index 55d1478..c2077de 100644
  pub fn is_deprecation_notice_url(url: &str) -> bool {
      let lower = url.to_ascii_lowercase();
      lower.contains("1c7de0bd3393702d9191801f15f88f8d")
-@@ -820,6 +955,173 @@ mod tests {
+@@ -652,6 +787,14 @@ pub fn resolve_dash_manifest_from_policy(sign_cookie: &str) -> Option<String> {
+     None
+ }
+ 
++/// The height a stream address names as a folder: ".../low/480p/123/v1/index.mpd".
++fn resolution_in_path(url: &str) -> Option<u32> {
++    url.split(['?', '#']).next()?.split('/').find_map(|part| {
++        let digits = part.strip_suffix(['p', 'P'])?;
++        ((3..=4).contains(&digits.len())).then(|| digits.parse().ok()).flatten()
++    })
++}
++
+ pub fn moviebox_play_info_json_to_releases(
+     payload: &serde_json::Value,
+     season: usize,
+@@ -748,7 +891,10 @@ pub fn moviebox_play_info_json_to_releases(
+         parsed_resolutions.sort_unstable_by(|a, b| b.cmp(a));
+         parsed_resolutions.dedup();
+ 
+-        let res_list = if parsed_resolutions.is_empty() {
++        // "1080,720,480" over one 480p file: what the address says is what plays.
++        let res_list = if let Some(real) = resolution_in_path(&playable_url) {
++            vec![real]
++        } else if parsed_resolutions.is_empty() {
+             vec![1080]
+         } else {
+             parsed_resolutions
+@@ -820,6 +966,184 @@ mod tests {
      use super::*;
      use serde_json::json;
  
++    #[test]
++    fn a_stream_is_listed_once_at_the_resolution_it_really_has() {
++        let payload = serde_json::json!({"data": {"title": "Show", "streams": [{
++            "id": "1", "format": "DASH", "codecName": "hevc", "size": "227258806", "resolutions": "1080,720,480",
++            "url": "https://cdn.example.com/low/480p/20658195/v1/581973/index.mpd"}]}});
++        let out = moviebox_play_info_json_to_releases(&payload, 1, 1, "ua");
++        assert_eq!(out.len(), 1);
++        assert_eq!((out[0].quality.as_deref(), out[0].size_bytes), (Some("480p"), Some(227258806)));
++        assert_eq!(resolution_in_path("https://cdn.example.com/dash/1_0_0_1080_h265_518/index.mpd"), None);
++    }
++
 +    #[test]
 +    fn test_resource_position_reports_recovered_file_size() {
 +        let original = moviebox_resource_item_to_release(&json!({

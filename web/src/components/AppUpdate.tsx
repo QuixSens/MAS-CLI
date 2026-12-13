@@ -1,3 +1,5 @@
+import { said } from "../wording";
+import { friendly } from "../wording";
 import { useEffect, useRef, useState } from "react";
 import { get, post } from "../api";
 import { bytes } from "../format";
@@ -22,11 +24,11 @@ function useAppUpdate(on: boolean) {
     if (!wanted.current || !st || busy) return;
     wanted.current = false;
     if (st.state === "ready") install();
-    else if (st.error) push({ kind: "error", title: "The update was not downloaded", body: st.error });
+    else if (st.error) push({ kind: "error", title: "The update could not be downloaded", body: friendly(st.error) });
   }, [st, busy, push]);
   const ask = async (path: string) => {
     try { setSt(await post<UpdateStatus>(path)); }
-    catch (e) { wanted.current = false; push({ kind: "error", title: "Could not update", body: (e as Error).message }); }
+    catch (e) { wanted.current = false; push({ kind: "error", title: "Could not update", body: said(e) }); }
   };
   return {
     st, busy, check: () => ask("/app/update/check"),
@@ -65,7 +67,7 @@ export function UpdateSettings() {
     <section className="panel sync" style={{ padding: "16px 18px" }}>
       <h2 style={{ marginBottom: 4 }}>App</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        Version {st.name}. {st.state === "checking" ? "Looking for a newer one…" : st.error ? <span className="sync-bad">{st.error}</span>
+        Version {st.name}. {st.state === "checking" ? "Looking for a newer one…" : st.error ? <span className="sync-bad">{friendly(st.error)}</span>
           : st.latest ? `Version ${st.latest.name} is available.` : "Up to date."}
       </p>
       <div className="sync-actions">

@@ -48,7 +48,7 @@ from .artwork import Artwork
 from .images import POSTER, THUMB, WIDE, Images
 from .jobs import Jobs
 from .localmedia import LocalIndex, PlayPathError, check_play_path, tracker_state, VIDEO_EXTENSIONS
-from .catalog import Catalog, CatalogError
+from .catalog import Catalog, CatalogError, next_out
 from .metadata import Keys, MetadataError, MetadataService
 from .mydrive import DriveError, MyDrive
 from .olamovies import OlaError, OlaMovies
@@ -247,6 +247,7 @@ class WebApp:
                   methods=["POST"]),
             Route("/api/v1/video/status", self.api(self.video_status)),
             Route("/api/v1/catalog", self.api(self.catalog_home)),
+            Route("/api/v1/catalog/title", self.api(self.catalog_title)),
             Route("/api/v1/catalog/search", self.api(self.catalog_search)),
             Route("/api/v1/catalog/key", self.api(self.catalog_key, body=True), methods=["POST"]),
             Route("/api/v1/catalog/status", self.api(self.catalog_status)),
@@ -625,10 +626,18 @@ class WebApp:
         works = self._works(c)
         rows = [r for r in lib.up_next(c, started_s=self.cfg.tracking.resumable_min_seconds) if works.show_key(r) not in shown]
         nexts = {r["id"]: r["next_episode"] for r in rows}
-        items = self._grouped(c, rows, self._show_key, 12)
-        for it in items:
-            it["next_episode"] = nexts.get(it["id"])
-        return items
+        out = []
+        for it in self._grouped(c, rows, self._show_key, 12):
+            it["next_episode"], it["next_season"] = nexts.get(it["id"]), it["season"]
+            show = it["show"]
+            if show.get("anime") is None and it["next_episode"]:      # what is really out, when TMDB / Trakt knows it
+                aired = self.catalog.episodes_aired(show.get("title") or "", None)
+                at = next_out(aired, it["season"], it["next_episode"])
+                if at is None or (at != (it["season"], it["next_episode"]) and lib.episode_seen(c, it["parent_id"], *at)):
+                    continue
+                it["next_season"], it["next_episode"] = at
+            out.append(it)
+        return out
 
     def continue_watching(self, request):
         limit = _q_int(request, "limit", 60, 1, 200)
@@ -1769,6 +1778,15 @@ class WebApp:
         if src == "moviebox" or not self.catalog.configured:
             return {"configured": self.catalog.configured, "sources": self.catalog.sources(), "source": None, "rows": []}
         return {"configured": True, "sources": self.catalog.sources(), **self._catalog(self.catalog.home, src)}
+
+    def catalog_title(self, request):
+        """What a title officially consists of (seasons, episodes, synopsis): see Catalog.title_info."""
+        q = request.query_params
+        title, year = q.get("title", ""), q.get("year") or ""
+        if not title or len(title) > 300:
+            raise BadRequest("title is missing or too long")
+        return self.catalog.title_info(title, int(year) if year.isdigit() and len(year) == 4 else None,
+                                       q.get("series") == "1")
 
     def catalog_status(self, request):
         return self.catalog.status()

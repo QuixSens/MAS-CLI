@@ -30,12 +30,12 @@ function withTry(url: string, n: number): string {
   return n ? `${url}${url.includes("?") ? "&" : "?"}r=${n}` : url;
 }
 
-export function Art({ title, shape = "poster", showTitle = true, image: primary, fallback, frameBadge = "Frame", children, className = "", priority }: {
+export function Art({ title, shape = "poster", showTitle = true, image: primary, fallback, frameBadge = "", children, className = "", priority }: {
   title: string;
   shape?: "poster" | "backdrop" | "thumb" | "banner";
   showTitle?: boolean;
   image?: string | null;
-  /** Used when `image` is missing or fails to load (a frame from the file); shown with a "Frame" badge. */
+  /** Used when `image` is missing or fails to load (a frame from the file), with `frameBadge` on it when given. */
   fallback?: string | null;
   frameBadge?: string;
   children?: ReactNode;
@@ -95,7 +95,7 @@ export function Art({ title, shape = "poster", showTitle = true, image: primary,
       )}
       {showTitle && shape !== "thumb" && !loaded && <div className="art-title">{title}</div>}
       {useFallback && frameBadge && cur.status !== "failed" && (
-        <span className="art-frame" title="A frame from your file, not a poster">{frameBadge}</span>
+        <span className="art-frame" title="From your file">{frameBadge}</span>
       )}
       {children}
     </div>

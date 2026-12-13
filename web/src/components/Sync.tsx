@@ -1,3 +1,5 @@
+import { said } from "../wording";
+import { friendly } from "../wording";
 import { useEffect, useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
 import { get, post } from "../api";
@@ -53,7 +55,7 @@ export function SyncSettings() {
   const run = async (path: string, body: object, failed: string) => {
     setBusy(true);
     try { setSt(await post<SyncStatus>(path, body)); return true; }
-    catch (e) { push({ kind: "error", title: failed, body: (e as Error).message }); return false; }
+    catch (e) { push({ kind: "error", title: failed, body: said(e) }); return false; }
     finally { setBusy(false); }
   };
   const pair = async (text: string) => {
@@ -76,7 +78,7 @@ export function SyncSettings() {
 
   const show = async () => {
     try { setCode((await post<{ code: string }>("/sync/code")).code); }
-    catch (e) { push({ kind: "error", title: "Could not make the code", body: (e as Error).message }); }
+    catch (e) { push({ kind: "error", title: "Could not make the code", body: said(e) }); }
   };
 
   if (!st) return null;
@@ -85,18 +87,18 @@ export function SyncSettings() {
     <section className="panel sync" style={{ padding: "16px 18px" }}>
       <h2 style={{ marginBottom: 4 }}>Sync</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        Watch history, resume positions, the watchlist and your Trakt / TMDB connections on all your devices, through a private folder in your own Google Drive.
+        Your history, progress and watchlist on all your devices, kept private in your own Google Drive.
       </p>
       {st.connected ? (
         <>
           <dl className="kv">
             <dt>Status</dt>
-            <dd>{st.error ? <span className="sync-bad">{st.error}</span> : st.ok_at ? `Synced ${relative(st.ok_at)}` : "First sync running…"}</dd>
+            <dd>{st.error ? <span className="sync-bad">{friendly(st.error)}</span> : st.ok_at ? `Synced ${relative(st.ok_at)}` : "Syncing…"}</dd>
             <dt>This device</dt><dd>{st.device.name}</dd>
             <dt>Other devices</dt><dd>{others.length ? others.join(", ") : "None yet"}</dd>
             {!!st.clock_skew_s && Math.abs(st.clock_skew_s) > 120 && (
-              <><dt>Clock</dt><dd className="sync-bad">This device's clock is {Math.round(Math.abs(st.clock_skew_s) / 60)} min off. Correct it, or the order of your history will be wrong.</dd></>)}
-            {st.skipped > 0 && <><dt>Not read</dt><dd>{st.skipped} file(s) from a newer version. Update this device.</dd></>}
+              <><dt>Clock</dt><dd className="sync-bad">This device's clock is {Math.round(Math.abs(st.clock_skew_s) / 60)} minutes off. Please correct it to keep your history in order.</dd></>)}
+            {st.skipped > 0 && <><dt>Update needed</dt><dd>Another device uses a newer version. Please update this one.</dd></>}
           </dl>
           <div className="sync-actions">
             <button className="btn" disabled={busy} onClick={() => run("/sync/now", {}, "Could not sync")}><Icon name="refresh" size={15} />Sync now</button>
@@ -109,7 +111,7 @@ export function SyncSettings() {
               <Qr text={code} />
               <div>
                 <p><b>On the phone:</b> Watch Tracker, More, Settings, Scan code.</p>
-                <p className="muted">This code gives access to your sync folder. Show it only to your own devices. It hides by itself after two minutes.</p>
+                <p className="muted">Only use this code on your own devices. It is hidden again after two minutes.</p>
                 <div className="sync-actions">
                   <button className="btn small" onClick={() => navigator.clipboard.writeText(code)
                     .then(() => push({ kind: "success", title: "Code copied" }), () => push({ kind: "error", title: "Could not copy" }))}>Copy as text</button>
@@ -121,18 +123,18 @@ export function SyncSettings() {
         </>
       ) : canSignIn ? (
         <>
-          {st.sign_in_error && <p className="sync-bad">{st.sign_in_error}</p>}
+          {st.sign_in_error && <p className="sync-bad">{friendly(st.sign_in_error)}</p>}
           {st.has_client ? (
             <div className="sync-actions">
               <button className="btn primary" disabled={busy} onClick={() => run("/sync/connect", {}, "Could not connect")}>
                 <Icon name="cloud" size={15} />{st.signing_in ? "Open Google's page again" : "Connect Google Drive"}</button>
               {st.signing_in && <span className="muted">Waiting for you to allow it in the browser…</span>}
             </div>
-          ) : <p>Connect <a href="#/drive">My Drive</a> with your own Client ID first; sync uses the same one.</p>}
+          ) : <p>Connect <a href="#/drive">My Drive</a> first to turn on sync.</p>}
         </>
       ) : (
         <>
-          <p>On the PC, open Settings, Sync, Add a device. Then {isPhone() ? "scan the code it shows" : "enter the code here"}.</p>
+          <p>On your computer, open Settings and choose Add a device. Then {isPhone() ? "scan the code it shows" : "enter the code here"}.</p>
           <div className="sync-actions">
             {isPhone() && native()?.scanCode && <button className="btn primary" disabled={busy} onClick={() => native()!.scanCode!()}>Scan code</button>}
             <form className="sync-paste" onSubmit={(e) => { e.preventDefault(); void pair(typed); }}>
@@ -143,7 +145,7 @@ export function SyncSettings() {
           </div>
         </>
       )}
-      {isApp() && st.connected && st.code === "expired" && <p>Turn sync off here, then scan a new code from the PC.</p>}
+      {isApp() && st.connected && st.code === "expired" && <p>Please turn sync off here, then scan a new code from your computer.</p>}
     </section>
   );
 }

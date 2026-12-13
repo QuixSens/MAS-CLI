@@ -1,3 +1,4 @@
+import { said } from "../wording";
 import { useCallback, useEffect } from "react";
 import { post, type VideoDownload } from "../api";
 import { clock } from "../format";
@@ -30,11 +31,11 @@ export function useStartDownload(done: () => void) {
     push({ kind: "info", title: "Starting the download…" }, 4000);
     try {
       await post("/video/download", { release_id });
-      push({ kind: "success", title: "Downloading", body: isPhone() ? "It goes on in the background. Find it under More, Downloads."
-        : "It is listed under Downloads below; play it from there." });
+      push({ kind: "success", title: "Downloading", body: isPhone() ? "You can find it in More › Downloads."
+        : "You can find it under Downloads on this page." });
       done();
     } catch (e) {
-      push({ kind: "error", title: "Could not start the download", body: (e as Error).message });
+      push({ kind: "error", title: "Could not start the download", body: said(e) });
     }
   }, [push, done]);
 }
@@ -48,13 +49,13 @@ export function DownloadRow({ d, title, busy, onPlay, reload }: {
 }) {
   const { push } = useToasts();
   const act = async (path: string, body: object, failed: string) => {
-    try { await post(path, body); } catch (e) { push({ kind: "error", title: failed, body: (e as Error).message }); }
+    try { await post(path, body); } catch (e) { push({ kind: "error", title: failed, body: said(e) }); }
     reload();
   };
   const [label, tone] = STATE[d.state];
   const line = [d.state === "complete" ? size(d.size_bytes) : `${size(d.done_bytes) ?? "0 MB"}${d.size_bytes ? ` of ${size(d.size_bytes)}` : ""}`,
     d.state === "downloading" && d.speed_bps ? `${(d.speed_bps / 2 ** 20).toFixed(1)} MB/s` : null,
-    d.eta_s != null ? `${clock(d.eta_s)} left` : null, d.note, d.error].filter(Boolean).join(" · ");
+    d.eta_s != null ? `${clock(d.eta_s)} left` : null, d.error ? "Stopped. Press Continue to finish it" : null].filter(Boolean).join(" · ");
   const remove = () => {
     if (window.confirm(`Delete this download (${title ?? d.release})?`)) void act("/video/download/cancel", { download_id: d.download_id, delete: true }, "Could not delete");
   };
@@ -71,7 +72,7 @@ export function DownloadRow({ d, title, busy, onPlay, reload }: {
       <div className="toolbar">
         {(d.playable || !isPhone()) && (
           <button className="btn primary" disabled={busy || !d.playable}
-            title={d.playable ? (d.state === "complete" ? "Play the downloaded file" : "Play while it downloads (you can seek within what has arrived)") : "Starts once the first 48 MB have arrived"}
+            title={d.playable ? "Play" : "Ready to play in a moment"}
             onClick={onPlay}><Icon name="play" size={14} />Play</button>
         )}
         {running(d)

@@ -66,6 +66,7 @@ TTL = {"wd-entity": 30 * DAY, "wd-search": 7 * DAY, "wd-cand": 7 * DAY, "wd-labe
        "wd-related": 14 * DAY, "wiki": 30 * DAY, "wiki-thumb": 30 * DAY, "imdb": 2 * DAY, "tmdb": 7 * DAY,
        "tmdb-search": 7 * DAY, "omdb": 3 * DAY, "kitsu": 3 * DAY, "mal": DAY}
 FAIL_TTL_S = 15 * 60                 # a failed request is not repeated for this long
+TMDB_HOSTS = ("api.tmdb.org", "api.themoviedb.org")      # both TMDb's own; Indian networks cut off the second far more often
 IMDB_REFRESH_S = 2 * DAY
 IMDB_URL = "https://datasets.imdbws.com/title.ratings.tsv.gz"
 
@@ -294,7 +295,7 @@ class MetadataService:
         except (ValueError, UnicodeDecodeError) as e:
             raise MetadataError(f"bad JSON from {urllib.parse.urlsplit(url).hostname}: {e}") from None
 
-    def cached(self, kind: str, key: str, fetch, ttl: float | None = None):
+    def cached(self, kind: str, key: str, fetch, ttl: float | None = None, fail_ttl: float = FAIL_TTL_S):
         """fetch() through the cache. Fresh -> cached; due -> refetch; failure -> Stale(last good value).
         A LookupError (404) is a definitive "nothing there" and is cached as None."""
         ck = f"{kind}:{key}"
@@ -304,7 +305,7 @@ class MetadataService:
             value, at, ok = hit
             if ok and now - at < (ttl or TTL[kind]):
                 return value
-            if not ok and now - at < FAIL_TTL_S:
+            if not ok and now - at < fail_ttl:
                 raise Stale(value, "the provider failed a moment ago")
         try:
             value = fetch()
@@ -603,13 +604,28 @@ class MetadataService:
             return out
 
     # ------------------------------------------------------------ TMDb / OMDb (optional keys)
+    _tmdb_host = TMDB_HOSTS[0]
+
     def _tmdb(self, path: str, **params):
         headers = {}
         if self.keys.tmdb_token:
             headers["Authorization"] = f"Bearer {self.keys.tmdb_token}"
         else:
             params["api_key"] = self.keys.tmdb_key
-        return self._json(f"https://api.themoviedb.org/3{path}?" + urllib.parse.urlencode(params), headers)
+        # TMDb answers at two addresses of its own; some networks block or cut off one of them. The one that worked is asked first.
+        first = self._tmdb_host
+        for host in (first, *(h for h in TMDB_HOSTS if h != first)):
+            t0 = time.monotonic()
+            try:
+                out = self._json(f"https://{host}/3{path}?" + urllib.parse.urlencode(params), headers)
+                self._tmdb_host = host
+                return out
+            except MetadataError as e:
+                if not str(e).startswith("network"):
+                    raise
+                failed = e
+                log.info("%s did not answer after %.1f s: %s", host, time.monotonic() - t0, e)
+        raise failed
 
     def _tmdb_identify(self, title, year, duration):
         def fetch():

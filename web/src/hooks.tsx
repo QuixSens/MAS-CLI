@@ -2,11 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { ApiError, get, post, type FailureDetail, type Job } from "./api";
 import { clock } from "./format";
 import { isApp, isPhone } from "./tv/tv";
+import { friendly, said } from "./wording";
 
 // What the play toasts call the player: the desktop opens mpv, the Android app its own player screen.
 const PLAYER = () => isApp()
-  ? { opening: "Opening the player…", closed: "Player closed", playing: "Playing", launching: "Opening the player" }
-  : { opening: "Opening in mpv…", closed: "mpv closed", playing: "Playing in the mpv window", launching: "Opening mpv" };
+  ? { opening: "Opening…", closed: "Player closed", playing: "Playing", launching: "Opening the player" }
+  : { opening: "Opening…", closed: "Player closed", playing: "Playing", launching: "Opening the player" };
 
 // ------------------------------------------------------------------ data
 
@@ -291,24 +292,19 @@ export type PlayTarget =
 
 const WAITING = new Set(["resolving", "launching"]);
 
-/** The newest human-readable line of a job: anime-sh's own status messages first. */
+/** What a starting video is doing, in the viewer's words (the job's own lines are for the logs). */
 export function jobStatus(job: Job): string | null {
   for (let i = job.events.length - 1; i >= 0; i--) {
     const e = job.events[i];
-    if (e.kind === "status" && e.message) return e.message;
-    if (job.kind === "video") {
-      if (e.kind === "resolving") return e.stage === "releases" ? "Asking MovieBox for releases…" : "Resolving the stream…";
-      if (e.kind === "release") return `Release: ${e.filename ?? ""}`;
-      if (e.kind === "launched") return `${PLAYER().launching}${e.via_sidecar ? " (DASH, through MovieBox's stream proxy)" : ""}…`;
-      continue;
-    }
-    if (e.kind === "resolving") return e.stage === "metadata" ? "Looking the show up…" : "Finding a source…";
-    if (e.kind === "launching") return `${PLAYER().launching}${e.proxied ? " (through the stream proxy)" : ""}…`;
+    if (e.kind === "launched" || e.kind === "launching") return "Opening the player…";
+    if (e.kind === "status" && e.message)
+      return /another|next|other source|not offered|would not|restarted|lower/i.test(e.message) ? "Trying another version…" : "Getting it ready…";
+    if (e.kind === "resolving") return "Finding the best version…";
   }
   return null;
 }
 
-/** Start playback in mpv and follow the job until mpv is playing, or it failed. */
+/** Start playback and follow the job until the player is playing, or it failed. */
 export function usePlay(onDone?: () => void) {
   const { push, update } = useToasts();
   const [busy, setBusy] = useState<string | null>(null);
@@ -331,20 +327,22 @@ export function usePlay(onDone?: () => void) {
           if (WAITING.has(job.state)) update(tid, { kind: "info", title: PLAYER().opening, body: line ? `${label} · ${line}` : label }, 0);
         }
         if (job.state === "failed") {
-          update(tid, { kind: "error", title: "Could not play", body: job.message ?? label }, 10000);
-          setFailure({ message: job.message ?? label, details: job.details ?? [] });
+          const why = friendly(job.message, null);
+          console.warn("could not play:", job.message, job.details);
+          update(tid, { kind: "error", title: "Can't play this right now", body: label }, 10000);
+          setFailure({ message: why, details: job.details ?? [] });
         } else if (job.state === "ended" || job.state === "cancelled") {
-          update(tid, { kind: "info", title: PLAYER().closed, body: job.message ?? label }, 6000);
+          update(tid, { kind: "info", title: PLAYER().closed, body: label }, 6000);
         } else if (WAITING.has(job.state)) {
-          update(tid, { kind: "info", title: "Still opening…", body: `${label} - it will appear in Now playing when it starts.` }, 8000);
+          update(tid, { kind: "info", title: "Still opening…", body: label }, 8000);
         } else {
           const ep = job.kind === "anime" && job.episode != null ? ` · Episode ${job.episode}` : "";
           const at = job.start > 0 ? ` from ${clock(job.start)}` : "";
           update(tid, { kind: "success", title: PLAYER().playing, body: `${job.label || label}${ep}${at}` }, 5000);
         }
       } catch (e) {
-        const msg = e instanceof ApiError ? e.message : "The website could not reach its server.";
-        update(tid, { kind: "error", title: "Could not play", body: msg }, 10000);
+        const msg = said(e);
+        update(tid, { kind: "error", title: "Can't play this right now", body: msg }, 10000);
         setFailure({ message: msg, details: [] });
       } finally {
         setBusy(null);

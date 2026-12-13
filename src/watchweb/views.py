@@ -16,8 +16,7 @@ ORIGINS = (("anilist:", "anime"), ("mal:", "anime"), ("moviebox:", "moviebox"), 
 # Where a title is resumed in Phase 1. Anime and MovieBox titles are listed
 # and tracked like everything else, but are played from their apps until the
 # website integrates them (Phases 2 and 3).
-PLAY_ELSEWHERE = {"anime": "anime-sh is not installed here (envs\\anime-sh); resume it with .\\run-anime.ps1 once it is.",
-                  "moviebox": "Resume it in MovieBox-TUI (.\\run-moviebox.ps1); the website plays it once the MovieBox bridge is built (scripts\\Build-MovieBoxBridge.ps1)."}
+PLAY_ELSEWHERE = {"anime": "Not available on this device.", "moviebox": "Not available on this device."}
 # Set by the app: whether anime-sh runs inside the website (Phase 2), and
 # whether the MovieBox bridge is built (Phase 3: MovieBox and 4KHDHub titles).
 ANIME_IN_WEB = {"enabled": False}
@@ -122,21 +121,21 @@ def play_capability(conn, cfg, media_id, origin) -> dict:
         row = conn.execute("SELECT identity_key, kind FROM media WHERE id=?", (media_id,)).fetchone()
         if row is not None and row["kind"] in ("movie", "episode") and provider_of(row["identity_key"]) in VIDEO_PROVIDERS:
             return {"web": True, "reason": None}
-        return {"web": False, "reason": "Play this one in MovieBox-TUI (.\\run-moviebox.ps1)."}
+        return {"web": False, "reason": "Not available to play here."}
     if origin in PLAY_ELSEWHERE:
         return {"web": False, "reason": PLAY_ELSEWHERE[origin]}
     plan = actions.resume_plan(conn, cfg, media_id)
     if plan is None:
-        return {"web": False, "reason": "unknown title"}
+        return {"web": False, "reason": "Not available to play here."}
     if plan.route == "mpv" and plan.target_kind == "file":
         return {"web": True, "reason": None}
     if plan.route == "drive":
         if not DRIVE_IN_WEB["enabled"]:
-            return {"web": False, "reason": "Drive files play from the website on the PC (My Drive)."}
+            return {"web": False, "reason": "Available on your computer."}
         return {"web": True, "reason": None}
     if plan.route == "mpv":
-        return {"web": False, "reason": "Online streams are not played from the website yet."}
-    return {"web": False, "reason": "No playable file is known for this title (moved or deleted?)."}
+        return {"web": False, "reason": "Not available to play here."}
+    return {"web": False, "reason": "This video was moved or deleted."}
 
 
 def media_detail(conn, cfg, d: dict, works=None) -> dict:

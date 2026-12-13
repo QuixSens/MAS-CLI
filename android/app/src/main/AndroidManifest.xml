@@ -21,6 +21,7 @@
     <application
         android:name=".App"
         android:allowBackup="false"
+        android:largeHeap="true"
         android:banner="@drawable/banner"
         android:icon="@drawable/ic_launcher"
         android:label="Watch Tracker"

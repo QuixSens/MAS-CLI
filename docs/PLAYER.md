@@ -48,6 +48,7 @@ close. Controls fade after 2.6 s without movement; they stay while paused, a men
 | Keys | |
 |---|---|
 | Space / K, click the picture | play / pause (double-click: fullscreen) |
+| **hold Space** | plays at 2x until released (after 0.3 s; `hold_begin` / `hold_end` in `main.lua`; never saved as the show's speed) |
 | Left / Right, J / L, Shift+Left / Right | seek 5 / 10 / 30 s |
 | Up / Down, wheel, M | volume, mute |
 | F, F11, Esc | fullscreen / leave |
@@ -97,7 +98,7 @@ caption style, preferred audio/subtitle language, remaining-time toggle. Launche
 
 * **Skip intro / recap / credits** appears where the file has chapters with such titles, or where you marked the intro for this
   show (Settings > This show). anime-sh already skips intros automatically from AniSkip data inside the player.
-* **Picture-in-picture**: mpv has none. "Keep on top" (T) is the closest honest equivalent.
+* **Picture-in-picture**: not wanted by the owner. "Keep on top" (T) stays.
 * **Load errors**: mpv exits when a file cannot open (anime-sh then tries the next host), so there is no window to show an error
   in; the website reports those. Mid-playback stalls show a spinner with the cache percentage and, after 10 s, how to give up.
   Short network interruptions are absorbed by ffmpeg's reconnect (`mpv.conf`: `stream-lavf-o=reconnect=1,...`).
@@ -218,6 +219,28 @@ Audio and subtitle track ids are never assumed: menus list `track-list` and sele
   next-episode button starts a new session. No dead buttons are shown.
 * Intro/recap/credits skipping needs chapter titles (none in anime-sh HLS or MovieBox); the per-show intro range covers the rest.
 * The matrix needs a person's desktop (real input) and cannot run unattended; `tests\realplay\test_matrix.py` is opt-in (`RP_RUN=1`).
+
+## Picture quality (2026-12-13)
+
+`scripts\picture.lua` decides at start. On mains power with a real graphics card it names that card (`d3d11-adapter`) and turns on the
+`high-quality` profile, `video-sync=display-resample` and light debanding; on battery or with only the built-in graphics mpv keeps
+its defaults. Measured with a 24 fps film on the 3200x2000 165 Hz screen:
+
+| | time per frame | result |
+|---|---|---|
+| before (Intel, defaults) | 22 ms (1080p), 28 ms (4K HDR) | no sync to the screen |
+| Intel, high quality | 56 ms | too slow (a frame lasts 41.7 ms) |
+| RTX 4060, high quality | 3.1 ms (1080p), 5.2 ms (4K HDR) | 0 dropped, 0 delayed |
+
+**Settings > Graphics** in the player: *Best picture* (the above) or *Power saver*, which stays on the integrated graphics even when
+plugged in (`graphics` in `wt-player.json`; takes effect with the next video).
+
+The player opens about 1 s later, because Windows has to wake the card. Opt out for good in `local.conf`: `script-opts-append=picture-auto=no`,
+or name your own `d3d11-adapter` there. Do **not** name a card in `mpv.conf`: mpv does not start when it is missing.
+The network buffer is 512 MiB ahead and 128 MiB back; after a stall it gathers 3 s before going on.
+
+Limits that no setting removes: the picture is only as good as the uploaded file; a single file has no adaptive quality; HDR is
+converted on a screen without HDR; the Balanced sound profile mixes surround down to stereo (Original does not).
 
 ## Changes 2026-12-02
 

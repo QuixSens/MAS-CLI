@@ -125,7 +125,6 @@ class PlayerActivity : AppCompatActivity() {
     private var scrubHeld = 0
     private var stallS = 0
     private var bufferingSince = 0L
-    private var seekingShown = false
     private var quietUntil = 0L                    // programmatic play/pause (rebuilds) must not look like user actions
 
     // sound
@@ -301,7 +300,7 @@ class PlayerActivity : AppCompatActivity() {
 
         // loading
         loading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.VISIBLE }
-        loading.addView(ProgressBar(this).apply { isIndeterminate = true }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
+        loading.addView(ProgressBar(this).apply { isIndeterminate = true; indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT) }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         loadingText = label(13f, Ui.TEXT).apply { setPadding(0, dp(12f), 0, 0); gravity = Gravity.CENTER; setShadowLayer(6f, 0f, 1f, Color.BLACK); text = "Opening…" }
         loading.addView(loadingText)
         root.addView(loading, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
@@ -355,6 +354,7 @@ class PlayerActivity : AppCompatActivity() {
                 ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 700)
                 return true
             }
+            override fun onLongPress(e: MotionEvent) = hold(true)
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (panelOpen) closePanel(restoreFocus = false) else if (cardKind.isEmpty()) setControls(!controlsVisible)
                 return true
@@ -362,11 +362,27 @@ class PlayerActivity : AppCompatActivity() {
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 val p = player ?: return true
                 if (panelOpen || cardKind.isNotEmpty()) return true
-                when { e.x < root.width / 3f -> scrubBy(-10_000); e.x > root.width * 2 / 3f -> scrubBy(10_000); else -> togglePlay(p) }
+                when { e.x < root.width / 3f -> skip(-10_000); e.x > root.width * 2 / 3f -> skip(10_000); else -> togglePlay(p) }
                 return true
             }
         })
-        root.setOnTouchListener { _, e -> g.onTouchEvent(e); true }
+        // two fingers apart: the picture fills the screen; together: the whole picture again
+        val pinch = android.view.ScaleGestureDetector(this, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            private var total = 1f
+            override fun onScaleBegin(d: android.view.ScaleGestureDetector): Boolean { total = 1f; return !panelOpen && cardKind.isEmpty() && !holding }
+            override fun onScale(d: android.view.ScaleGestureDetector): Boolean { total *= d.scaleFactor; return true }
+            override fun onScaleEnd(d: android.view.ScaleGestureDetector) {
+                val to = if (total > 1.08f) 2 else if (total < 0.93f) 0 else return
+                prefs.resize = to; playerView.resizeMode = resizeFor(to)
+                flash(if (to == 2) "Zoomed to fill" else "Original size")
+            }
+        }).apply { isQuickScaleEnabled = false }             // a double tap skips; it is not the start of a zoom
+        root.setOnTouchListener { _, e ->
+            pinch.onTouchEvent(e)
+            g.onTouchEvent(e)
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) hold(false)
+            true
+        }
         panel.isClickable = true                       // a tap between two rows is not a tap beside the panel
         bottomBar.setOnTouchListener { _, e -> e.y > dp(60f) }        // nor one between two buttons
         seekBar.onDrag = { at, done ->
@@ -384,6 +400,33 @@ class PlayerActivity : AppCompatActivity() {
             insets
         }
     }
+
+    /** Held on the picture: double speed until the finger is lifted. */
+    private var speed = 1f                          // the viewer's chosen speed, which holding does not change
+    private var holding = false
+    private fun hold(on: Boolean) {
+        if (on == holding) return
+        val p = player ?: return
+        if (on && (!p.isPlaying || panelOpen || cardKind.isNotEmpty())) return
+        holding = on
+        p.setPlaybackSpeed(if (on) maxOf(2f, speed * 1.5f).coerceAtMost(3f) else speed)
+        ui.removeCallbacks(hideHint)
+        if (on) {
+            root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            setControls(false)
+            hint.text = "${speedName(p.playbackParameters.speed)} speed"; hint.visibility = View.VISIBLE
+        } else hint.visibility = View.GONE
+    }
+
+    /** Double tap: skips without bringing every control over the picture. */
+    private fun skip(ms: Long) {
+        val p = player ?: return
+        scrubBy(ms, quiet = !controlsVisible)
+        val by = (scrubTarget - p.currentPosition) / 1000.0
+        flash("${if (ms < 0) "−" else "+"}${Math.round(kotlin.math.abs(by) / 10) * 10} seconds")
+    }
+
+    private fun flash(text: String) { hint.text = text; hint.visibility = View.VISIBLE; ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 900) }
 
     private var swipe = 0                           // 0 undecided, 1 brightness, 2 volume, 3 neither
     private var swipeLevel = 0f
@@ -517,7 +560,7 @@ class PlayerActivity : AppCompatActivity() {
         val params = currentSoundParams()
         soundProc.update(params)
         builtShape = params.shape
-        seekingShown = false; quietUntil = System.currentTimeMillis() + 1500
+        quietUntil = System.currentTimeMillis() + 1500
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink {
                 val b = DefaultAudioSink.Builder(context)
@@ -548,9 +591,17 @@ class PlayerActivity : AppCompatActivity() {
             }
         }.setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)     // the FFmpeg audio decoder, after the device's own
-        val load = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 50_000, 1_500, 4_000)
-            .setPrioritizeTimeOverSizeThresholds(false).build()
+        // A phone moves between networks and has the memory: a longer reserve, and the last seconds kept so that going
+        // back 10 s is instant. The size limit counts both, so the part behind stays short.
+        val load = DefaultLoadControl.Builder().apply {
+            if (isTv) setBufferDurationsMs(15_000, 50_000, 1_500, 4_000)
+            else {
+                val heapMb = (getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).largeMemoryClass
+                setBufferDurationsMs(50_000, 120_000, 1_500, 3_000)
+                setBackBuffer(12_000, true)
+                setTargetBufferBytes((heapMb * 2 / 5).coerceIn(96, 256) * 1024 * 1024)
+            }
+        }.setPrioritizeTimeOverSizeThresholds(false).build()
         val p = ExoPlayer.Builder(this)
             .setRenderersFactory(renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(MkvIndexDataSource.Factory(httpFactory!!.factory)))
@@ -560,9 +611,15 @@ class PlayerActivity : AppCompatActivity() {
             .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
             .build()
         if (carry != null) p.trackSelectionParameters = carry.trackSelectionParameters
+        holding = false; hint.visibility = View.GONE
+        if (speed != 1f) p.setPlaybackSpeed(speed)          // also after a reconnect, and for the next episode
         setup?.invoke(p)
         p.addListener(listener)
         p.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onVideoDisabled(t: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, c: androidx.media3.exoplayer.DecoderCounters) {
+                Log.i(TAG, "picture: ${c.renderedOutputBufferCount} frames shown, ${c.droppedBufferCount} dropped (at most ${c.maxConsecutiveDroppedBufferCount} in a row)")
+            }
+            override fun onVideoDecoderInitialized(t: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { Log.i(TAG, "picture decoder: $name") }
             override fun onAudioTrackInitialized(t: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, cfg: AudioSink.AudioTrackConfig) {
                 val enc = when (cfg.encoding) { C.ENCODING_PCM_16BIT -> "PCM16"; C.ENCODING_PCM_FLOAT -> "PCMfloat"; C.ENCODING_AC3 -> "AC3 passthrough"
                     C.ENCODING_E_AC3, C.ENCODING_E_AC3_JOC -> "E-AC3 passthrough"; C.ENCODING_DTS -> "DTS passthrough"; else -> "enc ${cfg.encoding}" }
@@ -585,7 +642,7 @@ class PlayerActivity : AppCompatActivity() {
         val mi = mediaItem ?: return
         val pos = p.currentPosition.coerceAtLeast(0)
         val wasPlaying = p.playWhenReady
-        showLoading("Applying sound profile…")
+        showLoading("Changing the sound…")
         p.removeListener(listener); p.release(); player = null; playerView.player = null
         buildPlayer(mi, pos, null, carry = p)
         player?.playWhenReady = wasPlaying
@@ -680,7 +737,7 @@ class PlayerActivity : AppCompatActivity() {
                     hideLoading(); retries = 0; stallS = 0; bufferingSince = 0
                     if (!it.opened) {
                         if (!p.isCurrentMediaItemSeekable) {
-                            if (!it.local) { failOver(it, "not_seekable", "This source can't seek in the file."); return }
+                            if (!it.local) { failOver(it, "not_seekable", "Skipping is not available for this video."); return }
                             if (it.startMs >= 60_000 && !it.fromZero) { cannotResume(p, it); return }
                         }
                         it.opened = true
@@ -690,7 +747,7 @@ class PlayerActivity : AppCompatActivity() {
                     }
                 }
                 Player.STATE_BUFFERING -> { if (bufferingSince == 0L) bufferingSince = System.currentTimeMillis()
-                    ui.postDelayed({ if (player?.playbackState == Player.STATE_BUFFERING && item?.opened == true) showLoading(if (seekingShown) "Seeking…" else "Buffering…") }, 600) }
+                    ui.postDelayed({ if (player?.playbackState == Player.STATE_BUFFERING && item?.opened == true) showLoading("") }, 600) }
                 Player.STATE_ENDED -> onEnded(p)
             }
             if (state != Player.STATE_BUFFERING) bufferingSince = 0
@@ -797,7 +854,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         if (!it.opened && generateSequence<Throwable>(error) { it.cause }.any { it is NoRangesException }) {
-            failOver(it, "not_seekable", "This source can't seek in the file.")
+            failOver(it, "not_seekable", "Skipping is not available for this video.")
             return
         }
         val auto = kind == Kind.NETWORK || kind == Kind.TEMPORARY || (kind == Kind.OTHER && it.opened)
@@ -805,7 +862,7 @@ class PlayerActivity : AppCompatActivity() {
         if (auto && retries < limit) {
             retries++
             val delay = 1500L * retries
-            showLoading(if (it.opened) "Connection lost. Reconnecting (${retries}/$limit)…" else "Retrying…")
+            showLoading(if (it.opened) "Reconnecting…" else "Opening…")
             retryScheduled = true
             ui.removeCallbacks(retryRunnable); ui.postDelayed(retryRunnable, delay)
             return
@@ -818,12 +875,12 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val msg = when (kind) {
-            Kind.NETWORK -> "The video server can't be reached. Check the network connection."
-            Kind.TEMPORARY -> "The source is temporarily unavailable."
-            Kind.EXPIRED -> "This stream link has expired or was refused. Go back and open the title again for a fresh link."
-            Kind.MISSING -> "The video is no longer available at its source."
-            Kind.FORMAT, Kind.AUDIO_PCM -> "This ${if (App.instance.isTv) "TV" else "phone"} can't play this video or audio format. Try another release."
-            Kind.OTHER -> "Playback stopped unexpectedly."
+            Kind.NETWORK -> "Please check your internet connection and try again."
+            Kind.TEMPORARY -> "This video is temporarily unavailable. Please try again."
+            Kind.EXPIRED -> "This video is no longer available here. Go back and start it again."
+            Kind.MISSING -> "This version is no longer available. Please choose another."
+            Kind.FORMAT, Kind.AUDIO_PCM -> "This version can't be played on this device. Please choose another."
+            Kind.OTHER -> "Something went wrong. Please try again."
         }
         val retryable = kind == Kind.NETWORK || kind == Kind.TEMPORARY || kind == Kind.EXPIRED || kind == Kind.OTHER
         if (!it.opened) {                 // never started: report at once so the caller can try another source
@@ -840,7 +897,7 @@ class PlayerActivity : AppCompatActivity() {
         closeItem("error", finishScreen = false)
         setControls(false); hideCard()
         waitingId = it.id
-        showLoading("That source didn't open. Trying another…")
+        showLoading("Finding another version…")
         ui.postDelayed({ if (waitingId == it.id && item == null) finish() }, NEXT_TIMEOUT_MS)
     }
 
@@ -849,7 +906,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun askForLink(it: Item, code: String) {
         player?.let { p -> quietUntil = System.currentTimeMillis() + 1000; p.playWhenReady = false }
         relinkAsked = System.currentTimeMillis()
-        showLoading("Getting a fresh link…")
+        showLoading("Reconnecting…")
         emit("relink") { put("position_s", lastPos); put("code", code) }
         val asked = relinkAsked
         ui.postDelayed({ if (item === it && relinkAsked == asked) relinked(JSONObject().put("item_id", it.id).put("failed", true)) }, RELINK_TIMEOUT_MS)
@@ -861,7 +918,7 @@ class PlayerActivity : AppCompatActivity() {
         relinkAsked = 0L
         val url = r.optString("url")
         if (url.isEmpty()) {
-            showErrorCard("The link stopped working and no other source answers right now. Your place is saved.", retryable = true)
+            showErrorCard("This video is temporarily unavailable. Your place is saved.", retryable = true)
             return
         }
         Log.i(TAG, "fresh link; going on at $lastPos")
@@ -884,7 +941,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun cannotResume(p: ExoPlayer, it: Item) {
         quietUntil = System.currentTimeMillis() + 1000
         p.playWhenReady = false
-        showCard("error", "Can't resume this file", "It has no index, so it only plays from the start. Another release can continue from ${fmtTime(it.startMs)}.",
+        showCard("error", "Play from the beginning?", "This version can't continue from ${fmtTime(it.startMs)}.",
             listOf(cardButton("Go back", true) { closeItem("quit", finishScreen = true) },
                 cardButton("Play from the start", false) { it.fromZero = true; hideCard(); listener.onPlaybackStateChanged(p.playbackState); p.playWhenReady = true }))
     }
@@ -913,7 +970,7 @@ class PlayerActivity : AppCompatActivity() {
         if (cardKind.isNotEmpty() || retryScheduled || relinkAsked != 0L) return
         if (!it.opened) {
             if (System.currentTimeMillis() - it.startedAt > OPEN_TIMEOUT_MS) {
-                failOver(it, "timeout", "The stream did not start in time.")
+                failOver(it, "timeout", "This video took too long to start.")
             }
             return
         }
@@ -1013,19 +1070,18 @@ class PlayerActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------------------------------------ loading / status
     private fun showLoading(text: String) {
-        loadingText.text = text; loading.visibility = View.VISIBLE
+        loadingText.text = text; loadingText.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE; loading.visibility = View.VISIBLE
         if (!isTv) btnPlay.visibility = View.INVISIBLE           // the spinner is in its place
     }
-    private fun hideLoading() { loading.visibility = View.GONE; btnPlay.visibility = View.VISIBLE; seekingShown = false }
+    private fun hideLoading() { loading.visibility = View.GONE; btnPlay.visibility = View.VISIBLE }
 
     private fun updateStatus() {
         val p = player ?: return
         val a = selectedFormat(p, C.TRACK_TYPE_AUDIO)
         val s = selectedFormat(p, C.TRACK_TYPE_TEXT)
         val parts = ArrayList<String>()
-        a?.let { parts.add("Audio: " + audioName(it)) }
-        parts.add("Subtitles: " + (s?.let { subName(it) } ?: "off"))
-        parts.add("Sound: " + prefs.sound.title.let { if (forcePassthrough) "Original (device)" else it })
+        a?.let { f -> (langName(f.language) ?: f.label?.takeIf { it.isNotBlank() })?.let { parts.add(it) } }
+        s?.let { f -> parts.add(langName(f.language)?.let { "$it subtitles" } ?: "Subtitles on") }
         statusLine.text = parts.joinToString("   ·   ")
     }
 
@@ -1078,7 +1134,6 @@ class PlayerActivity : AppCompatActivity() {
         if (scrubTarget >= 0) {
             val far = kotlin.math.abs(scrubTarget - p.currentPosition) > 90_000
             p.setSeekParameters(if (far) SeekParameters.CLOSEST_SYNC else SeekParameters.EXACT)
-            seekingShown = true
             p.seekTo(scrubTarget)
             scrubTarget = -1; scrubHeld = 0
             refreshProgress(); scheduleHide()
@@ -1086,12 +1141,13 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /** Accumulates presses (and key repeats) into one seek that is committed after a short pause. */
-    private fun scrubBy(deltaMs: Long) {
+    private fun scrubBy(deltaMs: Long, quiet: Boolean = false) {
         val p = player ?: return
         val d = p.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE
         if (scrubTarget < 0) scrubTarget = p.currentPosition
         scrubTarget = (scrubTarget + deltaMs).coerceIn(0, if (d == Long.MAX_VALUE) Long.MAX_VALUE else (d - 1000).coerceAtLeast(0))
-        setControls(true); refreshProgress()
+        if (!quiet) setControls(true)
+        refreshProgress()
         ui.removeCallbacks(commitScrub); ui.postDelayed(commitScrub, 550)
         ui.removeCallbacks(hideControls)
     }
@@ -1219,7 +1275,7 @@ class PlayerActivity : AppCompatActivity() {
         val rows = ArrayList<MenuRow>()
         val audio = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         rows.add(row("AUDIO", enabled = false))
-        if (audio.isEmpty()) rows.add(row("No audio tracks reported", enabled = false))
+        if (audio.isEmpty()) rows.add(row("No audio available", enabled = false))
         for (g in audio) for (i in 0 until g.length) {
             val f = g.getTrackFormat(i)
             rows.add(row(audioName(f), selected = g.isTrackSelected(i), enabled = g.isTrackSupported(i)) {
@@ -1231,7 +1287,7 @@ class PlayerActivity : AppCompatActivity() {
         val off = p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) || subs.none { g -> (0 until g.length).any { g.isTrackSelected(it) } }
         rows.add(row("Off", selected = off) {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); pageAudioSubs("Off") })
-        if (subs.isEmpty()) rows.add(row("No subtitles in this stream", enabled = false))
+        if (subs.isEmpty()) rows.add(row("No subtitles available", enabled = false))
         for (g in subs) for (i in 0 until g.length) {
             val f = g.getTrackFormat(i)
             rows.add(row(subName(f), selected = !off && g.isTrackSelected(i)) {
@@ -1256,33 +1312,33 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pageCustom(focus: String? = null) {
         val c = prefs.custom
-        fun adj(title: String, value: String, change: (Int) -> CustomSound?) = row(title, value, foot = if (App.instance.isTv) "Left/Right to change" else "Tap the left or right half to change").apply {
+        fun adj(title: String, value: String, change: (Int) -> CustomSound?) = row(title, value, foot = if (App.instance.isTv) "Press left or right to change" else "Tap − or + to change").apply {
             fun go(d: Int): Boolean { change(d)?.let { prefs.custom = it; if (prefs.sound == SoundProfile.CUSTOM) applySound(); pageCustom(title) }; return true }
             adjustable(this) { go(it) }
         }
         val dyn = arrayOf("Off", "Light", "Medium", "Strong", "Night")
         val rows = listOf(
-            adj("Dialogue level", "+${c.dialogueDb} dB") { d -> c.copy(dialogueDb = (c.dialogueDb + d * 1).coerceIn(0, 9)) },
-            adj("Dynamic range", dyn[c.dynamics]) { d -> c.copy(dynamics = (c.dynamics + d).coerceIn(0, 4)) },
-            adj("Bass", "%+d dB".format(c.bassDb)) { d -> c.copy(bassDb = (c.bassDb + d * 2).coerceIn(-6, 4)) },
-            adj("Voice clarity", "+${c.clarityDb} dB") { d -> c.copy(clarityDb = (c.clarityDb + d).coerceIn(0, 6)) },
-            adj("Stereo downmix", if (c.stereo) "On" else "Off") { _ -> c.copy(stereo = !c.stereo) })
-        page("custom", "Custom sound", if (App.instance.isTv) "Left/Right changes a value. Back returns." else "Tap the left or right half of a row to change it.", focus, { pageCustom() }, rows)
+            adj("Dialogue", "+${c.dialogueDb}") { d -> c.copy(dialogueDb = (c.dialogueDb + d * 1).coerceIn(0, 9)) },
+            adj("Volume levelling", dyn[c.dynamics]) { d -> c.copy(dynamics = (c.dynamics + d).coerceIn(0, 4)) },
+            adj("Bass", "%+d".format(c.bassDb)) { d -> c.copy(bassDb = (c.bassDb + d * 2).coerceIn(-6, 4)) },
+            adj("Voice clarity", "+${c.clarityDb}") { d -> c.copy(clarityDb = (c.clarityDb + d).coerceIn(0, 6)) },
+            adj("Stereo sound", if (c.stereo) "On" else "Off") { _ -> c.copy(stereo = !c.stereo) })
+        page("custom", "Custom sound", "", focus, { pageCustom() }, rows)
     }
 
     private fun pageSubStyle(focus: String? = null) {
         showPreviewCue()
         val rows = ArrayList<MenuRow>()
         for (pr in SubPreset.entries) rows.add(row(pr.title, selected = prefs.subPreset == pr) { prefs.subPreset = pr; applySubtitleStyle(); pageSubStyle(pr.title) })
-        fun adj(title: String, value: String, get: () -> Int, set: (Int) -> Unit, max: Int) = row(title, value, foot = if (App.instance.isTv) "Left/Right to change" else "Tap the left or right half to change").apply {
+        fun adj(title: String, value: String, get: () -> Int, set: (Int) -> Unit, max: Int) = row(title, value, foot = if (App.instance.isTv) "Press left or right to change" else "Tap − or + to change").apply {
             fun go(d: Int): Boolean { set((get() + d).coerceIn(0, max)); applySubtitleStyle(); pageSubStyle(title); return true }
             adjustable(this) { go(it) }
         }
         rows.add(adj("Size", PlayerPrefs.SIZE_NAMES[prefs.subSize], { prefs.subSize }, { prefs.subSize = it }, PlayerPrefs.SIZES.size - 1))
         rows.add(adj("Position", PlayerPrefs.POSITION_NAMES[prefs.subPosition], { prefs.subPosition }, { prefs.subPosition = it }, PlayerPrefs.POSITIONS.size - 1))
-        rows.add(row("Keep file styling (ASS/SSA)", if (prefs.subKeepStyling) "On" else "Off",
-            foot = "On: keeps the file's colours, italics and placement but never a black box. Off: always the style above.") {
-            prefs.subKeepStyling = !prefs.subKeepStyling; applySubtitleStyle(); pageSubStyle("Keep file styling (ASS/SSA)") })
+        rows.add(row("Use original styling", if (prefs.subKeepStyling) "On" else "Off",
+            foot = "Keeps the colours and placement the subtitles came with.") {
+            prefs.subKeepStyling = !prefs.subKeepStyling; applySubtitleStyle(); pageSubStyle("Use original styling") })
         page("substyle", "Subtitle style", "", focus, { pageSubStyle() }, rows)
     }
 
@@ -1291,7 +1347,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun pageSpeed(root: Boolean = false, focus: String? = null) {
         val p = player ?: return
         val rows = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).map { s ->
-            row(speedName(s), selected = p.playbackParameters.speed == s) { p.setPlaybackSpeed(s); pageSpeed(root, speedName(s)) } }
+            row(speedName(s), selected = p.playbackParameters.speed == s) { speed = s; p.setPlaybackSpeed(s); pageSpeed(root, speedName(s)) } }
         page("speed", "Playback speed", "", focus, { pageSpeed(root) }, rows)
     }
 
@@ -1308,9 +1364,10 @@ class PlayerActivity : AppCompatActivity() {
         val auto = p.trackSelectionParameters.overrides.values.none { it.type == C.TRACK_TYPE_VIDEO }
         rows.add(row("Auto", selected = auto) {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build(); pageQuality("Auto") })
+        val heights = videoGroups(p).flatMap { g -> (0 until g.length).map { g.getTrackFormat(it).height } }
         for (g in videoGroups(p)) for (i in 0 until g.length) {
             val f = g.getTrackFormat(i)
-            val name = (if (f.height > 0) "${f.height}p" else "Video ${i + 1}") + (if (f.bitrate > 0) "  ${f.bitrate / 1000} kbps" else "")
+            val name = (if (f.height > 0) "${f.height}p" else "Video ${i + 1}") + (if (f.bitrate > 0 && heights.count { it == f.height } > 1) "  %.1f Mbps".format(Locale.US, f.bitrate / 1e6) else "")
             rows.add(row(name, selected = g.isTrackSelected(i) && !auto, enabled = g.isTrackSupported(i)) {
                 p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i))).build(); pageQuality(name) })
         }
@@ -1318,7 +1375,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun pageDisplay(focus: String? = null) {
-        val names = listOf("Fit" to "Whole picture, black bars if needed", "Fill" to "Stretch to the screen (distorts)", "Zoom" to "Fill the screen, crop the edges")
+        val names = listOf("Fit" to "Shows the whole picture", "Fill" to "Stretches the picture to the screen", "Zoom" to "Fills the screen and trims the edges")
         val rows = names.mapIndexed { i, (n, d) -> row(n, selected = prefs.resize == i, foot = d) {
             prefs.resize = i; playerView.resizeMode = resizeFor(i); pageDisplay(n) } }
         page("display", "Display", "", focus, { pageDisplay() }, rows)
@@ -1349,14 +1406,10 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun subName(f: Format): String {
-        val kind = when {
-            (f.codecs ?: "").contains("ssa") || (f.codecs ?: "").contains("ass") -> "ASS"
-            (f.codecs ?: "").contains("subrip") -> "SRT"; (f.codecs ?: "").contains("vtt") -> "VTT"
-            else -> null }
         val lang = langName(f.language)
         val label = f.label?.takeIf { it.isNotBlank() && !it.equals(lang, true) }
         val forced = if (f.selectionFlags and C.SELECTION_FLAG_FORCED != 0) "Forced" else null
-        return listOfNotNull(lang ?: label.also { }, if (lang != null) label else null, forced, kind).joinToString(" · ").ifEmpty { "Subtitle track" }
+        return listOfNotNull(lang ?: label.also { }, if (lang != null) label else null, forced).joinToString(" · ").ifEmpty { "Subtitles" }
     }
 
     /** Back while another source or the next episode is being looked for: Python must not open it any more. */

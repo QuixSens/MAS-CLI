@@ -75,7 +75,9 @@ production*) on 2026-12-13. A sign-in made before that may still end: then conne
 * A title whose only copy is on the PC (a file, My Drive) shows "Find a source", which looks for it on the streaming
   sources (`findHref`, `FindPage`) and keeps the resume point.
 * Player (landscape): tap shows the controls, double tap left / right seeks 10 s, drag the bar to seek, swipe up / down
-  on the left half for brightness and on the right half for volume. Unplugging headphones pauses.
+  on the left half for brightness and on the right half for volume. Unplugging headphones pauses. **Holding a finger down
+  plays at 2x** until it is lifted; pinching fills the screen. No picture-in-picture: the owner does not want it.
+  A chosen speed survives reconnects and the next episode. Buffer: 50 to 120 s ahead, 12 s back (`largeHeap`).
 * Back: Android 16+ no longer sends the Back gesture as a key. `PlayerActivity.onBack` is reached through the
   `onBackPressedDispatcher` (gesture) and `dispatchKeyEvent` (a remote); keep both.
 * Files whose index is only listed in a second SeekHead at the end (most retagged hub-site MKVs): ExoPlayer takes them
@@ -91,7 +93,7 @@ production*) on 2026-12-13. A sign-in made before that may still end: then conne
 * **Files that cannot seek are never used**, on any device: the bridge takes only mirrors that answer a byte range
   and files that have an index (`mkv_without_index`), and the
   player hands a file that turns out otherwise back (`not_seekable`), after which another release is tried.
-* **A source that does not open:** the player stays on "That source didn't open. Trying another…" while Python looks
+* **A source that does not open:** the player stays on "Finding another version…" while Python looks
   (`_next_release`: the same or a higher resolution, any source that has the title).
 * **A link that dies while playing** (`PlayerActivity.askForLink`, event `relink`): Python resolves the same release again,
   else another one from the same place in the film. Playback goes on where it was.
@@ -100,6 +102,9 @@ production*) on 2026-12-13. A sign-in made before that may still end: then conne
   address, then the built-in one (`hubdomains.py`). Nothing waits for that check at start.
 * **DNS:** when the network's DNS fails or gives a block address, names are asked over HTTPS at fixed addresses
   (`dnsfallback.py` for Python, `Net.kt` for the player).
+* **Jio mobile:** its DNS answers 49.44.79.236 for blocked names (known to `hubdomains`, `Net.kt` and the bridge), and it drops
+  `api.themoviedb.org` even at the right address. TMDB is asked at `api.tmdb.org` first (`metadata.TMDB_HOSTS`), which is also
+  the more reliable one on the home line (25 of 25 against 19 of 25).
 * **Anime:** once one provider matched a show, the others get 3 s more (`anime-sh` `_first_matches`).
 
 ## Downloads (offline)
@@ -111,5 +116,5 @@ Not possible: MovieBox's releases (its file host refuses downloads) and anime (H
 
 ## Not yet checked on a real phone
 
-Scanning the code with the camera (the scanner opens, and its library read the drawn code in a simulation; pairing was done
+Pinch to fill (2026-12-13; adb cannot pinch) · Scanning the code with the camera (the scanner opens, and its library read the drawn code in a simulation; pairing was done
 by pasting) · the four-piece download on the phone · days of normal use (does the maker's battery saver stop `SyncWorker`?) · the new APK on the TV.

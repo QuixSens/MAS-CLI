@@ -1,12 +1,13 @@
+import { said } from "../wording";
 import { Fragment, useState, type FormEvent } from "react";
 import { post, type Home, type Video, type Item, type UpNextItem, type Session, type WatchlistEntry } from "../api";
 import { Art } from "../components/Art";
-import { Empty, EpisodeChip, ErrorState, Loading, Notice, OriginChip, Progress, RailSection } from "../components/Bits";
+import { Empty, EpisodeChip, ErrorState, Loading, OriginChip, Progress, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { ContinueCard, ItemRow, MarkCompleted, PlayButtons, PosterCard, RemoveFromHistory, UpNextCard } from "../components/Media";
-import { alsoOn, clock, dateTime, displayTitle, duration, episodeTag, itemHref, launcherLabel, relative, remaining, showHref, titleHref } from "../format";
+import { clock, dateTime, displayTitle, duration, episodeTag, itemHref, relative, remaining, showHref, titleHref } from "../format";
 import { useApi, useToasts } from "../hooks";
-import { isApp, isPhone } from "../tv/tv";
+import { isPhone } from "../tv/tv";
 import { CatalogCard, type CatalogHome } from "./Discover";
 import { unique, VideoCard } from "./Video";
 
@@ -30,17 +31,13 @@ export function HomePage() {
         <section className="hero">
           <Art title={fresh ? "Welcome" : "All caught up"} shape="backdrop" showTitle={false} />
           <div className="hero-body">
-            <div className="hero-eyebrow">{fresh ? "Your library is empty" : "Nothing in progress"}</div>
-            <h1 className="hero-title">{fresh ? "Start watching to build your library" : "You're all caught up"}</h1>
-            <p className="muted">{fresh && isApp()
-              ? "Everything you play here is tracked here automatically, with its exact resume position."
-              : fresh
-              ? "Everything you play in the bundled mpv - from anime-sh, MovieBox-TUI, watch play, or this website - is tracked here automatically."
-              : "Titles you stop part-way appear here with their exact resume position."}</p>
+            <div className="hero-eyebrow">{fresh ? "Welcome" : "Nothing in progress"}</div>
+            <h1 className="hero-title">{fresh ? "Find something to watch" : "You're all caught up"}</h1>
+            <p className="muted">{fresh
+              ? "Whatever you watch is kept here, ready to continue where you left off."
+              : "Find something new to watch."}</p>
             <div className="hero-actions">
-              {isApp()
-                ? <a className="btn primary" href="#/discover"><Icon name="play" size={16} />Browse movies &amp; series</a>
-                : <a className="btn primary" href="#/local"><Icon name="folder" size={16} />Browse local media</a>}
+              <a className="btn primary" href="#/discover"><Icon name="play" size={16} />Browse movies &amp; series</a>
               {!fresh && <a className="btn" href="#/history"><Icon name="history" size={16} />History</a>}
             </div>
           </div>
@@ -71,7 +68,7 @@ export function HomePage() {
         <section className="section">
           <div className="section-head"><h2>Watchlist</h2><a href="#/watchlist">Manage</a></div>
           <div className="panel"><Empty icon="bookmark" title="Nothing on your watchlist">
-            Add titles from their page, or by name on the Watchlist page.</Empty></div>
+            Add titles from their page to watch them later.</Empty></div>
         </section>
       ) : (
         <RailSection title="Watchlist" posters link={<a href="#/watchlist">Manage</a>}>
@@ -130,16 +127,16 @@ function CatalogRail({ exclude }: { exclude: Set<string> }) {
   if (!ok) return null;
   const items = home.data ? unique(home.data.items).filter((v) => !exclude.has(`${v.provider}|${v.subject}`)).slice(0, 18) : [];
   const link = <a href="#/discover">Browse</a>;
-  if (items.length) return <RailSection title="On MovieBox now" posters link={link}>{items.map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</RailSection>;
+  if (items.length) return <RailSection title="New and popular" posters link={link}>{items.map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</RailSection>;
   return (
     <section className="section">
-      <div className="section-head"><h2>On MovieBox now</h2>{link}</div>
+      <div className="section-head"><h2>New and popular</h2>{link}</div>
       {home.error ? (
         <div className="panel inline-error" role="alert">
-          <span className="muted">MovieBox's catalog could not be loaded.</span>
-          <button className="btn small" onClick={home.reload}><Icon name="refresh" size={14} />Retry</button>
+          <span className="muted">This couldn't be loaded.</span>
+          <button className="btn small" onClick={home.reload}><Icon name="refresh" size={14} />Try again</button>
         </div>
-      ) : home.data ? <div className="panel inline-error"><span className="muted">Nothing new that you have not already watched.</span></div>
+      ) : home.data ? <div className="panel inline-error"><span className="muted">You have seen everything here.</span></div>
         : <div className="rail posters" aria-busy="true" aria-label="Loading"><SkeletonCards n={8} poster /></div>}
     </section>
   );
@@ -200,7 +197,6 @@ function Hero({ item, onDone }: { item: Item; onDone: () => void }) {
             <span>{clock(item.resume_target)} of {clock(item.duration)}</span>
             {left && <span>{left}</span>}
             <span>{relative(item.last_watched_at)}</span>
-            {item.copies.length > 0 && <span>Also on {alsoOn(item)}</span>}
           </div>
           <Progress value={item.progress} thick />
           <div className="hero-actions">
@@ -224,11 +220,11 @@ export function ContinuePage() {
       <div className="page-head">
         <div>
           <h1>Continue watching</h1>
-          <p>Everything you stopped part-way, newest first.</p>
+          <p>Pick up where you left off.</p>
         </div>
       </div>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading shape="cards" rows={6} /> :
-        data && data.items.length === 0 && next.length === 0 ? <Empty icon="play" title="Nothing to continue">Start something and stop part-way - it will wait here.</Empty> :
+        data && data.items.length === 0 && next.length === 0 ? <Empty icon="play" title="Nothing to continue">Titles you start appear here.</Empty> :
         <>
           {(data?.items.length ?? 0) > 0 && <div className="grid-cards compact">{data?.items.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}</div>}
           {next.length > 0 && (
@@ -259,7 +255,7 @@ export function HistoryPage() {
       <div className="page-head">
         <div>
           <h1>History</h1>
-          <p>Everything you played, from every app.</p>
+          <p>Everything you have watched.</p>
         </div>
       </div>
       <div className="toolbar">
@@ -273,7 +269,7 @@ export function HistoryPage() {
         {view === "titles" && (
           <>
             <label className="toggle"><input type="checkbox" checked={incomplete}
-              onChange={(e) => { setIncomplete(e.target.checked); if (e.target.checked) setCompleted(false); }} />Stopped part-way only</label>
+              onChange={(e) => { setIncomplete(e.target.checked); if (e.target.checked) setCompleted(false); }} />In progress</label>
             <label className="toggle"><input type="checkbox" checked={completed}
               onChange={(e) => { setCompleted(e.target.checked); if (e.target.checked) setIncomplete(false); }} />Completed</label>
           </>
@@ -288,10 +284,10 @@ function TitleList({ state }: { state: ReturnType<typeof useApi<{ items: Item[] 
   const { data, error, loading, reload } = state;
   if (error) return <ErrorState error={error} retry={reload} />;
   if (loading && !data) return <Loading rows={8} />;
-  if (!data?.items.length) return <Empty icon="history" title="No history yet">Nothing matches these filters.</Empty>;
+  if (!data?.items.length) return <Empty icon="history" title="No history yet">Titles you watch appear here.</Empty>;
   return (
     <div className="panel list">
-      <div className="row list-head"><span /><span>Title</span><span>Position · seen</span><span className="col-optional">Viewed</span><span className="col-optional">Last watched</span><span /></div>
+      <div className="row list-head"><span /><span>Title</span><span>Progress</span><span className="col-optional">Watch time</span><span className="col-optional">Last watched</span><span /></div>
       {data.items.map((i) => <ItemRow key={i.group} item={i} onDone={reload}
         extra={<><PlayButtons item={i} onDone={reload} compact /><RemoveFromHistory item={i} onDone={reload} compact /></>} />)}
     </div>
@@ -311,24 +307,20 @@ export function SessionsTable({ sessions, showTitle }: { sessions: Session[]; sh
     <div className="panel" style={{ overflowX: "auto" }}>
       <table className="table">
         <thead><tr>
-          <th>Started</th>{showTitle && <th>Title</th>}<th className="col-optional">Played from</th><th>Positions</th>
-          <th className="num">Viewed</th><th className="num col-optional">Content</th><th className="num col-optional">Seeks</th><th>Ended</th><th />
+          <th>Started</th>{showTitle && <th>Title</th>}<th>Watched</th>
+          <th className="num">Watch time</th><th />
         </tr></thead>
         <tbody>
           {sessions.map((s) => (
             <tr key={s.id}>
               <td className="nowrap">{dateTime(s.started_at)}</td>
-              {showTitle && <td>{s.media_id ? <a href={`#/media/${s.media_id}`}>{s.label}</a> : <span className="faint">{s.label ?? "unidentified"}</span>}</td>}
-              <td className="nowrap col-optional">{launcherLabel(s.source_app, s.launcher)}</td>
+              {showTitle && <td>{s.media_id ? <a href={`#/media/${s.media_id}`}>{s.label}</a> : <span className="faint">{s.label ?? "Unknown title"}</span>}</td>}
               <td className="nowrap mono">{clock(s.start_position)} → {clock(s.last_position)}</td>
               <td className="num">{duration(s.viewing_seconds)}</td>
-              <td className="num col-optional">{duration(s.content_seconds)}</td>
-              <td className="num col-optional">{s.seeks}</td>
-              <td className="nowrap">{s.state === "active" ? <span className="chip accent">Playing</span> : (s.end_reason ?? s.state)}</td>
               <td className="nowrap">
+                {s.state === "active" && <span className="chip accent">Playing</span>}
                 {s.completed && <span className="chip good"><Icon name="check" size={12} />Completed</span>}
                 {s.rewatch && <span className="chip">Rewatch</span>}
-                {s.completion_note && <span className="faint" title={s.completion_note}> <Icon name="info" size={14} /></span>}
               </td>
             </tr>
           ))}
@@ -355,7 +347,7 @@ export function WatchlistPage() {
       setTitle(""); setNote("");
       reload();
     } catch (x) {
-      setErr((x as Error).message);
+      setErr(said(x));
     }
   };
   const Form = isPhone() ? "details" : Fragment;          // a phone adds from a title's page; by name is the exception
@@ -384,10 +376,8 @@ export function WatchlistPage() {
       </form>
       </Form>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={4} /> :
-        !data?.items.length ? <Empty icon="bookmark" title="Your watchlist is empty">{isPhone() ? "Use Watchlist on any title's page." : <>Add something above, or use "Add to watchlist" on any title's page.</>}</Empty> :
+        !data?.items.length ? <Empty icon="bookmark" title="Your watchlist is empty">{isPhone() ? "Add titles from their page." : "Add titles from their page, or by name above."}</Empty> :
         <div className="panel list">{data.items.map((w) => <WatchlistRow key={w.id} w={w} onChange={reload} />)}</div>}
-      {!isPhone() && <Notice>A title you type is linked to your library automatically when exactly one known title has that name.
-        Titles added from Movies & Series or Anime pages link to that title, and pick up its progress once you watch it.</Notice>}
     </>
   );
 }
@@ -400,7 +390,7 @@ function WatchlistRow({ w, onChange }: { w: WatchlistEntry; onChange: () => void
       push({ kind: "info", title: "Removed from your watchlist", body: w.label });
       onChange();
     } catch (x) {
-      push({ kind: "error", title: "Could not remove", body: (x as Error).message });
+      push({ kind: "error", title: "Could not remove", body: said(x) });
     }
   };
   const actions = (
@@ -410,15 +400,13 @@ function WatchlistRow({ w, onChange }: { w: WatchlistEntry; onChange: () => void
     </>
   );
   if (w.item) return <ItemRow item={w.item} extra={actions} />;
-  // Found in MovieBox / 4KHDHub / AniList and not played yet: open its page there.
   const href = wlHref(w);
-  const found = { moviebox: "MovieBox", fourkhdhub: "4KHDHub", hdhub4u: "HDHub4u", moviesdrive: "MoviesDrive", movies4u: "Movies4u", dudefilms: "DudeFilms", kmmovies: "KMMovies", vegamovies: "VegaMovies", rogmovies: "RogMovies", zinkmovies: "ZinkMovies", cinevood: "CineVood", anilist: "AniList" }[w.found_in ?? ""] ?? null;
   const head = (
     <>
       <b className="ellipsis">{w.label}</b>
       <div className="card-meta">
         <span className="chip outline">Not watched yet</span>
-        {found && <span className={`chip ${w.found_in === "anilist" ? "anime" : ""}`}>{found}</span>}
+        {w.found_in === "anilist" && <span className="chip anime">Anime</span>}
         {(w.kind || w.year) && <span className="faint">{[w.kind === "anime" ? null : w.kind, w.year].filter(Boolean).join(" · ")}</span>}
         {w.note && <span className="faint ellipsis">{w.note}</span>}
       </div>

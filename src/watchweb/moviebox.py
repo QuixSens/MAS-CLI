@@ -2013,7 +2013,7 @@ class VideoService:
         """Keep the player that asked informed while the episode it asked for starts (user-data/wt/switch: its
         loading card shows the line), and when that fails say so there and let the paused one play on."""
         said = None
-        lines = {"resolving": "Finding a source...", "launching": "Opening the new window..."}
+        lines = {"resolving": "Loading...", "launching": "Starting the episode..."}
         for _ in range(300):
             if nxt.state not in ("resolving", "launching"):
                 break

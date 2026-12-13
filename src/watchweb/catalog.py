@@ -19,7 +19,10 @@ exists and how it is rated.
 from __future__ import annotations
 
 import logging
+import re
+import threading
 import time
+import unicodedata
 import urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
@@ -32,6 +35,7 @@ from .metadata import MetadataError, MetadataService, Stale
 log = logging.getLogger(__name__)
 
 LIST_TTL_S = 6 * 3600
+TITLE_TTL_S = 24 * 3600       # one title's seasons and texts
 REGION = "IN"
 # TMDB streaming-service rows, by TMDB's provider name in India (ids are looked up, they change).
 SERVICES = (("Netflix", ("netflix",)), ("Prime Video", ("amazon prime video",)),
@@ -50,6 +54,7 @@ class Catalog:
         self.meta = meta
         self.dir = data_dir
         self._stamp: tuple | None = None
+        self._asked: set[str] = set()       # shows looked up in the background in this run
         self.trakt_id: str | None = None
         self._tmdb_saved = False            # the TMDB key came from the page (so the page may remove it)
         self.refresh()
@@ -146,19 +151,21 @@ class Catalog:
         return self.status()
 
     # ------------------------------------------------------------ fetching
-    def _cached(self, kind: str, key: str, fetch):
-        def once_more():
-            # A dropped connection (some Indian ISPs reset a share of TMDB's requests) is retried once at once,
-            # rather than leaving the row out for the 15 min a failure is remembered.
+    def _patient(self, ask):
+        """One request, asked again when the connection is dropped: some Indian ISPs reset about every second one to
+        TMDB. Per request, so that a title's later request does not throw away its earlier ones."""
+        until = time.monotonic() + 15
+        for wait in (0.2, 0.4, 0.8, 1.5, None):
             try:
-                return fetch()
+                return ask()
             except MetadataError as e:
-                if not str(e).startswith("network"):
+                if wait is None or time.monotonic() > until or not str(e).startswith("network"):
                     raise
-                time.sleep(0.5)
-                return fetch()
+                time.sleep(wait)
+
+    def _cached(self, kind: str, key: str, fetch, ttl: float = LIST_TTL_S):
         try:
-            return self.meta.cached(kind, f"cat:{key}", once_more, ttl=LIST_TTL_S)
+            return self.meta.cached(kind, f"cat:{key}", fetch, ttl=ttl, fail_ttl=10)      # "Try again" must try again
         except Stale as s:
             if s.value is not None:
                 return s.value
@@ -166,13 +173,16 @@ class Catalog:
 
     def _trakt(self, path: str, **params):
         headers = {"trakt-api-version": "2", "trakt-api-key": self.trakt_id or "", "Content-Type": "application/json"}
-        return self.meta._json(f"{TRAKT}{path}?" + urllib.parse.urlencode(params), headers)
+        return self._patient(lambda: self.meta._json(f"{TRAKT}{path}?" + urllib.parse.urlencode(params), headers))
+
+    def _tmdb(self, path: str, **params):
+        return self._patient(lambda: self.meta._tmdb(path, **params))
 
     def _trakt_list(self, key: str, path: str, **params) -> list:
         return self._cached("trakt", key, lambda: self._trakt(path, extended="full", limit=20, **params)) or []
 
     def _tmdb_get(self, key: str, path: str, **params) -> dict:
-        return self._cached("tmdb", key, lambda: self.meta._tmdb(path, **params)) or {}
+        return self._cached("tmdb", key, lambda: self._tmdb(path, **params)) or {}
 
     # ------------------------------------------------------------ items
     def _poster(self, url: str | None) -> str | None:
@@ -288,3 +298,175 @@ class Catalog:
             return {"items": self._trakt_items(data)}
         data = self._tmdb_get(f"search:{q.lower()}", "/search/multi", query=q, include_adult="false")
         return {"items": self._tmdb_items(data, None, 40)}
+
+    # ------------------------------------------------------------ one title: what it really consists of
+    def title_info(self, title: str, year: int | None, series: bool) -> dict:
+        """The official record of a title a source lists: its seasons with every episode (name, air date, synopsis),
+        overview, genres, running time, poster. The streaming sources are uploads: they miss seasons, count wrong
+        and often have no text at all. {"matched": False} when no record is clearly this title: nothing is better
+        than another show's episodes."""
+        self.refresh()
+        none = {"matched": False}
+        title = plain_title(title)
+        if not title or not self.sources():
+            return none
+        key = f"{'tv' if series else 'film'}:{_norm(title)}:{year or ''}"
+        for source in ("tmdb", "trakt"):                       # TMDB has names, pictures and dates in one answer
+            if source not in self.sources():
+                continue
+            fetch = self._tmdb_title if source == "tmdb" else self._trakt_title
+            try:
+                found = self._cached(source, f"title3:{key}", lambda: fetch(title, year, series), ttl=TITLE_TTL_S)
+            except CatalogError as e:
+                log.info("title info: %s", e)
+                continue
+            if found:
+                out = {"matched": True, "source": source, **found}
+                out["poster"] = self._poster(out.pop("poster_url", None))
+                out["backdrop"] = self._poster(out.pop("backdrop_url", None))
+                if out.get("imdb_id"):
+                    rated = self.meta.imdb_rating(out["imdb_id"], [])
+                    if rated and rated.get("votes", 0) >= 50:
+                        out["imdb_rating"] = f"{rated['value']:.1f}"
+                return out
+        return none
+
+    def episodes_aired(self, title: str, year: int | None) -> dict[int, int] | None:
+        """{season: episodes that are out}, from what is already known (never waits for the network); None when not
+        known yet, in which case it is looked up in the background for the next time."""
+        title = plain_title(title)
+        key = f"tv:{_norm(title)}:{year or ''}"
+        for source in self.sources():
+            hit = self.meta.cache.get(f"{source}:cat:title3:{key}")
+            if hit and hit[2] and hit[0]:
+                return {s["number"]: sum(1 for e in s["episodes"] if _aired(e.get("air_date"))) for s in hit[0]["seasons"]}
+            if hit and time.time() - hit[1] < TITLE_TTL_S:
+                return None
+        if self.sources() and key not in self._asked:
+            self._asked.add(key)
+            threading.Thread(target=self.title_info, args=(title, year, True), name="title-info", daemon=True).start()
+        return None
+
+    def _tmdb_title(self, title: str, year: int | None, series: bool) -> dict | None:
+        get = self._tmdb
+        kind, name, orig, first = ("tv", "name", "original_name", "first_air_date") if series else \
+            ("movie", "title", "original_title", "release_date")
+        found = [{"id": r["id"], "names": [r.get(name), r.get(orig)], "year": _year(r.get(first)),
+                  "weight": r.get("vote_count") or 0}
+                 for r in get(f"/search/{kind}", query=title, include_adult="false").get("results") or [] if r.get("id")]
+        hit = pick_title(found, title, year, series)
+        if hit is None and year:                               # a common name: the year narrows the search itself
+            more = get(f"/search/{kind}", query=title, include_adult="false",
+                       **{"first_air_date_year" if series else "year": year}).get("results") or []
+            hit = pick_title([{"id": r["id"], "names": [r.get(name), r.get(orig)], "year": _year(r.get(first)),
+                               "weight": r.get("vote_count") or 0} for r in more if r.get("id")], title, year, series)
+        if hit is None:
+            return None
+        base = f"/{kind}/{hit['id']}"
+        d = get(base, append_to_response="external_ids,credits")
+        out = {"title": d.get(name), "year": _year(d.get(first)), "overview": d.get("overview") or None,
+               "genres": [g["name"] for g in d.get("genres") or [] if g.get("name")],
+               "imdb_id": (d.get("external_ids") or {}).get("imdb_id") or d.get("imdb_id"),
+               "poster_url": f"https://image.tmdb.org/t/p/w500{d['poster_path']}" if d.get("poster_path") else None,
+               "backdrop_url": f"https://image.tmdb.org/t/p/w1280{d['backdrop_path']}" if d.get("backdrop_path") else None,
+               "cast": [c["name"] for c in ((d.get("credits") or {}).get("cast") or [])[:5] if c.get("name")]}
+        if not series:
+            out["runtime_min"] = d.get("runtime") or None
+            out["director"] = ", ".join(c["name"] for c in ((d.get("credits") or {}).get("crew") or [])
+                                        if c.get("job") == "Director")[:120] or None
+            return out
+        numbers = [x["season_number"] for x in d.get("seasons") or [] if (x.get("season_number") or 0) > 0]
+        seasons = []
+        for i in range(0, len(numbers), 20):                   # TMDB appends at most 20 to one answer
+            part = numbers[i:i + 20]
+            r = get(base, append_to_response=",".join(f"season/{n}" for n in part))
+            for n in part:
+                sd = r.get(f"season/{n}") or {}
+                eps = [{"number": e["episode_number"], "title": e.get("name") or None, "overview": e.get("overview") or None,
+                        "air_date": e.get("air_date") or None, "runtime_min": e.get("runtime") or None}
+                       for e in sd.get("episodes") or [] if e.get("episode_number")]
+                if eps:
+                    seasons.append({"number": n, "episodes": eps})
+        out["seasons"], out["status"] = seasons, d.get("status")
+        return out
+
+    def _trakt_title(self, title: str, year: int | None, series: bool) -> dict | None:
+        kind = "show" if series else "movie"
+        found = []
+        for r in self._trakt(f"/search/{kind}", query=title, extended="full", limit=20) or []:
+            o = r.get(kind) if isinstance(r, dict) else None
+            if isinstance(o, dict) and (o.get("ids") or {}).get("trakt"):
+                found.append({"id": o["ids"]["trakt"], "names": [o.get("title"), o.get("original_title")],
+                              "year": o.get("year"), "weight": o.get("votes") or 0, "raw": o})
+        hit = pick_title(found, title, year, series)
+        if hit is None:
+            return None
+        o = hit["raw"]
+        posters = ((o.get("images") or {}).get("poster")) or []
+        out = {"title": o.get("title"), "year": o.get("year"), "overview": o.get("overview") or None,
+               "genres": [g.replace("-", " ").title() for g in o.get("genres") or []], "imdb_id": o["ids"].get("imdb"),
+               "poster_url": posters[0] if posters else None, "cast": [],
+               "runtime_min": None if series else o.get("runtime") or None, "status": o.get("status")}
+        if series:
+            out["seasons"] = [
+                {"number": x["number"], "episodes": [
+                    {"number": e["number"], "title": e.get("title"), "overview": e.get("overview"),
+                     "air_date": (e.get("first_aired") or "")[:10] or None, "runtime_min": e.get("runtime") or None}
+                    for e in x.get("episodes") or [] if e.get("number")]}
+                for x in self._trakt(f"/shows/{hit['id']}/seasons", extended="full,episodes") or [] if x.get("number")]
+        return out
+
+
+def plain_title(title: str | None) -> str:
+    """A source's title without what it adds: "Farzi [Hindi]", "Mirzapur (Season 2)", "Panchayat S1-S5"."""
+    t = re.sub(r"\s*[\[(][^\])]*[\])]\s*$", "", title or "").strip()
+    t = re.sub(r"\s*[-:]?\s+(?:seasons?\s*\d+|s\d{1,2})(?:\s*(?:-|to)\s*s?\d{1,2})?\s*$", "", t, flags=re.I).strip()
+    return t or (title or "").strip()
+
+
+def next_out(aired: dict[int, int] | None, season: int | None, episode: int) -> tuple[int | None, int] | None:
+    """Where a show really goes on: the episode itself, the next season's first, or None when nothing more is out.
+    `aired` as Catalog.episodes_aired gives it; what it does not know stays as it is."""
+    n = season or 1
+    if not aired or n not in aired or max(aired) < n or episode <= aired[n]:
+        return season, episode
+    return (n + 1, 1) if aired.get(n + 1) else None
+
+
+def _norm(s: str | None) -> str:
+    s = unicodedata.normalize("NFKD", (s or "").casefold().replace("&", " and "))
+    return " ".join("".join(c if c.isalnum() else " " for c in s if not unicodedata.combining(c) or not c.isascii()).split())
+
+
+def _year(when) -> int | None:
+    return int(when[:4]) if isinstance(when, str) and when[:4].isdigit() else None
+
+
+def _aired(day: str | None) -> bool:
+    return bool(day) and day <= date.today().isoformat()
+
+
+def pick_title(found: list[dict], title: str, year: int | None, series: bool) -> dict | None:
+    """The one record that is this title: the same name, and the year when the source gives one. A source's year for
+    a series may be that of any season, so it only has to be no earlier than the show. Several left: the one everybody
+    means, when it is far better known than the next."""
+    want = _norm(title)
+    same = [f for f in found if want and want in {_norm(n) for n in f["names"]}]
+    if not same and year and want:                             # "Scam 1992" is "Scam 1992: The Harshad Mehta Story"
+        same = [f for f in found if f["year"] == year and
+                any(_norm((n or "").split(":")[0]) == want for n in f["names"] if ":" in (n or ""))]
+        return same[0] if len(same) == 1 else None
+    if year:
+        near = [f for f in same if f["year"] and abs(f["year"] - year) <= 1]
+        if len(near) == 1:
+            return near[0]
+        if near:
+            same = near
+        elif series:
+            same = [f for f in same if f["year"] and f["year"] <= year]
+        else:
+            return None
+    if len(same) < 2:
+        return same[0] if same else None
+    same.sort(key=lambda f: -f["weight"])
+    return same[0] if same[0]["weight"] >= 20 and same[0]["weight"] >= 5 * max(1, same[1]["weight"]) else None

@@ -143,6 +143,13 @@ def up_next(conn, *, within_days: int = UP_NEXT_DAYS, limit: int = 100, started_
     return out
 
 
+def episode_seen(conn, parent_id: int | None, season: int | None, episode: int) -> bool:
+    """Whether this episode of the show was already finished or is in progress."""
+    return conn.execute(
+        "SELECT 1 FROM media m JOIN media_progress mp ON mp.media_id = m.id WHERE m.parent_id = ? AND m.merged_into IS NULL"
+        " AND COALESCE(m.season_number, 0) = COALESCE(?, 0) AND m.episode_number = ?", (parent_id, season, episode)).fetchone() is not None
+
+
 def audio_language(conn, anilist: int) -> str | None:
     """The dub language chosen for a show that offers several in one stream."""
     return kv_get(conn, f"{_AUDIO_LANG_KEY}{anilist}")

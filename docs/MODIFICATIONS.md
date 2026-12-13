@@ -86,6 +86,11 @@ Pinned: anime-sh `25213b6` (v0.2.92+1), MovieBox-TUI `431ab05` (v0.1.26+10). Fet
   - all 132 integration tests (`favorites_lifecycle`, `history_audit`, `player_contract`, `tui_acceptance`, `settings_hub`, `update_lifecycle`, …) **pass in both**.
   - In multi-threaded runs (cargo's default) **both trees** show zero to two extra failures that vary from run to run: `test_vlc_resolves_as_available_for_cookie_source`, `test_explicit_player_incompatible_does_not_launch_alternative`, `test_update_modal_rendering_and_markdown_formatting`. In three repeated parallel runs each, upstream had 4, 4 and 5 failures and the patched tree 4, 3 and 3. These tests read process-wide environment variables (`MOVIEBOX_PLAYER`) that neighbouring tests set concurrently, so this is an upstream test race; all of them pass single-threaded.
 
+## MovieBox resolutions, Jio (2026-12-13)
+
+`src/providers/moviebox/adapt.rs`: MovieBox announces "1080,720,480" for one stream that is a single 480p file (its address says
+`/low/480p/`). It is now listed once, at the resolution in the address. `src/net.rs`: Jio's block address 49.44.79.236.
+
 ## Android TV (2026-11-08)
 
 MovieBox-TUI `src/net.rs`: on `target_os = "android"` the resolver is built from the existing public-DNS

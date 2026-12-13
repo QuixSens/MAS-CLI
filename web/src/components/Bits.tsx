@@ -1,6 +1,6 @@
+import { said } from "../wording";
 import { Children, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FailureDetail, Item } from "../api";
-import { ApiError } from "../api";
 import { episodeTag, sourceLabel } from "../format";
 import { isTv } from "../tv/tv";
 import { Icon } from "./Icon";
@@ -28,6 +28,7 @@ export function StatusChip({ item }: { item: Item }) {
 }
 
 export function OriginChip({ origin, provider }: { origin: string; provider?: string | null }) {
+  if (origin !== "anime" && origin !== "local" && origin !== "drive") return null;      // a streaming title is just a title
   return <span className={`chip ${origin === "anime" ? "anime" : ""}`}>{sourceLabel(origin, provider)}</span>;
 }
 
@@ -42,12 +43,12 @@ export function positionText(item: Item, clockFn: (s: number | null) => string):
   return `${clockFn(item.resume_target)} / ${clockFn(item.duration)}`;
 }
 
-export function Loading({ rows = 4, shape = "rows" }: { rows?: number; shape?: "rows" | "cards" }) {
-  if (shape === "cards") {
+export function Loading({ rows = 4, shape = "rows" }: { rows?: number; shape?: "rows" | "cards" | "posters" }) {
+  if (shape !== "rows") {
     return (
-      <div className="grid-cards" aria-busy="true" aria-label="Loading">
+      <div className={shape === "posters" ? "grid-anime" : "grid-cards"} aria-busy="true" aria-label="Loading">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="card"><div className="skeleton backdrop" /><div className="skeleton line" /></div>
+          <div key={i} className="card"><div className={`skeleton ${shape === "posters" ? "poster" : "backdrop"}`} /><div className="skeleton line" /></div>
         ))}
       </div>
     );
@@ -73,12 +74,11 @@ export function Empty({ icon = "info", title, children, action }: {
 }
 
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
-  const msg = error instanceof ApiError ? error.message
-    : "The website could not reach its local server. Is it still running? Start it again with Start-Web.";
+  const msg = said(error);
   return (
     <div className="state error" role="alert">
       <Icon name="alert" size={30} />
-      <h3>Couldn't load this</h3>
+      <h3>Something went wrong</h3>
       <p>{msg}</p>
       {retry && <button className="btn" onClick={retry}><Icon name="refresh" size={16} />Try again</button>}
     </div>
@@ -89,21 +89,10 @@ export function Notice({ children, tone }: { children: ReactNode; tone?: "warn" 
   return <div className={`notice ${tone ?? ""}`}><Icon name={tone === "warn" ? "alert" : "info"} size={16} /><div>{children}</div></div>;
 }
 
-/** Why the last Play failed, source by source. */
+/** The last Play failed: say so, and what to do about it. */
 export function PlayFailure({ failure }: { failure: { message: string; details: FailureDetail[] } | null }) {
   if (!failure) return null;
-  // anime-sh repeats the per-source notes in brackets at the end of its message.
-  const summary = failure.details.length ? failure.message.replace(/\s*\[[^\]]*\]\s*$/, "") : failure.message;
-  return (
-    <Notice tone="warn">
-      <b>Could not play.</b> {summary}
-      {failure.details.length > 0 && (
-        <ul className="play-failure">
-          {failure.details.map((d, i) => <li key={i}><b>{d.provider}:</b> {d.reason}</li>)}
-        </ul>
-      )}
-    </Notice>
-  );
+  return <Notice tone="warn"><b>This can't be played right now.</b> Please choose another version, or try again later.</Notice>;
 }
 
 /** A titled horizontal rail with scroll buttons (shown only when it overflows). */

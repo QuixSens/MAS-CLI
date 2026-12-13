@@ -67,11 +67,6 @@ export function sourceLabel(origin: string, provider?: string | null): string {
   return ORIGIN_LABEL[origin] ?? origin;
 }
 
-/** "MovieBox · 4KHDHub": the other sources a title was also watched on. */
-export function alsoOn(item: { copies: { origin: string; provider: string | null }[] }): string {
-  return [...new Set(item.copies.map((c) => sourceLabel(c.origin, c.provider)))].join(" · ");
-}
-
 /** Episode tag for episodes, e.g. "S01E05" or "Episode 5"; null for everything else. */
 export function episodeTag(item: { kind: string; season: number | null; episode: number | null }): string | null {
   if (item.kind !== "episode" || item.episode == null) return null;
@@ -122,17 +117,3 @@ export const ORIGIN_LABEL: Record<string, string> = {
   url: "Stream",
   other: "Video",
 };
-
-export const SOURCE_LABEL: Record<string, string> = {
-  "anime-sh": "anime-sh",
-  moviebox: "MovieBox",
-  mpv: "mpv",
-  drive: "My Drive",
-};
-
-export function launcherLabel(source: string | null, launcher: string | null): string {
-  if (launcher === "web") return "Website";
-  if (launcher === "cli") return "watch play";
-  if (launcher === "direct") return "mpv";
-  return SOURCE_LABEL[source ?? ""] ?? source ?? "unknown";
-}

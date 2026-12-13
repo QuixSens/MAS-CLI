@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { ApiError, post, type LocalFile, type LocalFiles, type LocalRoot } from "../api";
+import { post, type LocalFile, type LocalFiles, type LocalRoot } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Notice, positionText, Progress, StatusChip } from "../components/Bits";
 import { Icon } from "../components/Icon";
 import { bytes, clock, itemHref } from "../format";
 import { go, libraryChanged, useApi, usePlay, useToasts } from "../hooks";
+import { said } from "../wording";
 
 export function LocalPage() {
   const roots = useApi<{ roots: LocalRoot[] }>("/local");
@@ -17,7 +18,7 @@ export function LocalPage() {
       <div className="page-head">
         <div>
           <h1>Local media</h1>
-          <p>Videos in your folders. Progress follows a file even after it is renamed.</p>
+          <p>Videos on your computer.</p>
         </div>
         <button className="btn primary" onClick={() => setAdding((a) => !a)}><Icon name="plus" size={16} />Add folder</button>
       </div>
@@ -57,7 +58,7 @@ function AddFolder({ onAdded, onCancel }: { onAdded: (count: number) => void; on
       const r = await post<{ roots: LocalRoot[] }>("/local/roots", { path });
       onAdded(r.roots.length);
     } catch (x) {
-      setErr((x as Error).message);
+      setErr(said(x));
     } finally {
       setBusy(false);
     }
@@ -73,7 +74,7 @@ function AddFolder({ onAdded, onCancel }: { onAdded: (count: number) => void; on
       <button className="btn ghost" type="button" onClick={onCancel}>Cancel</button>
       {err && <div id="root-err" className="field-error" role="alert" style={{ flexBasis: "100%" }}>{err}</div>}
       <div className="faint" style={{ flexBasis: "100%", fontSize: 12.5 }}>
-        Paste a folder path from Explorer's address bar. Local drives only; network shares are not supported.
+        Choose a folder on this computer.
       </div>
     </form>
   );
@@ -97,13 +98,13 @@ function RootFiles({ root, onRemoved }: { root: LocalRoot; onRemoved: () => void
   }, [data, filter, hideWatched]);
 
   const remove = async () => {
-    if (!window.confirm(`Remove ${root.path} from the library? Files and their history are not touched.`)) return;
+    if (!window.confirm(`Remove ${root.path} from the library? Your files and history are kept.`)) return;
     try {
       await post("/local/roots/remove", { path: root.path });
       push({ kind: "info", title: "Folder removed from the library", body: root.path });
       onRemoved();
     } catch (x) {
-      push({ kind: "error", title: "Could not remove the folder", body: (x as Error).message });
+      push({ kind: "error", title: "Could not remove the folder", body: said(x) });
     }
   };
 
@@ -120,13 +121,13 @@ function RootFiles({ root, onRemoved }: { root: LocalRoot; onRemoved: () => void
         <label className="toggle"><input type="checkbox" checked={hideWatched} onChange={(e) => setHideWatched(e.target.checked)} />Hide watched</label>
         <span className="faint">{data ? `${data.files.length} videos · ${tracked} in your history` : ""}</span>
         <span style={{ flex: 1 }} />
-        <button className="btn small" onClick={reload}><Icon name="refresh" size={14} />Rescan</button>
+        <button className="btn small" onClick={reload}><Icon name="refresh" size={14} />Refresh</button>
         <button className="btn small danger" onClick={remove}><Icon name="trash" size={14} />Remove folder</button>
       </div>
       {data?.scan.truncated && <Notice tone="warn">This folder has more videos than one list shows; only the first 20,000 are listed.</Notice>}
       {loading && !data ? <Loading rows={6} /> : groups.length === 0 ? (
         <Empty icon="video" title={data?.files.length ? "No videos match" : "No videos in this folder"}>
-          {data?.files.length ? "Clear the filter to see everything." : "Supported: MKV, MP4, AVI, MOV, WebM, TS and other common containers."}
+          {data?.files.length ? "Clear the filter to see everything." : "Add videos to this folder and press Refresh."}
         </Empty>
       ) : groups.map(([folder, files]) => (
         <div key={folder} className="folder-group">
@@ -151,7 +152,7 @@ function FileRow({ file, onDone }: { file: LocalFile; onDone: () => void }) {
       if (!m) libraryChanged();
       go(r.work_id != null ? `work/${r.work_id}` : `media/${r.media_id}`);
     } catch (e) {
-      push({ kind: "error", title: "Could not open its details", body: e instanceof ApiError ? e.message : "The website could not reach its server." }, 10000);
+      push({ kind: "error", title: "Could not open its details", body: said(e) }, 10000);
       setOpening(false);
     }
   };
@@ -165,7 +166,6 @@ function FileRow({ file, onDone }: { file: LocalFile; onDone: () => void }) {
         {m ? <a href={itemHref(m)} className="ellipsis"><b>{m.label}</b></a> : <b className="ellipsis">{file.name}</b>}
         <div className="card-meta">
           {m ? <StatusChip item={m} /> : <span className="chip outline">New</span>}
-          {m?.provisional && <span className="chip warn" title="Identified from the file name only">Unconfirmed</span>}
           <span className="faint ellipsis" title={file.rel}>{m ? file.name : ""}</span>
         </div>
       </div>

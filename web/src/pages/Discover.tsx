@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, get, post, type Video } from "../api";
+import { get, post, type Video } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
@@ -7,6 +7,7 @@ import { titleHref } from "../format";
 import { go, useApi, useToasts } from "../hooks";
 import { isApp } from "../tv/tv";
 import { unique, VideoCard, type SearchFailure } from "./Video";
+import { said } from "../wording";
 
 /** A title from the catalog (Trakt or TMDB): what exists and how it is rated; where to play it is found on click. */
 export interface CatalogItem {
@@ -93,11 +94,11 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
   const catalog = !!status.data && src !== "moviebox";
   const home = useApi<CatalogHome>(catalog ? `/catalog?source=${src}` : null, { cache: true });
   const found = useApi<{ items: CatalogItem[] }>(query && catalog ? `/catalog/search?source=${src}&q=${encodeURIComponent(query)}` : null, { cache: true });
-  const sources = useSourceSearch(query && status.data && !catalog ? query : null);
+  const sources = useSourceSearch(query && status.data && (!catalog || found.error) ? query : null);      // the lists are down: the sources still answer
   const byKind = <T extends { type: string }>(xs: T[]) => xs.filter((c) => kind === "all" || c.type === kind);
 
   if (status.error) return <ErrorState error={status.error} retry={status.reload} />;
-  if (!status.data) return <Loading shape="cards" rows={5} />;
+  if (!status.data) return <Loading shape="posters" rows={5} />;
   const missing = (["trakt", "tmdb"] as const).filter((x) => !connected.includes(x));
   const kinds = (
     <div className="segmented" role="group" aria-label="Type">
@@ -107,18 +108,18 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
     </div>
   );
   let body;
-  if (query && catalog) {
+  if (query && catalog && !found.error) {
     const shown = byKind(found.data?.items ?? []);
-    body = found.error ? <ErrorState error={found.error} retry={found.reload} /> : !found.data ? <Loading shape="cards" rows={4} /> :
+    body = !found.data ? <Loading shape="posters" rows={4} /> :
       !shown.length ? (
-        <Empty icon="search" title="Nothing found" action={<a className="btn" href={`#/find?q=${encodeURIComponent(query)}`}>Search your sources directly</a>}>
-          Try fewer words, or look for it on the sources themselves.
+        <Empty icon="search" title="Nothing found" action={<a className="btn" href={`#/find?q=${encodeURIComponent(query)}`}>Search everywhere</a>}>
+          Try fewer words, or another spelling.
         </Empty>
       ) : <div className="grid-anime">{shown.map((c) => <CatalogCard key={c.id} c={c} />)}</div>;
   } else if (query) {
     const shown = byKind(unique(sources.data?.items ?? []));
     body = sources.error ? <ErrorState error={sources.error} retry={sources.reload} /> :
-      (!sources.data || (sources.pending.length > 0 && !shown.length)) ? <Loading shape="cards" rows={4} /> :
+      (!sources.data || (sources.pending.length > 0 && !shown.length)) ? <Loading shape="posters" rows={4} /> :
       !shown.length ? <Empty icon="search" title="Nothing found">Try fewer words.</Empty> :
       <div className="grid-anime">{shown.map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>;
   }
@@ -130,7 +131,7 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
         <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
           <Icon name="search" size={16} />
           <span className="sr-only">Search movies and series</span>
-          <input value={q} placeholder={`Search ${SRC_LABEL[src]}…`} onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
+          <input value={q} placeholder="Search movies and series…" onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
         </label>
       </div>
       <div className="discover-offer">
@@ -141,7 +142,7 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
         )}
         {missing.length > 0 && !setup && (
           <button className="btn ghost small" onClick={() => setSetup(true)}>
-            <Icon name="plus" size={14} />{connected.length ? `Connect ${missing.map((x) => SRC_LABEL[x]).join(" or ")}` : "Get trending lists (Trakt or TMDB)"}
+            <Icon name="plus" size={14} />{connected.length ? `Connect ${missing.map((x) => SRC_LABEL[x]).join(" or ")}` : "Get recommendations"}
           </button>
         )}
       </div>
@@ -149,16 +150,15 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
       {query ? (
         <section className="section">
           <div className="section-head"><h2>Results for “{query}”</h2>{kinds}</div>
-          {!catalog && sources.pending.length > 0 && <div className="faint" role="status">Still asking {sources.pending.length} source{sources.pending.length > 1 ? "s" : ""}…</div>}
+          {(!catalog || found.error) && sources.pending.length > 0 && <div className="faint" role="status">Looking for more…</div>}
           {body}
         </section>
-      ) : catalog && !failed ? (!home.data ? <Loading shape="cards" rows={5} /> : home.data.rows.map((r) => (
+      ) : catalog && !failed ? (!home.data ? <Loading shape="posters" rows={5} /> : home.data.rows.map((r) => (
         <RailSection key={r.id} title={r.title} posters>
           {r.items.map((c) => <CatalogCard key={c.id} c={c} />)}
         </RailSection>
       ))) : (
         <>
-          {failed && <div className="faint" role="status">{SRC_LABEL[src]} did not answer just now; showing MovieBox instead.</div>}
           <MovieBoxFront />
         </>
       )}
@@ -168,7 +168,7 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
 
 type Source = "trakt" | "tmdb" | "moviebox";
 const SRC_KEY = "wt.discover.src";
-const SRC_LABEL: Record<Source, string> = { trakt: "Trakt", tmdb: "TMDB", moviebox: "MovieBox" };
+const SRC_LABEL: Record<Source, string> = { trakt: "Trakt", tmdb: "TMDB", moviebox: "Popular" };
 
 /** MovieBox's own front page: Discover without a catalog key. */
 function MovieBoxFront() {
@@ -177,9 +177,9 @@ function MovieBoxFront() {
   const [more, setMore] = useState<Video[][]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (status.data && !status.data.available) return <div className="panel"><Empty icon="alert" title="MovieBox is not available">{status.data.reason}</Empty></div>;
+  if (status.data && !status.data.available) return <div className="panel"><Empty icon="alert" title="Nothing to show right now">Please try again later.</Empty></div>;
   if (first.error) return <ErrorState error={first.error} retry={first.reload} />;
-  if (!first.data) return <Loading shape="cards" rows={5} />;
+  if (!first.data) return <Loading shape="posters" rows={5} />;
   const loadMore = async () => {
     setBusy(true);
     setError(null);
@@ -187,14 +187,14 @@ function MovieBoxFront() {
       const r = await get<{ items: Video[] }>(`/video/home?page=${more.length + 2}`);
       setMore((p) => [...p, r.items]);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The website could not reach its server.");
+      setError(said(e));
     } finally {
       setBusy(false);
     }
   };
   return (
     <section className="section">
-      <div className="section-head"><h2>On MovieBox now</h2></div>
+      <div className="section-head"><h2>New and popular</h2></div>
       <div className="grid-anime">{unique([...first.data.items, ...more.flat()]).map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <button className="btn" onClick={loadMore} disabled={busy}><Icon name="plus" size={15} />{busy ? "Loading…" : "More"}</button>
@@ -219,7 +219,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
       push({ kind: "info", title: r.source === "trakt" ? "Trakt connected" : "TMDB connected" });
       onDone();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : (e as Error).message);
+      setError(said(e));
     } finally {
       setBusy(false);
     }
@@ -227,7 +227,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
   return (
     <section className="panel" style={{ padding: 20, maxWidth: 760, marginBottom: 24 }}>
       <div className="section-head" style={{ margin: 0 }}>
-        <h2 style={{ margin: 0 }}>Connect a catalog</h2>
+        <h2 style={{ margin: 0 }}>Connect Trakt or TMDB</h2>
         <div className="segmented" role="group" aria-label="Catalog">
           <button aria-pressed={which === "trakt"} onClick={() => setWhich("trakt")}>Trakt</button>
           <button aria-pressed={which === "tmdb"} onClick={() => setWhich("tmdb")}>TMDB</button>
@@ -235,7 +235,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
       </div>
       {which === "trakt" ? (
         <>
-          <p className="faint">Free; asks only for an email (and a GitHub login). Trending movies and series, Indian titles, most anticipated.</p>
+          <p className="faint">Free. Adds trending and upcoming titles, and complete seasons and episodes.</p>
           <ol style={{ lineHeight: 1.8, paddingLeft: 20 }}>
             <li><a href="https://trakt.tv/auth/join" target="_blank" rel="noopener noreferrer">Create a Trakt account</a> (or sign in).</li>
             <li>Open <a href="https://trakt.tv/oauth/applications/new" target="_blank" rel="noopener noreferrer">New API app</a>. Trakt asks once to connect
@@ -245,8 +245,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
         </>
       ) : (
         <>
-          <p className="faint">Free, but its API form asks for your phone and address. Adds rows per service: Popular on Netflix, Prime Video, JioHotstar in India.
-            Film pages use it too (posters, cast, trailers).</p>
+          <p className="faint">Free. Adds complete seasons and episodes, posters, cast, trailers, and what is popular on Netflix, Prime Video and JioHotstar.</p>
           <ol style={{ lineHeight: 1.8, paddingLeft: 20 }}>
             <li><a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">Create a TMDB account</a> and confirm its email.</li>
             <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Settings → API</a> and request a key (type Developer, personal use).</li>
@@ -273,6 +272,9 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** The season tag some sources put in a series' name: "S3", "S1-S5". */
+const SEASONS = /\s+S\d{1,2}(\s*-\s*S?\d{1,2})?$/i;
+
 /** Opens a Discover title on whichever source has it: search every source, then go straight to the title page
  * when one result is clearly it; otherwise show what was found. */
 export function FindPage({ query: params }: { query: URLSearchParams }) {
@@ -284,29 +286,39 @@ export function FindPage({ query: params }: { query: URLSearchParams }) {
   const items = results.data?.items ?? [];
   const match = useMemo(() => {
     const want = norm(title);
-    const near = (v: Video) => !year || !v.year || Math.abs(Number(String(v.year).slice(0, 4)) - Number(year)) <= 1;
-    return items.filter((v) => norm(v.title) === want && (!kind || v.type === kind) && near(v));
+    const off = (v: Video) => (!year || !v.year ? 0 : Number(String(v.year).slice(0, 4)) - Number(year));
+    const right = items.filter((v) => !kind || v.type === kind);
+    const exact = right.filter((v) => norm(v.title) === want && Math.abs(off(v)) <= 1);
+    if (exact.length) return exact;
+    // "Kota Factory S3" (2024) is the show of 2019: the copy with the most seasons, its page has all of them.
+    const tagged = right.filter((v) => v.type === "series" && SEASONS.test(v.title) && norm(v.title.replace(SEASONS, "")) === want && off(v) >= -1);
+    const last = (v: Video) => Number(/(\d+)\s*$/.exec(v.title)?.[1] ?? 0);
+    if (tagged.length) return [tagged.reduce((a, b) => (last(b) > last(a) ? b : a))];
+    // The same name from another year: a later season or a remake, so the viewer chooses.
+    const named = right.filter((v) => norm(v.title) === want);
+    return named;
   }, [items, title, kind, year]);
   const done = !!results.data && !pending.length;
+  const sure = match.length === 1 && Math.abs(match[0].year && year && !SEASONS.test(match[0].title) ? Number(String(match[0].year).slice(0, 4)) - Number(year) : 0) <= 1;
   // Exactly one: open it. (Several with one name, e.g. a remake, are left to the viewer.)
   useEffect(() => {
-    if (match.length === 1 && (done || match[0].sources?.length)) {
+    if (sure && (done || (match[0].sources?.length && !SEASONS.test(match[0].title)))) {
       const v = match[0];
       window.location.replace(titleHref(v.provider, v.subject));
     }
-  }, [match, done]);
+  }, [match, done, sure]);
 
   if (results.error) return <ErrorState error={results.error} retry={results.reload} />;
   const label = [title, year].filter(Boolean).join(" ");
-  if (!done && match.length !== 1) {
-    return <div className="panel"><Empty icon="search" title={`Looking for ${label} on your sources…`}><Loading rows={1} /></Empty></div>;
+  if (!done && !sure) {
+    return <div className="panel"><Empty icon="search" title={`Looking for ${label}…`}><Loading rows={1} /></Empty></div>;
   }
-  if (match.length === 1) return <Loading rows={2} />;
-  const others = match.length > 1 ? match : items.filter((v) => !kind || v.type === kind);
+  if (sure) return <Loading rows={2} />;
+  const others = match.length ? match : items.filter((v) => !kind || v.type === kind);
   return (
     <>
       <div className="page-head"><div><h1>{label}</h1>
-        <p>{match.length > 1 ? "Several titles have this name: pick one." : others.length ? "None of your sources has this exact title. Close matches:" : "None of your sources has it yet."}</p>
+        <p>{match.length ? "Which one are you looking for?" : others.length ? "This title isn't available yet. Similar titles:" : "This title isn't available yet."}</p>
       </div></div>
       {others.length ? (
         <div className="grid-anime">{others.map((v) => (
@@ -318,7 +330,7 @@ export function FindPage({ query: params }: { query: URLSearchParams }) {
             </div>
           </a>
         ))}</div>
-      ) : <Empty icon="search" title="Not available yet">New releases often reach the sources a few weeks after they come out.</Empty>}
+      ) : <Empty icon="search" title="Not available yet">New titles usually arrive a few weeks after their release.</Empty>}
     </>
   );
 }

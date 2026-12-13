@@ -30,13 +30,13 @@ import kotlin.math.sqrt
  *   limiter  instant-attack peak limiter + hard clip as the last stage: nothing clips, whatever the gains.
  */
 enum class SoundProfile(val id: String, val title: String, val blurb: String) {
-    ORIGINAL("original", "Original", "No processing. Audio is passed to the TV unchanged (surround stays surround)."),
-    BALANCED("balanced", "Balanced", "Stereo mix, dialogue +2 dB, light compression. Good default."),
-    DIALOGUE("dialogue", "Dialogue boost", "Dialogue +6 dB with a speech-clarity lift and 3:1 compression."),
-    NIGHT("night", "Night mode", "Strong compression and trimmed bass: explosions stay close to speech level."),
-    CINEMA("cinema", "Cinema", "Full dynamic range, surround kept. Only a safety limiter."),
-    MUSIC("music", "Music", "Stereo, no compression, bass kept. Highest fidelity."),
-    CUSTOM("custom", "Custom", "Your own dialogue, dynamics, bass and clarity settings.");
+    ORIGINAL("original", "Original", "The original mix, including surround sound."),
+    BALANCED("balanced", "Balanced", "Clear voices and even volume. Recommended."),
+    DIALOGUE("dialogue", "Dialogue boost", "Brings voices forward when they are hard to hear."),
+    NIGHT("night", "Night mode", "Keeps loud scenes quiet for late viewing."),
+    CINEMA("cinema", "Cinema", "The full power of the original mix, as in a cinema."),
+    MUSIC("music", "Music", "Natural, full sound for concerts and music."),
+    CUSTOM("custom", "Custom", "Adjust the sound to your taste.");
 
     companion object {
         fun of(id: String?) = entries.firstOrNull { it.id == id } ?: BALANCED

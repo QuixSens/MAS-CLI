@@ -11,13 +11,13 @@
 local M = {}
 
 M.profiles = {
-    { id = "original", title = "Original", blurb = "No processing; surround stays surround." },
-    { id = "balanced", title = "Balanced", blurb = "Stereo mix, dialogue +2 dB, light compression." },
-    { id = "dialogue", title = "Dialogue boost", blurb = "Dialogue +6 dB with a clarity lift and 3:1 compression." },
-    { id = "night", title = "Night mode", blurb = "Strong compression and trimmed bass for quiet hours." },
-    { id = "cinema", title = "Cinema", blurb = "Full dynamic range, surround kept; safety limiter only." },
-    { id = "music", title = "Music", blurb = "Stereo, no compression, bass kept." },
-    { id = "custom", title = "Custom", blurb = "Your own dialogue, dynamics, bass and clarity." },
+    { id = "original", title = "Original", blurb = "The original mix, including surround sound." },
+    { id = "balanced", title = "Balanced", blurb = "Clear voices and even volume. Recommended." },
+    { id = "dialogue", title = "Dialogue boost", blurb = "Brings voices forward when they are hard to hear." },
+    { id = "night", title = "Night mode", blurb = "Keeps loud scenes quiet for late viewing." },
+    { id = "cinema", title = "Cinema", blurb = "The full power of the original mix, as in a cinema." },
+    { id = "music", title = "Music", blurb = "Natural, full sound for concerts and music." },
+    { id = "custom", title = "Custom", blurb = "Adjust the sound to your taste." },
 }
 
 M.default = "balanced"

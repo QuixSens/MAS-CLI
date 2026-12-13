@@ -55,7 +55,7 @@ export function leftover(filename: string, title: string): string {
   n = n.replace(/\[[^\]]*\b(GB|MB)\]|\b\d+(\.\d+)?\s?(GB|MB)\b/gi, " ").replace(/\b(19|20)\d{2}\b/g, " ")
     .replace(/\b(2160|1080|720|480|360)p\b|\b4k\b/gi, " ")
     // Episode tags and codecs are shown elsewhere in the row.
-    .replace(/\bS\d{1,2}\s?E\d{1,3}\b|\b(hevc|avc|x26[45]|h\.?26[45]|10bit|8bit)\b/gi, " ")
+    .replace(/\bS\d{1,2}\s?E\d{1,3}\b|\b(EP?|Episode)\s?\d{1,3}\b|\b(single )?episodes? links?\b|\b(hevc|avc|x26[45]|h\.?26[45]|10bit|8bit)\b/gi, " ")
     .replace(/[[\]()–—|/\\-]+/g, " ").replace(/(^|\s)\S(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
   return n.length > 2 && n.length <= 48 ? n : "";
 }

@@ -68,7 +68,7 @@ FILE_HOSTS = {
 }
 
 # What ISP filters answer instead of the site (kept in step with MovieBox-Tui src/net.rs FILTER_ADDRESSES).
-FILTER_ADDRESSES = {"13.127.247.216", "202.56.230.30"}
+FILTER_ADDRESSES = {"13.127.247.216", "202.56.230.30", "49.44.79.236"}     # the last: Jio mobile
 DOH = ("https://cloudflare-dns.com/dns-query?name={}&type=A", "https://dns.google/resolve?name={}&type=A")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 

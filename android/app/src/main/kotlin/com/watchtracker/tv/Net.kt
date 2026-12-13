@@ -22,7 +22,7 @@ class NoRangesException : java.io.IOException("the host cannot seek in this file
  */
 object Net {
     private const val TAG = "WT-Net"
-    private val FILTER = setOf("13.127.247.216", "202.56.230.30")       // hubdomains.FILTER_ADDRESSES
+    private val FILTER = setOf("13.127.247.216", "202.56.230.30", "49.44.79.236")       // hubdomains.FILTER_ADDRESSES
     private val DOH = listOf("https://1.1.1.1/dns-query?type=A&name=", "https://8.8.8.8/resolve?type=A&name=")
     private const val MAX_SKIP = 1L shl 20
     private const val KEEP_MS = 10 * 60_000L

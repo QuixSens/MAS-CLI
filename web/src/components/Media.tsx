@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { ApiError, post, type Item, type UpNextItem } from "../api";
-import { alsoOn, clock, displayTitle, duration, episodeTag, findHref, itemHref, relative, remaining, showHref, sourceLabel } from "../format";
+import { post, type Item, type UpNextItem } from "../api";
+import { clock, displayTitle, duration, episodeTag, findHref, itemHref, relative, remaining, showHref } from "../format";
 import { libraryChanged, usePlay, useToasts } from "../hooks";
 import { isPhone, isTv } from "../tv/tv";
 import { Art } from "./Art";
 import { EpisodeChip, OriginChip, positionText, Progress, StatusChip } from "./Bits";
 import { ConfirmDialog } from "./Confirm";
 import { Icon } from "./Icon";
+import { said } from "../wording";
 
 interface Removed { label: string; sessions: number; sources: number; whole_show: boolean }
 
@@ -19,7 +20,6 @@ export function RemoveFromHistory({ item, onDone, compact }: { item: Item; onDon
   const ep = episodeTag(item);
   const name = displayTitle(item);
   const what = ep && !show ? `${name} · ${ep}` : name;
-  const sources = [...new Set([sourceLabel(item.origin, item.provider), ...item.copies.map((c) => sourceLabel(c.origin, c.provider))])];
   const confirm = async () => {
     setBusy(true);
     try {
@@ -30,7 +30,7 @@ export function RemoveFromHistory({ item, onDone, compact }: { item: Item; onDon
       libraryChanged();
       onDone?.();
     } catch (e) {
-      push({ kind: "error", title: "Could not remove it", body: e instanceof ApiError ? e.message : "The website could not reach its server." }, 10000);
+      push({ kind: "error", title: "Could not remove it", body: said(e) }, 10000);
     } finally {
       setBusy(false);
     }
@@ -44,10 +44,8 @@ export function RemoveFromHistory({ item, onDone, compact }: { item: Item; onDon
       <ConfirmDialog open={open} title="Remove from history?" confirmLabel="Remove" danger busy={busy}
         onConfirm={confirm} onCancel={() => setOpen(false)}>
         <p><b>{what}</b></p>
-        <p className="muted">Deletes its viewing sessions, resume position, completion marks and the viewing time
-          they add to your statistics{sources.length > 1 ? <> - from <b>{sources.join(" and ")}</b></> : null}, here and in
-          the app's own history. The title stays findable and playable; watching it again starts a fresh history.
-          A backup of the database is made first.</p>
+        <p className="muted">Your progress and watch time for this title will be removed from your history and statistics.
+          You can still watch it again any time.</p>
         {ep && (
           <label className="toggle"><input type="checkbox" checked={show} disabled={busy} onChange={(e) => setShow(e.target.checked)} />
             Remove every episode of {name}</label>
@@ -62,7 +60,7 @@ export function canMarkCompleted(item: Item): boolean {
   return item.status !== "watched" && (item.work_id != null || item.kind === "episode" || item.kind === "movie" || item.kind === "video");
 }
 
-/** A compact "Mark completed" check button; the server decides whether anything changed. */
+/** A compact "Mark as watched" check button; the server decides whether anything changed. */
 export function MarkCompleted({ item, onDone, label }: { item: Item; onDone?: () => void; label?: boolean }) {
   const [busy, setBusy] = useState(false);
   const { push } = useToasts();
@@ -78,15 +76,15 @@ export function MarkCompleted({ item, onDone, label }: { item: Item; onDone?: ()
       libraryChanged();
       onDone?.();
     } catch (e) {
-      push({ kind: "error", title: "Could not mark it completed", body: e instanceof ApiError ? e.message : "The website could not reach its server." }, 10000);
+      push({ kind: "error", title: "Couldn't mark it as watched", body: said(e) }, 10000);
     } finally {
       setBusy(false);
     }
   };
   return (
     <button className="btn ghost small" disabled={busy} onClick={run}
-      aria-label={`Mark ${name} completed`} title="Mark completed">
-      <Icon name="check" size={15} />{label ? "Mark completed" : isTv() ? "Mark watched" : ""}
+      aria-label={`Mark ${name} completed`} title="Mark as watched">
+      <Icon name="check" size={15} />{label ? "Mark as watched" : isTv() ? "Mark watched" : ""}
     </button>
   );
 }
@@ -95,8 +93,8 @@ export function PlayButtons({ item, onDone, compact }: { item: Item; onDone?: ()
   const { play, busy } = usePlay(onDone);
   if (!item.play.web) {
     const find = isPhone() ? findHref(item) : null;
-    if (find) return <a className={`btn ${compact ? "small" : ""}`} href={find} title={item.play.reason ?? ""}><Icon name="search" size={14} />Find a source</a>;
-    return <span className="faint" title={item.play.reason ?? ""}>{compact ? "Play in its app" : item.play.reason}</span>;
+    if (find) return <a className={`btn ${compact ? "small" : ""}`} href={find} title={item.play.reason ?? ""}><Icon name="search" size={14} />Find where to watch</a>;
+    return <span className="faint" title={item.play.reason ?? ""}>{compact ? "Not available" : item.play.reason}</span>;
   }
   const target = { media: { media_id: item.id } };
   const resumable = item.resume_target > 0;
@@ -147,7 +145,7 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
           <span style={{ flex: 1 }} />
           <MarkCompleted item={item} onDone={onDone} />
         </div>
-        {!item.play.web && (find ? <a className="link-button" href={find}>Find a source that plays here</a>
+        {!item.play.web && (find ? <a className="link-button" href={find}>Find where to watch</a>
           : <div className="faint ellipsis" title={item.play.reason ?? ""}>{item.play.reason}</div>)}
       </div>
     </article>
@@ -160,7 +158,8 @@ export function UpNextCard({ item, onDone }: { item: UpNextItem; onDone?: () => 
   const { play, busy } = usePlay(onDone);
   const anime = item.show?.anime ?? null;
   const n = item.next_episode;
-  const what = `${displayTitle(item)} · ${item.season ? `S${String(item.season).padStart(2, "0")}E${String(n).padStart(2, "0")}` : `Episode ${n}`}`;
+  const season = item.next_season ?? item.season;
+  const what = `${displayTitle(item)} · ${season ? `S${String(season).padStart(2, "0")}E${String(n).padStart(2, "0")}` : `Episode ${n}`}`;
   return (
     <article className="card">
       <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>
@@ -177,7 +176,7 @@ export function UpNextCard({ item, onDone }: { item: UpNextItem; onDone?: () => 
       <div className="card-body">
         <a className="card-title ellipsis" href={showHref(item)} title={what}>{displayTitle(item)}</a>
         <div className="card-meta">
-          <span className="nowrap">{item.season ? `S${item.season} E${n}` : `Episode ${n}`}</span>
+          <span className="nowrap">{season ? `S${season} E${n}` : `Episode ${n}`}</span>
           <span className="faint ellipsis">· finished {relative(item.last_watched_at)}</span>
         </div>
       </div>
@@ -211,15 +210,13 @@ export function ItemRow({ item, onDone, extra }: { item: Item; onDone?: () => vo
           <EpisodeChip item={item} />
           <OriginChip origin={item.origin} provider={item.provider} />
           <StatusChip item={item} />
-          {item.copies.length > 0 && <span className="chip outline" title={`Also watched on ${alsoOn(item)}`}>Also on {alsoOn(item)}</span>}
-          {item.provisional && <span className="chip warn" title="Identified from the file name only">Unconfirmed</span>}
         </div>
       </div>
       <div className="row-progress">
         <span>{positionText(item, clock)} · seen {Math.round(item.coverage * 100)}%</span>
         <Progress value={item.watched ? 1 : item.progress} tone={item.watched ? "good" : undefined} />
       </div>
-      <div className="muted col-optional" title="Viewing time (pauses and seeks excluded)">{duration(item.viewing_seconds)}</div>
+      <div className="muted col-optional" title="Watch time">{duration(item.viewing_seconds)}</div>
       <div className="faint col-optional nowrap">{relative(item.last_watched_at)}</div>
       <div className="row-actions">{extra ?? <PlayButtons item={item} onDone={onDone} compact />}<MarkCompleted item={item} onDone={onDone} /></div>
     </div>

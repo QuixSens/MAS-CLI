@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
         })
         splash.addView(ProgressBar(this).apply { isIndeterminate = true })
         splashText = TextView(this).apply {
-            text = "Starting..."; setTextColor(Color.LTGRAY); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(14f))
+            text = "Loading…"; setTextColor(Color.LTGRAY); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(14f))
             gravity = Gravity.CENTER
         }
         splash.addView(splashText)
@@ -117,17 +117,17 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
         }
         errorView.addView(TextView(this).apply {
-            text = "Watch Tracker could not start"; setTextColor(Color.parseColor("#ff8a80"))
+            text = "Something went wrong"; setTextColor(Color.parseColor("#ff8a80"))
             setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(20f)); typeface = Typeface.DEFAULT_BOLD
         })
         errorText = TextView(this).apply {
-            setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(9f)); typeface = Typeface.MONOSPACE
+            setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(14f))
         }
         errorView.addView(ScrollView(this).apply { addView(errorText) },
             LinearLayout.LayoutParams(-1, 0, 1f))
         retry = Button(this).apply {
-            text = "Retry"; setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(16f)); isFocusable = true
-            setOnClickListener { reloginCount = 0; showSplash("Starting..."); App.instance.retry(); signIn() }
+            text = "Try again"; setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(16f)); isFocusable = true
+            setOnClickListener { reloginCount = 0; showSplash("Loading…"); App.instance.retry(); signIn() }
         }
         errorView.addView(retry, LinearLayout.LayoutParams(-2, -2))
         root.addView(errorView, FrameLayout.LayoutParams(-1, -1))
@@ -151,8 +151,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun onState(s: App.State) {
         when (s) {
-            is App.State.Starting -> showSplash("Starting...")
-            is App.State.Failed -> showError(s.text)
+            is App.State.Starting -> showSplash("Loading…")
+            is App.State.Failed -> { Log.e(TAG, s.text); showError(if (BuildConfig.DEBUG) s.text else "Watch Tracker could not start. Please try again.") }
             is App.State.Diag -> { showSplash(s.text); splashText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(12f)) }
             is App.State.Ready -> { ready = s; if (web == null) signIn() }
         }
@@ -163,7 +163,7 @@ class MainActivity : AppCompatActivity() {
         val r = ready ?: return
         if (signingIn) return
         signingIn = true
-        showSplash("Opening the library...")
+        showSplash("Loading…")
         Thread({
             try {
                 val c = URL("http://127.0.0.1:${r.port}/_launcher/token").openConnection() as HttpURLConnection
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread { signingIn = false; loadSite("http://127.0.0.1:${r.port}/launch?t=$token") }
             } catch (t: Throwable) {
                 Log.e(TAG, "sign-in failed", t)
-                runOnUiThread { signingIn = false; showError("Sign-in to the local server failed:\n\n$t") }
+                runOnUiThread { signingIn = false; showError("Something went wrong. Please try again.") }
             }
         }, "wt-signin").start()
     }
@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
             fun scanCode() {
                 runOnUiThread {
                     scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-                        .setOrientationLocked(false).setPrompt("Point the camera at the code in Settings on the PC"))
+                        .setOrientationLocked(false).setPrompt("Scan the code shown in Settings on your computer"))
                 }
             }
         }, "WTNative")
@@ -291,7 +291,7 @@ class MainActivity : AppCompatActivity() {
     private fun relogin(why: String) {
         Log.w(TAG, "session lost: $why")
         if (++reloginCount > 3) {
-            showError("The local server is not answering ($why).")
+            showError("Watch Tracker is taking longer than usual. Please try again.")
             return
         }
         signIn()

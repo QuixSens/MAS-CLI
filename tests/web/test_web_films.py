@@ -340,7 +340,7 @@ class Details(unittest.TestCase):
 
         def transport(url, headers):
             u = urllib.parse.urlsplit(url)
-            if u.hostname == "api.themoviedb.org":
+            if u.hostname in ("api.tmdb.org", "api.themoviedb.org"):
                 calls.append(url)
                 body = {"/3/movie/555": movie, "/3/person/9/movie_credits": directed}.get(u.path)
                 return (200, {}, json.dumps(body).encode()) if body else (404, {}, b"")

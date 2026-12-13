@@ -353,7 +353,7 @@ class PreferencesAndTimers(unittest.TestCase):
         d2 = fresh("pref-skip-menu")
         with Player(CLIP, extra=["--pause", "--start=30"], data_dir=d2) as p:
             p.key("TAB")
-            for _ in range(7):                                  # speed, audio, subs, sound, picture, chapters, sleep -> skip interval
+            for _ in range(8):                                  # speed, audio, subs, sound, picture, graphics, chapters, sleep -> skip interval
                 p.key("DOWN")
             p.key("ENTER")
             p.key("DOWN")
@@ -361,6 +361,21 @@ class PreferencesAndTimers(unittest.TestCase):
             p.key("ENTER")
             time.sleep(1.0)
         self.assertEqual(read_prefs(d2)["skip"], 15)
+
+    def test_power_saver_keeps_the_next_player_off_the_graphics_card(self):
+        d = fresh("pref-graphics")
+        with Player(CLIP, extra=["--pause"], data_dir=d) as p:
+            p.key("TAB")
+            for _ in range(5):                                  # speed, audio, subs, sound, picture -> graphics
+                p.key("DOWN")
+            p.key("ENTER")
+            p.key("DOWN")                                       # best picture -> power saver
+            p.key("ENTER")
+            time.sleep(1.0)
+        self.assertEqual(read_prefs(d)["graphics"], "builtin")
+        with Player(CLIP, extra=["--pause"], data_dir=d) as p:
+            self.assertNotIn("NVIDIA", p.get("d3d11-adapter") or "")
+            self.assertNotEqual(p.get("video-sync"), "display-resample")
 
     def test_language_and_speed_are_remembered_per_show_not_globally(self):
         d = fresh("pref-series")
@@ -381,6 +396,29 @@ class PreferencesAndTimers(unittest.TestCase):
             self.assertEqual(p.get("speed"), 1)
         with Player(CLIP, extra=["--pause", "--alang=eng", ident_opt(anilist=5)], data_dir=d) as p:   # launcher choice wins
             self.assertEqual(p.get("aid"), 1)
+
+    def test_holding_space_plays_at_double_speed_until_released(self):
+        d = fresh("hold")
+        with Player(CLIP, extra=["--pause", ident_opt(anilist=5)], data_dir=d, log=True) as p:
+            p.key("SPACE")                                      # a tap is still play / pause
+            self.assertTrue(wait(lambda: p.get("pause") is False))
+            p.cmd("keydown", "SPACE")
+            self.assertTrue(wait(lambda: p.get("speed") == 2))
+            self.assertIs(p.get("pause"), False)
+            p.cmd("keyup", "SPACE")
+            self.assertTrue(wait(lambda: p.get("speed") == 1))
+            self.assertIs(p.get("pause"), False)                # letting go does not pause
+            p.key("k")
+            self.assertTrue(wait(lambda: p.get("pause") is True))
+            p.cmd("keydown", "SPACE")                           # from a paused picture: plays while held
+            self.assertTrue(wait(lambda: p.get("speed") == 2 and p.get("pause") is False))
+            p.shot(str(d / "hold.png"))
+            p.cmd("keyup", "SPACE")
+            self.assertTrue(wait(lambda: p.get("speed") == 1 and p.get("pause") is True))
+            time.sleep(0.8)
+            self.assertEqual(p.lua_errors(), [])
+        sp = (read_prefs(d).get("series") or {}).get("anilist:5") or {} if (d / "mpv" / "wt-player.json").exists() else {}
+        self.assertIsNone(sp.get("speed"))                      # never the show's remembered speed
 
     def test_remembered_intro_offers_skip_and_can_skip_automatically(self):
         d = fresh("pref-intro")

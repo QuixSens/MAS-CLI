@@ -56,7 +56,7 @@ local function check()
         if not st.told then
             st.told = true
             cb.log.warn("recover", "the stream is still not answering after " .. MAX_TRIES .. " reconnects")
-            cb.notify("The source has stopped answering. Close the player and try another release.")
+            cb.notify("Playback was interrupted. Please try another version.")
         end
         return
     end
@@ -65,7 +65,6 @@ local function check()
     st.reloading = true
     cb.log.warn("recover", string.format("no data for %d s: reopening the source (attempt %d)", STALL_S, st.tries))
     cb.status("Reconnecting...")
-    cb.notify("The stream stopped; reconnecting")
     -- the position is the seek target while seeking; tracks are chosen again by the options in force
     local opts = { start = string.format("%.3f", math.max(0, pos)) }
     local aid, sid = mp.get_property("aid"), mp.get_property("sid")

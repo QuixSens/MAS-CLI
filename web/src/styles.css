@@ -87,7 +87,6 @@ main.content:focus { outline: none; }
   box-shadow: 0 6px 18px rgba(255, 107, 74, 0.35);
 }
 .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
-.brand-sub { font-size: 11px; color: var(--text-3); margin-top: -2px; }
 
 .mode-switch {
   display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px;
@@ -116,7 +115,6 @@ main.content:focus { outline: none; }
 .nav .soon { margin-left: auto; font-size: 10.5px; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 20px; padding: 0 7px; }
 
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
-.tracker-status { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-2); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
 .dot.on { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
 .dot.idle { background: var(--warn); }
@@ -417,7 +415,7 @@ main.content:focus { outline: none; }
 @media (max-width: 860px) {
   :root { --sidebar: 76px; }
   .sidebar { padding: 16px 10px; align-items: center; }
-  .brand-name, .brand-sub, .nav-label, .nav a span, .nav .count, .nav .soon, .tracker-status span { display: none; }
+  .brand-name, .nav-label, .nav a span, .nav .count, .nav .soon { display: none; }
   .mode-switch { grid-template-columns: 1fr; }
   .mode-switch button span { display: none; }
   .mode-switch button svg { display: block; }
@@ -487,6 +485,9 @@ main.content:focus { outline: none; }
 .ep .progress { margin-top: auto; }
 .ep-legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-3); font-size: 12px; }
 .ep-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.ep-about { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.ep-about h3 { margin: 0; font-size: 16px; }
 
 .anime-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .anime-card .art { transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease); }

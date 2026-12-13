@@ -47,8 +47,20 @@ Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `wa
 | API types + fetch, hooks (`useApi`, `usePlay`, toasts) | `api.ts`, `hooks.tsx`; formatting `format.ts`; styles one file `styles.css` |
 | TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either) |
 
-UI conventions (the owner's preference): minimal, clean, only useful things. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
+UI conventions (the owner's preference): minimal, clean, only useful things. **It speaks like a streaming service:** no names of parts, sites' failures, platforms or files in messages. Errors go through `web/src/wording.ts` (`friendly`, `said`); the server's technical text stays for logs and tests. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
 Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\shot.py <outdir> <route without #/>` (headless Edge, local-only helper).
+
+## Look and name (for the rebrand)
+| What | Where |
+|---|---|
+| Colours, spacing, all page styles | `web/src/styles.css` (`:root` variables, `--accent` #ff6b4a); phone `web/src/phone.css`; TV `web/src/tv/tv.css`, `tv-type.css` |
+| App frame: sidebar, logo and name, phone tabs | `web/src/components/Shell.tsx`, `web/index.html`, `web/public/favicon.svg` |
+| Desktop player | colour table at the top of `src/mpv/portable_config/scripts/wt-player/main.lua` |
+| Phone and TV player | `object Ui` in `android/app/src/main/kotlin/com/watchtracker/tv/PlayerUi.kt` |
+| App label, icon, TV banner | `AndroidManifest.xml`, `res/drawable-xhdpi/ic_launcher.png`, `banner.png` |
+
+Change the **shown** name only. Keep the package id `com.watchtracker.tv`, the signing key, the Drive folder / file names (`sync_drive.py`) and the
+`data` layout: another package id is another app (no updates, no history), other Drive names break sync between devices.
 
 ## Entry points and commands
 * Site `Start-Web.ps1` / `Stop-Web.ps1` (port 47615), tracker `Start-/Stop-WatchTracker.ps1`, CLI `watch.ps1` ([CLI.md](CLI.md)).
@@ -67,6 +79,10 @@ Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site
 * Only files that can seek are used, on every device: `preflight` in `fourkhdhub/client.rs` wants a 206, and Skydrop / FastDL / Vegadrop are gone (2026-12-13).
 * Resuming refuses a source that cannot seek (`need_seek` → `not_seekable`), otherwise the film starts at 0 and overwrites the place.
 * An mpv that exits before its pid is known has `UNKNOWN_EXIT`, never 0: the tracker's session decides whether it failed.
+* Seasons and episodes on a title page come from TMDB (Trakt as fallback): `catalog.title_info`, `GET /catalog/title`, merged by `officialSeasons()` in `Video.tsx`. The ISP resets many TMDB connections, so each request is retried on its own (`catalog._patient`). A title that cannot be matched with certainty keeps the source's own list.
+* A MovieBox stream's "1080p" was a 480p file: resolutions come from the stream's address (docs/MODIFICATIONS.md). Never trust its labels.
+* Discover opens a title by name (`FindPage`): "Kota Factory S3" counts as the show; only unclear names ask the viewer.
+* `picture.lua` picks the graphics card (the viewer can turn that off: player Settings > Graphics > Power saver); never name one in `mpv.conf` (docs/PLAYER.md, Picture quality).
 * No title-specific logic; identity is never a display name or a URL.
 
 ## Known limits

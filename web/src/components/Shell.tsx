@@ -1,7 +1,8 @@
+import { said } from "../wording";
 import { useEffect, useRef, useState } from "react";
-import { get, post, type Anime, type Diagnostics, type Job, type NowPlaying, type SearchHit, type Video } from "../api";
+import { get, post, type Anime, type Job, type NowPlaying, type SearchHit, type Video } from "../api";
 import { titleHref, unique } from "../pages/Video";
-import { clock, launcherLabel, ORIGIN_LABEL } from "../format";
+import { clock, ORIGIN_LABEL } from "../format";
 import { go, jobStatus, libraryChanged, usePoll, useToasts } from "../hooks";
 import { isPhone, useFeature } from "../tv/tv";
 import { Art } from "./Art";
@@ -20,17 +21,15 @@ const NAV: { page: string; label: string; icon: string }[] = [
   { page: "drive", label: "My Drive", icon: "database" },
 ];
 
-export function Sidebar({ page, mode, setMode, diag }: {
-  page: string; mode: Mode; setMode: (m: Mode) => void; diag: Diagnostics | null;
+export function Sidebar({ page, mode, setMode }: {
+  page: string; mode: Mode; setMode: (m: Mode) => void;
 }) {
-  const daemon = diag?.daemon;
   return (
     <aside className="sidebar" aria-label="Main">
       <div className="brand">
         <div className="brand-mark"><Icon name="play" size={15} /></div>
         <div>
           <div className="brand-name">Watch Tracker</div>
-          <div className="brand-sub">Local library</div>
         </div>
       </div>
       <div className="mode-switch" role="group" aria-label="Discovery mode">
@@ -58,14 +57,9 @@ export function Sidebar({ page, mode, setMode, diag }: {
       <div className="sidebar-foot">
         <nav className="nav">
           <a href="#/settings" aria-current={page === "settings" ? "page" : undefined}>
-            <Icon name="settings" /><span>Settings & diagnostics</span>
+            <Icon name="settings" /><span>Settings</span>
           </a>
         </nav>
-        <div className="tracker-status" title={daemon?.running ? "The background tracker is recording" :
-          "The background tracker starts automatically when mpv plays"}>
-          <i className={`dot ${daemon?.running ? "on" : "idle"}`} />
-          <span>{daemon?.running ? "Tracker running" : "Tracker idle"}</span>
-        </div>
       </div>
     </aside>
   );
@@ -128,7 +122,7 @@ export function MorePage() {
       <div className="page-head"><h1>More</h1></div>
       <nav className="panel more-list" aria-label="More pages">
         {[["continue", "Continue watching", "resume"], ["downloads", "Downloads", "download"], ["history", "History", "history"], ["stats", "Statistics", "chart"],
-          ["settings", "Settings and sync", "settings"]].map(([p, label, icon]) => (
+          ["settings", "Settings", "settings"]].map(([p, label, icon]) => (
           <a key={p} href={`#/${p}`}><Icon name={icon} /><span>{label}</span><Icon name="chevron" size={16} /></a>
         ))}
       </nav>
@@ -224,7 +218,7 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
               </div>
             </a>
           ))}
-          {videos && videos.length > 0 && <div className="nav-label">Movies & series on MovieBox</div>}
+          {videos && videos.length > 0 && <div className="nav-label">Movies & series</div>}
           {videos?.map((v) => (
             <a key={`v${v.subject}`} href={titleHref(v.provider, v.subject)}
               onMouseDown={(e) => { e.preventDefault(); setOpen(false); setQ(""); window.location.hash = titleHref(v.provider, v.subject); }}>
@@ -235,7 +229,7 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
               </div>
             </a>
           ))}
-          {catalog && catalog.length > 0 && <div className="nav-label">Anime on AniList</div>}
+          {catalog && catalog.length > 0 && <div className="nav-label">Anime</div>}
           {catalog?.map((a) => (
             <a key={`a${a.anilist}`} href={`#/anime/${a.anilist}`}
               onMouseDown={(e) => { e.preventDefault(); setOpen(false); setQ(""); go(`anime/${a.anilist}`); }}>
@@ -312,14 +306,14 @@ export function NowPlayingBar() {
   const stoppable = (n: NowPlaying) => jobs.find((j) => j.kind === "anime" && j.pid != null && j.pid === n.pid &&
     (j.state === "playing" || j.state === "launching"));
   const stop = async (j: Job) => {
-    try { await post(`/jobs/${j.id}/stop`, {}); } catch (e) { push({ kind: "error", title: "Could not stop", body: (e as Error).message }); }
+    try { await post(`/jobs/${j.id}/stop`, {}); } catch (e) { push({ kind: "error", title: "Could not stop", body: said(e) }); }
   };
   const [stopping, setStopping] = useState<string | null>(null);
   // Any player, whoever started it - also one that has stopped responding.
   const stopPlayer = async (n: NowPlaying) => {
     setStopping(n.id);
     try { await post(`/players/${encodeURIComponent(n.id)}/stop`, {}); }
-    catch (e) { push({ kind: "error", title: "Could not stop", body: (e as Error).message }); }
+    catch (e) { push({ kind: "error", title: "Could not stop", body: said(e) }); }
     finally { setStopping(null); }
   };
   const desktop = useFeature("local");
@@ -344,7 +338,7 @@ export function NowPlayingBar() {
           <div key={n.id} className="np-item">
             <div className={`np-eq ${n.paused ? "paused" : ""}`} aria-hidden="true"><i /><i /><i /></div>
             <div className="ellipsis">
-              <div className="faint">{n.responding === false ? "Not responding" : n.paused ? "Paused" : "Now playing"} · {launcherLabel(n.source_app, n.launcher)}</div>
+              <div className="faint">{n.responding === false ? "Not responding" : n.paused ? "Paused" : "Now playing"}</div>
               {n.media_id ? <a href={`#/media/${n.media_id}`} className="ellipsis"><b>{n.label}</b></a>
                 : <b>Identifying…</b>}
             </div>

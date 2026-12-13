@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ApiError, type Anime, type AnimeDetail, type AnimeInfo, type AnimeRating, type AnimeRelItem, AnimeStatus, AnimeDiscover, AnimeEpisodes, AnimeProviderStatus, AnimeSource, AudioTracks, EpisodeState } from "../api";
+import { type Anime, type AnimeDetail, type AnimeInfo, type AnimeRating, type AnimeRelItem, AnimeStatus, AnimeDiscover, AnimeEpisodes, AnimeProviderStatus, AnimeSource, AudioTracks, EpisodeState } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Notice, PlayFailure, Progress, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
@@ -7,12 +7,9 @@ import { clock, dateTime, duration, relative } from "../format";
 import { post } from "../api";
 import { go, useApi, usePlay, useToasts } from "../hooks";
 import { isApp, isTv } from "../tv/tv";
+import { said } from "../wording";
 
 const PROVIDER_NAME: Record<string, string> = { anizone: "AniZone", hianime: "HiAnime", anikoto: "Anikoto" };
-const PROVIDER_STATUS: Partial<Record<AnimeProviderStatus["status"], string>> = {
-  no_match: "doesn't carry this show", filtered: "only has other seasons", timeout: "did not answer in time",
-  blocked: "is blocking automated requests", crashed: "failed unexpectedly",
-};
 
 const FORMAT: Record<string, string> = { TV: "TV", MOVIE: "Movie", OVA: "OVA", ONA: "ONA", SPECIAL: "Special", MUSIC: "Music" };
 const STATUS: Record<string, string> = { FINISHED: "Finished", RELEASING: "Airing", NOT_YET_RELEASED: "Upcoming",
@@ -59,14 +56,14 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
   const disc = useApi<AnimeDiscover>(status.data?.catalog ? "/anime/discover" : null, { cache: true });
   const results = useApi<{ items: Anime[] }>(query && status.data?.catalog ? `/anime/search?q=${encodeURIComponent(query)}` : null, { cache: true });
   if (status.data && !status.data.catalog) {
-    return <div className="panel"><Empty icon="alert" title="Anime browsing is not available">{status.data.reason}</Empty></div>;
+    return <div className="panel"><Empty icon="alert" title="Anime isn't available right now">Please try again later.</Empty></div>;
   }
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Discover anime</h1>
-          
+
         </div>
         <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
           <Icon name="search" size={16} />
@@ -74,7 +71,7 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
           <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
         </label>
       </div>
-      {status.data && !status.data.available && <NoPlayback reason={status.data.reason} />}
+      {status.data && !status.data.available && <NoPlayback />}
       {query ? (
         <section className="section">
           <div className="section-head"><h2>Results for “{query}”</h2></div>
@@ -97,15 +94,15 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
   );
 }
 
-function NoPlayback({ reason }: { reason: string | null }) {
-  return <Notice tone="warn">Browsing works, but playback needs anime-sh{reason ? `: ${reason}` : "."}</Notice>;
+function NoPlayback() {
+  return <Notice tone="warn">Anime can't be played on this device right now.</Notice>;
 }
 
 function Section({ title, s, render }: { title: string; s: { items: Anime[]; error: string | null }; render: (a: Anime) => ReactNode }) {
   return (
     <section className="section">
       <div className="section-head"><h2>{title}</h2></div>
-      {s.error ? <Notice tone="warn">AniList did not answer for this list: {s.error}</Notice> :
+      {s.error ? <Notice tone="warn">This couldn't be loaded. Please try again later.</Notice> :
         s.items.length === 0 ? <p className="muted">Nothing here right now.</p> :
         <div className="rail anime">{s.items.map(render)}</div>}
     </section>
@@ -148,7 +145,7 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
       await post(`/anime/${id}/audio-language`, { lang: lang || null });
       tracks.reload();
     } catch (e) {
-      push({ kind: "error", title: "Could not save the language", body: e instanceof ApiError ? e.message : "The website could not reach its server." });
+      push({ kind: "error", title: "Could not save the language", body: said(e) });
     }
   };
   const addToWatchlist = async () => {
@@ -156,7 +153,7 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
       const r = await post<{ existing: boolean }>("/watchlist", { anime: { anilist: Number(id) } });
       push({ kind: r.existing ? "info" : "success", title: r.existing ? "Already on your watchlist" : "Added to your watchlist", body: detail.data?.title });
     } catch (e) {
-      push({ kind: "error", title: "Could not add", body: (e as Error).message });
+      push({ kind: "error", title: "Could not add", body: said(e) });
     }
   };
 
@@ -265,19 +262,19 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
               <button aria-pressed={audio === "sub"} onClick={() => setAudio("sub")}>Sub</button>
               <button aria-pressed={audio === "dub"} onClick={() => setAudio("dub")}>Dub</button>
             </div>
-            <label className="sr-only" htmlFor="src">Source</label>
+            <label className="sr-only" htmlFor="src">Version</label>
             <select id="src" className="select" value={source} onChange={(e) => setSource(e.target.value)}
               disabled={sources.loading || !sources.data?.items.length}>
-              <option value="">{sources.loading ? "Finding sources…" : sources.data?.items.length ? "Best available source" : "No sources found"}</option>
+              <option value="">{sources.loading ? "Loading…" : sources.data?.items.length ? "Best version" : "Not available"}</option>
               {sources.data?.items.map((s) => (
-                <option key={s.id} value={s.id}>{PROVIDER_NAME[s.provider] ?? s.provider} · {s.title}{s.episodes ? ` (${s.episodes} ep)` : ""}{s.season_ok === false ? " · season not confirmed" : ""}</option>
+                <option key={s.id} value={s.id}>{PROVIDER_NAME[s.provider] ?? s.provider} · {s.title}{s.episodes ? ` (${s.episodes} ep)` : ""}{s.season_ok === false ? " · other season" : ""}</option>
               ))}
             </select>
             {otherDubs.length > 0 && (
               <>
                 <label className="sr-only" htmlFor="dub-language">Dub language</label>
                 <select id="dub-language" className="select" value={tracks.data!.selected ?? ""}
-                  title="Used when AniZone plays this show" onChange={(e) => setDubLanguage(e.target.value)}>
+                  onChange={(e) => setDubLanguage(e.target.value)}>
                   <option value="">English dub</option>
                   {otherDubs.map((t) => <option key={t.lang} value={t.lang}>{t.name}</option>)}
                 </select>
@@ -285,17 +282,14 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
             )}
           </div>
         </div>
-        {problems.length > 0 && (
-          <div className="faint" role="status">
-            {problems.map((p) => `${PROVIDER_NAME[p.name] ?? p.name} ${PROVIDER_STATUS[p.status] ?? `failed: ${p.detail ?? "unknown error"}`}`).join(" · ")}
-            {failed && <> · <button className="btn ghost small" onClick={sources.reload}>Search again</button></>}
-          </div>
+        {failed && !sources.data?.items.length && (
+          <div className="faint" role="status"><button className="btn ghost small" onClick={sources.reload}>Search again</button></div>
         )}
         <PlayFailure failure={failure} />
-        {status.data && !status.data.available && <NoPlayback reason={status.data.reason} />}
+        {status.data && !status.data.available && <NoPlayback />}
         {episodes.error && <ErrorState error={episodes.error} retry={episodes.reload} />}
-        {episodes.data?.error && <Notice tone="warn">The providers did not list episodes ({episodes.data.error}). You can still try to play; anime-sh will search again.</Notice>}
-        {!episodes.data && episodes.loading && <div className="faint">Asking the providers which episodes they have…</div>}
+        {episodes.data?.error && <Notice tone="warn">Some episodes may not be listed. You can still try to play them.</Notice>}
+        {!episodes.data && episodes.loading && <div className="faint">Loading episodes…</div>}
         {grid.length === 0 ? <Empty icon="tv" title="No episodes listed yet" /> : (
           <>
             <div className="episodes">
@@ -305,7 +299,7 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
                 const cls = `ep ${watched ? "watched" : ""} ${next?.n === n ? "current" : ""} ${available === false ? "unavailable" : ""}`;
                 const sub = watched ? (state!.completion_count > 1 ? `Watched ×${state!.completion_count}` : "Watched")
                   : partial ? `${clock(state!.resume_target)} of ${clock(state!.duration)}`
-                  : available === false ? "Not on this source" : episodes.data ? "Not watched" : "";
+                  : available === false ? "Not available" : episodes.data ? "Not watched" : "";
                 return (
                   <button key={n} className={cls} disabled={!!busy || !canPlay}
                     title={state?.last_watched_at ? `Last watched ${relative(state.last_watched_at)} · ${duration(state.viewing_seconds)} viewed` : undefined}
@@ -320,7 +314,6 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
             <div className="ep-legend">
               <span><i style={{ background: "var(--good)" }} />Watched</span>
               <span><i style={{ background: "var(--accent)" }} />Up next</span>
-              <span>Episodes resume where the tracker last saw you; intros are skipped and the next episode starts by itself.</span>
             </div>
           </>
         )}
@@ -328,11 +321,11 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
 
       {info.error && !i && (
         <div className="panel inline-error" role="alert">
-          <span className="muted">Details from AniList could not be loaded ({info.error instanceof ApiError ? info.error.message : "the website could not reach its server"}). Playback still works.</span>
-          <button className="btn small" onClick={info.reload}><Icon name="refresh" size={14} />Retry</button>
+          <span className="muted">Some details couldn't be loaded.</span>
+          <button className="btn small" onClick={info.reload}><Icon name="refresh" size={14} />Try again</button>
         </div>
       )}
-      {infoPending && <div className="faint film-hint" role="status"><Icon name="loader" size={14} className="spin" /> Fetching ratings, cast and more… the first time can take a few seconds.</div>}
+      {infoPending && <div className="faint film-hint" role="status"><Icon name="loader" size={14} className="spin" /> Loading details…</div>}
       {i ? <InfoSections i={i} /> : infoPending && <InfoSkeleton />}
 
       {!i && a.relations.length > 0 && (
@@ -398,7 +391,7 @@ function AnimeMetric({ r, unit }: { r: AnimeRating; unit: string }) {
       ) : (
         <>
           <div className="rating-value off">Unavailable</div>
-          {r.note && <div className="rating-unit">{r.note}</div>}
+
         </>
       )}
       {v != null && (
@@ -412,10 +405,6 @@ function AnimeMetric({ r, unit }: { r: AnimeRating; unit: string }) {
       )}
       {v != null && r.rankings.length > 0 && (
         <div className="film-chips">{r.rankings.slice(0, 4).map((k) => <span key={k.type + k.text} className="chip outline">{k.text}</span>)}</div>
-      )}
-      {v != null && (r.via || r.stale) && (
-        <div className="faint rating-small">{r.via ? `via ${r.via}` : ""}
-          {r.stale && <> <span className="chip warn">showing saved data</span></>}</div>
       )}
       {r.url && ext(r.url, <>{v != null ? "View" : "Check"} on {r.label} <Icon name="arrow" size={12} /></>, `${r.label} page for this anime`)}
     </div>
@@ -499,7 +488,7 @@ function InfoSections({ i }: { i: AnimeInfo }) {
             <AnimeMetric r={r.kitsu} unit="average rating" />
           </article>
         </div>
-        <div className="faint rating-small">Each site's own score, on its own scale; they are not combined.</div>
+        <div className="faint rating-small">Scores as shown on each site.</div>
       </section>
 
       {rel.order.length > 0 && (
@@ -606,7 +595,7 @@ function InfoSections({ i }: { i: AnimeInfo }) {
         <RailSection title="Source material" posters>{rel.source.map((x) => <RelCard key={x.id} r={x} />)}</RailSection>
       )}
       {rel.recommendations.length > 0 && (
-        <RailSection title="Recommended by AniList users" posters>
+        <RailSection title="You might also like" posters>
           {rel.recommendations.map((x, k) => <RelCard key={`${x.anilist}-${k}`} r={x} sub={`${num(x.votes)} votes`} />)}
         </RailSection>
       )}
@@ -617,15 +606,6 @@ function InfoSections({ i }: { i: AnimeInfo }) {
       )}
 
       <footer className="film-footer">
-        <h2>Sources</h2>
-        {i.stale && <div className="faint">Showing saved details; they could not be refreshed just now.</div>}
-        <ul className="provider-list">
-          {i.providers.map((p) => (
-            <li key={p.name}><b>{p.name}</b> <span className={`chip ${p.status === "ok" ? "good" : p.status === "error" || p.status === "stale" ? "warn" : "outline"}`}>{p.status.replace("_", " ")}</span>
-              {p.note && <span className="faint"> {p.note}</span>}</li>
-          ))}
-          {i.problems.map((p, k) => <li key={`p${k}`} className="faint">{p.provider}: {p.error}{p.stale ? " (showing older data)" : ""}</li>)}
-        </ul>
         <div className="faint film-attrib">
           <p>Anime data: AniList (anilist.co)</p>
           {(kitsu?.status === "ok" || kitsu?.status === "stale") && <p>Kitsu ratings and age ratings: Kitsu (kitsu.app)</p>}

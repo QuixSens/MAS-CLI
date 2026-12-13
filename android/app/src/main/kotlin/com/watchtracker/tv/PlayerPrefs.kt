@@ -7,10 +7,10 @@ import androidx.media3.ui.CaptionStyleCompat
 
 /** Subtitle looks. [styleOn] decides whether the file's own ASS/SSA styling (fonts, colours, italics, positions) is kept. */
 enum class SubPreset(val id: String, val title: String, val fg: Int, val edge: Int, val edgeType: Int, val bg: Int) {
-    STREAMING("streaming", "Streaming (default)", Color.parseColor("#F5F5F5"), Color.BLACK, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.TRANSPARENT),
+    STREAMING("streaming", "Streaming", Color.parseColor("#F5F5F5"), Color.BLACK, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.TRANSPARENT),
     SHADOW("shadow", "Soft shadow", Color.WHITE, Color.parseColor("#CC000000"), CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.TRANSPARENT),
     YELLOW("yellow", "Yellow", Color.parseColor("#FFE066"), Color.BLACK, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.TRANSPARENT),
-    BOXED("boxed", "Boxed (translucent)", Color.WHITE, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_NONE, Color.parseColor("#99000000"));
+    BOXED("boxed", "Boxed", Color.WHITE, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_NONE, Color.parseColor("#99000000"));
 
     fun style() = CaptionStyleCompat(fg, bg, Color.TRANSPARENT, edgeType, edge, null)
 
@@ -48,6 +48,6 @@ class PlayerPrefs(ctx: Context) {
         val SIZES = floatArrayOf(0.045f, 0.052f, 0.06f, 0.07f, 0.082f)
         val SIZE_NAMES = arrayOf("Small", "Medium-small", "Medium", "Large", "Extra large")
         val POSITIONS = floatArrayOf(0.02f, 0.06f, 0.11f, 0.17f)
-        val POSITION_NAMES = arrayOf("Lowest", "Low (default)", "Raised", "High")
+        val POSITION_NAMES = arrayOf("Lowest", "Low", "Raised", "High")
     }
 }

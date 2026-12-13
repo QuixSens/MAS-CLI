@@ -1,6 +1,8 @@
 // Typed client for the local backend (src/watchweb). Shapes mirror
 // src/watchweb/views.py and app.py; the backend's API tests pin the same keys.
 
+import { friendly } from "./wording";
+
 export type Origin = "anime" | "moviebox" | "local" | "drive" | "url" | "other";
 export type Status = "watched" | "in_progress" | "started" | "unwatched";
 
@@ -149,7 +151,7 @@ export interface Totals {
 }
 
 /** The show's finished episode, plus the one to watch next. */
-export type UpNextItem = Item & { next_episode: number | null };
+export type UpNextItem = Item & { next_episode: number | null; next_season?: number | null };
 
 export interface Home {
   now_playing: NowPlaying[];
@@ -256,6 +258,7 @@ export class ApiError extends Error {
   /** `detail` is the response's whole error object (e.g. work_id on a 409 "moved"). */
   constructor(public status: number, public code: string, message: string, public detail: Record<string, unknown> = {}) {
     super(message);
+    this.name = "ApiError";
   }
 }
 
@@ -280,7 +283,8 @@ async function handle<T>(r: Response): Promise<T> {
     /* not JSON */
   }
   if (r.status === 401 && onSessionLost) onSessionLost();
-  throw new ApiError(r.status, code, message, detail);
+  if (r.status >= 400) console.warn(`${code}: ${message}`);
+  throw new ApiError(r.status, code, friendly(message, code), detail);
 }
 
 export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -453,6 +457,26 @@ export interface VideoTitle {
   identity: string;
   tracker: Record<string, VideoState>;
   work_id: number | null;
+}
+
+/** The official record of a title (TMDB / Trakt), when one is connected and clearly is this title. */
+export interface OfficialTitle {
+  matched: boolean;
+  title?: string;
+  year?: number | null;
+  overview?: string | null;
+  genres?: string[];
+  imdb_rating?: string;
+  poster?: string | null;
+  backdrop?: string | null;
+  cast?: string[];
+  director?: string | null;
+  runtime_min?: number | null;
+  status?: string | null;
+  seasons?: { number: number; episodes: OfficialEpisode[] }[];
+}
+export interface OfficialEpisode {
+  number: number; title: string | null; overview: string | null; air_date: string | null; runtime_min: number | null;
 }
 
 export interface DriveStatus {

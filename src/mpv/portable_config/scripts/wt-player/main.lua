@@ -61,6 +61,7 @@ local prefs = {
     sub = { preset = "streaming", size = 2, pos = 1, keep = true },
     alang = nil, slang = nil, remaining = true,
     skip = 10,             -- seconds for the skip buttons and J / L (5, 10, 15, 30)
+    graphics = "auto",     -- "auto" (the graphics card when plugged in) or "builtin"; picture.lua reads it when a player starts
     autonext = true,       -- let the next episode follow on by itself (anime-sh does; off holds the player at the end)
     sleep = nil,           -- { until = wall-clock epoch, label } a timed sleep timer outlives the player (anime-sh starts a new one per episode)
     series = {},           -- per show: { alang, slang, speed, autoskip, intro = { s, e } }, keyed by series_key()
@@ -74,7 +75,7 @@ local function load_prefs()
     fh:close()
     local t = utils.parse_json(txt or "")
     if type(t) ~= "table" then return end
-    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep" }) do
+    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep", "graphics" }) do
         if t[k] ~= nil then prefs[k] = t[k] end
     end
     if type(t.series) == "table" then prefs.series = t.series end
@@ -306,7 +307,7 @@ local function apply_sound()
             -- mpv refused the graph: leave the audio untouched rather than silent, and say so once
             diag.warn("sound", "profile '" .. tostring(prefs.sound) .. "' rejected for audio layout " .. tostring(prop("audio-params") and prop("audio-params").channels))
             cmd("af", "clr", "")
-            if not S.sound_warned then S.sound_warned = true toast("This audio cannot use the sound profile; playing it unprocessed", { dur = 3.5 }) end
+            if not S.sound_warned then S.sound_warned = true toast("This sound profile is not available for this title", { dur = 3.5 }) end
         else
             -- mpv accepts a graph before the audio output has run it: look again shortly and report a filter that did not survive
             if S.sound_check then S.sound_check:kill() end
@@ -355,7 +356,7 @@ end
 local function duration() return prop("duration") end
 
 local function seek_by(sec)
-    if S.can_seek == false then toast("This stream cannot be seeked") return end
+    if S.can_seek == false then toast("Skipping is not available for this video") return end
     cmd("seek", tostring(sec), "relative+exact")
     S.seekflash = { t0 = now(), dir = sec < 0 and -1 or 1, text = (sec < 0 and "-" or "+") .. tostring(abs(sec)) .. "s" }
     S.last_move = now()
@@ -555,7 +556,7 @@ local build_settings, build_sound
 local function menu_audio()
     local items = { { t = "title", label = "Audio" } }
     local list = tracks("audio")
-    if #list == 0 then items[#items + 1] = { t = "note", label = "This file has no audio track." } end
+    if #list == 0 then items[#items + 1] = { t = "note", label = "No audio available." } end
     for _, t in ipairs(list) do
         local label, extra = track_label(t, "audio")
         items[#items + 1] = { t = "item", label = label, hint = extra, sel = t.selected, fn = function()
@@ -564,7 +565,7 @@ local function menu_audio()
         end }
     end
     items[#items + 1] = { t = "sep" }
-    items[#items + 1] = { t = "step", label = "Audio delay", val = fmt_delay(prop("audio-delay")),
+    items[#items + 1] = { t = "step", label = "Audio timing", val = fmt_delay(prop("audio-delay")),
         dec = function() cmd("add", "audio-delay", "-0.1") end,
         inc = function() cmd("add", "audio-delay", "0.1") end,
         reset = function() setp("audio-delay", 0) end }
@@ -587,9 +588,8 @@ local function menu_sub_style()
     items[#items + 1] = { t = "step", label = "Position", val = POS_NAMES[prefs.sub.pos + 1],
         dec = function() prefs.sub.pos = clamp(prefs.sub.pos - 1, 0, #POS - 1) apply_sub_style() save_soon() end,
         inc = function() prefs.sub.pos = clamp(prefs.sub.pos + 1, 0, #POS - 1) apply_sub_style() save_soon() end }
-    items[#items + 1] = { t = "toggle", label = "Keep the file's own styling", on = prefs.sub.keep, fn = function()
+    items[#items + 1] = { t = "toggle", label = "Use original styling", on = prefs.sub.keep, fn = function()
         prefs.sub.keep = not prefs.sub.keep apply_sub_style() save_soon() end }
-    items[#items + 1] = { t = "note", label = "Styled (ASS/SSA) subtitles keep their fonts and colours when this is on." }
     return items
 end
 
@@ -606,9 +606,9 @@ local function menu_subs()
             remember_lang("sub", t.lang)
         end }
     end
-    if not any then items[#items + 1] = { t = "note", label = "This file has no subtitle tracks." } end
+    if not any then items[#items + 1] = { t = "note", label = "No subtitles available." } end
     items[#items + 1] = { t = "sep" }
-    items[#items + 1] = { t = "step", label = "Sync (delay)", val = fmt_delay(prop("sub-delay")),
+    items[#items + 1] = { t = "step", label = "Subtitle timing", val = fmt_delay(prop("sub-delay")),
         dec = function() cmd("add", "sub-delay", "-0.1") end,
         inc = function() cmd("add", "sub-delay", "0.1") end,
         reset = function() setp("sub-delay", 0) end }
@@ -633,11 +633,11 @@ build_sound = function()
             return function() c[key] = clamp(c[key] + d, lo, hi) applied_af = nil apply_sound() save_soon() end
         end
         items[#items + 1] = { t = "sep" }
-        items[#items + 1] = { t = "step", label = "Dialogue lift", val = string.format("+%d dB", c.dialogue), dec = step("dialogue", 0, 9, -1), inc = step("dialogue", 0, 9, 1) }
-        items[#items + 1] = { t = "step", label = "Dynamics", val = sound.dynamics_names[c.dynamics], dec = step("dynamics", 0, 4, -1), inc = step("dynamics", 0, 4, 1) }
-        items[#items + 1] = { t = "step", label = "Bass", val = string.format("%+d dB", c.bass), dec = step("bass", -6, 4, -1), inc = step("bass", -6, 4, 1) }
-        items[#items + 1] = { t = "step", label = "Clarity", val = string.format("+%d dB", c.clarity), dec = step("clarity", 0, 6, -1), inc = step("clarity", 0, 6, 1) }
-        items[#items + 1] = { t = "toggle", label = "Downmix surround to stereo", on = c.stereo, fn = function()
+        items[#items + 1] = { t = "step", label = "Dialogue", val = string.format("+%d", c.dialogue), dec = step("dialogue", 0, 9, -1), inc = step("dialogue", 0, 9, 1) }
+        items[#items + 1] = { t = "step", label = "Volume levelling", val = sound.dynamics_names[c.dynamics], dec = step("dynamics", 0, 4, -1), inc = step("dynamics", 0, 4, 1) }
+        items[#items + 1] = { t = "step", label = "Bass", val = string.format("%+d", c.bass), dec = step("bass", -6, 4, -1), inc = step("bass", -6, 4, 1) }
+        items[#items + 1] = { t = "step", label = "Voice clarity", val = string.format("+%d", c.clarity), dec = step("clarity", 0, 6, -1), inc = step("clarity", 0, 6, 1) }
+        items[#items + 1] = { t = "toggle", label = "Stereo sound", on = c.stereo, fn = function()
             c.stereo = not c.stereo applied_af = nil apply_sound() save_soon() end }
     end
     return items
@@ -661,6 +661,17 @@ local function menu_aspect()
     for _, m in ipairs({ { "fit", "Fit to window" }, { "zoom", "Zoom to fill (crops)" }, { "stretch", "Stretch" } }) do
         items[#items + 1] = { t = "item", label = m[2], sel = (S.aspect or "fit") == m[1], fn = function() set_aspect(m[1]) end }
     end
+    return items
+end
+
+local function menu_graphics()
+    local items = { { t = "title", label = "Graphics", back = true } }
+    for _, m in ipairs({ { "auto", "Best picture", "Graphics card" }, { "builtin", "Power saver", "Integrated" } }) do
+        items[#items + 1] = { t = "item", label = m[2], hint = m[3], sel = prefs.graphics == m[1], fn = function()
+            if prefs.graphics ~= m[1] then prefs.graphics = m[1] save_now() toast("Applies to the next video") end
+        end }
+    end
+    items[#items + 1] = { t = "note", label = "Best picture uses the graphics card while plugged in." }
     return items
 end
 
@@ -701,7 +712,7 @@ local function menu_skip_interval()
     for _, v in ipairs({ 5, 10, 15, 30 }) do
         items[#items + 1] = { t = "item", label = v .. " seconds", sel = skip_s() == v, fn = function() prefs.skip = v save_soon() end }
     end
-    items[#items + 1] = { t = "note", label = "Used by the back / forward buttons and J / L. Left / Right always skip 5 s, Shift + arrows 30 s." }
+    items[#items + 1] = { t = "note", label = "For the back and forward buttons and the J and L keys." }
     return items
 end
 
@@ -709,12 +720,12 @@ local function menu_series()
     local sp, k = series_prefs(false)
     local items = { { t = "title", label = "This show", back = true } }
     if not k then
-        items[#items + 1] = { t = "note", label = "This player was not started with a show attached (a plain file), so there is nothing to remember it under." }
+        items[#items + 1] = { t = "note", label = "Available while watching a series." }
         return items
     end
     sp = sp or {}
-    items[#items + 1] = { t = "note", label = (ident and ident.title or "") .. ": audio and subtitle language, speed and the intro range are remembered for this show only. Everything else stays global." }
-    local function lang(v) return v and (LANGS[v:lower()] or v) or "follows your default" end
+    items[#items + 1] = { t = "note", label = (ident and ident.title or "") .. ": language, speed and intro are remembered for this show." }
+    local function lang(v) return v and (LANGS[v:lower()] or v) or "Default" end
     -- read-outs, not buttons: they are set by choosing a track / speed while watching this show ("info" rows take no click)
     items[#items + 1] = { t = "info", label = "Audio language", hint = lang(sp.alang) }
     items[#items + 1] = { t = "info", label = "Subtitle language", hint = lang(sp.slang) }
@@ -738,8 +749,8 @@ local function menu_series()
         sp2.autoskip = not sp2.autoskip save_soon()
     end }
     items[#items + 1] = { t = "sep" }
-    items[#items + 1] = { t = "item", label = "Forget this show's settings", keep = true, fn = function()
-        prefs.series[k] = nil save_soon() toast("Forgot this show's settings")
+    items[#items + 1] = { t = "item", label = "Reset this show", keep = true, fn = function()
+        prefs.series[k] = nil save_soon() toast("Show settings reset")
     end }
     return items
 end
@@ -767,6 +778,7 @@ build_settings = function()
     items[#items + 1] = { t = "sub", label = "Sound profile", hint = (function() for _, p in ipairs(sound.profiles) do if p.id == prefs.sound then return p.title end end end)(), menu = build_sound }
     items[#items + 1] = { t = "sep" }
     items[#items + 1] = { t = "sub", label = "Picture", hint = ({ fit = "Fit", zoom = "Zoom", stretch = "Stretch" })[S.aspect or "fit"], menu = menu_aspect }
+    items[#items + 1] = { t = "sub", label = "Graphics", hint = prefs.graphics == "builtin" and "Power saver" or "Best picture", menu = menu_graphics }
     if #chapters() > 0 then items[#items + 1] = { t = "sub", label = "Chapters", hint = tostring(#chapters()), menu = menu_chapters } end
     items[#items + 1] = { t = "sub", label = "Sleep timer", hint = S.sleep and S.sleep.label or "Off", menu = menu_sleep }
     items[#items + 1] = { t = "sep" }
@@ -777,7 +789,7 @@ build_settings = function()
     items[#items + 1] = { t = "sep" }
     items[#items + 1] = { t = "toggle", label = "Keep on top", on = S.ontop, fn = function() set_ontop(not S.ontop) end }
     items[#items + 1] = { t = "toggle", label = "Show remaining time", on = prefs.remaining, fn = function() prefs.remaining = not prefs.remaining save_soon() end }
-    items[#items + 1] = { t = "toggle", label = "Playback statistics", on = S.info, fn = function() S.info = not S.info end }
+    items[#items + 1] = { t = "toggle", label = "Playback information", on = S.info, fn = function() S.info = not S.info end }
     items[#items + 1] = { t = "item", label = "Take screenshot", hint = "S", fn = function() screenshot() end, close = true }
     items[#items + 1] = { t = "item", label = "Keyboard shortcuts", hint = "?", fn = toggle_help_page, close = true }
     return items
@@ -1077,11 +1089,11 @@ end
 local function draw_help(cv, op)
     local k = S.k
     local rows = {
-        { "Space / K", "Play or pause" }, { "Left / Right", "Seek 5 s" }, { "J / L", "Seek 10 s" }, { "Shift + Left / Right", "Seek 30 s" },
+        { "Space / K", "Play or pause" }, { "Hold Space", "Play at 2x" }, { "Left / Right", "Seek 5 s" }, { "J / L", "Seek 10 s" }, { "Shift + Left / Right", "Seek 30 s" },
         { "Up / Down, wheel", "Volume" }, { "M", "Mute" }, { "F, double-click", "Fullscreen" }, { "Esc", "Close menu / leave fullscreen" },
         { "N / P", "Next / previous" }, { "[ ]  Backspace", "Slower / faster / normal speed" }, { ", .", "Step one frame (paused)" },
         { "A / C", "Cycle audio / subtitles" }, { "Z / X", "Subtitle delay -/+ 0.1 s" }, { "E", "Sound profile" },
-        { "Tab / I", "Menu / statistics" }, { "G", "Episodes / playlist" }, { "S", "Screenshot" }, { "T", "Keep on top" }, { "Q", "Close the player" },
+        { "Tab / I", "Menu / information" }, { "G", "Episodes / playlist" }, { "S", "Screenshot" }, { "T", "Keep on top" }, { "Q", "Close the player" },
     }
     local pw, rh = 460 * k, 27 * k
     local ph = #rows * rh + 74 * k
@@ -1146,7 +1158,7 @@ local function draw_info(cv, op)
     local y0 = 96 * k
     local rh = 22 * k
     cv:rect(x0, y0, x1, y0 + #lines * rh + 38 * k, "0A0B10", 0.86 * op, 10 * k)
-    cv:text(x0 + 16 * k, y0 + 18 * k, "Playback statistics", 12 * k, C.faint, op, 4, { bold = true })
+    cv:text(x0 + 16 * k, y0 + 18 * k, "Playback information", 12 * k, C.faint, op, 4, { bold = true })
     for i, l in ipairs(lines) do
         local y = y0 + 34 * k + (i - 0.5) * rh
         cv:text(x0 + 16 * k, y, l[1], 12.5 * k, C.dim, op, 4)
@@ -1557,7 +1569,7 @@ local function render()
             local line = S.recovering or (cs and cs < 100 and ("Buffering " .. floor(cs) .. "%") or "Buffering...")
             cv:text(w / 2, h / 2 + 54 * k, line, 15 * k, C.text, 0.95, 5, { bold = true })
             if t - S.buffering_since > 10 then
-                cv:text(w / 2, h / 2 + 80 * k, "The stream is slow. Keep waiting, or close the window to give up.", 13 * k, C.dim, 0.9, 5)
+                cv:text(w / 2, h / 2 + 80 * k, "Your connection seems slow. Still loading...", 13 * k, C.dim, 0.9, 5)
             end
         end
     else
@@ -1584,7 +1596,8 @@ local function render()
     end
 
     -- (9) toast (top centre)
-    if S.toast then
+    if S.hold then pill(cv, w / 2, (54 + 44 * S.vol.op) * k, speed_text(S.hold.fast) .. " speed", 15 * k, 1)
+    elseif S.toast then
         local a, left = t - S.toast.t0, S.toast.till - t
         if left <= 0 then S.toast = nil else
             local op = min(1, a / 0.12, left / 0.3)
@@ -1625,7 +1638,7 @@ local function render()
         or (S.bar_h > 0.004 and S.bar_h < 0.996) or (S.menu and moving(S.menu_op, 1))
         or (S.vol_open > 0.004 and S.vol_open < 0.996) or (S.vol.op > 0.004 and S.vol.op < 0.996) or (S.vol.op > 0 and S.vol.v ~= vol_now)
         or (tip_id and t - S.tip_since < 0.5)
-    S.visible = ui > 0.01 or S.switching or S.menu or S.toast or S.flash or S.seekflash or buffering or S.info or S.help or S.vol.op > 0.004 or t < S.vol.till
+    S.visible = ui > 0.01 or S.switching or S.menu or S.toast or S.hold or S.flash or S.seekflash or buffering or S.info or S.help or S.vol.op > 0.004 or t < S.vol.till
 end
 
 -- ================================================================================================ frame scheduling
@@ -1880,7 +1893,45 @@ local function key(name, fn_menu, fn_play, opts)
 end
 
 local rep = { repeatable = true }
-key({ "SPACE", "wt-pause" }, nil, toggle_pause)
+-- Holding Space plays at double speed until it is let go (a paused video plays meanwhile); a tap is play / pause. The
+-- tap acts on release, so that a hold never pauses first. This speed is not the show's remembered one (see S.hold below).
+local HOLD_AFTER_S = 0.3
+local hold_timer
+local function hold_begin()
+    hold_timer = nil
+    S.hold = { speed = prop("speed") or 1, paused = prop("pause") }
+    S.hold.fast = S.hold.speed < 2 and 2 or min(4, S.hold.speed * 1.5)
+    setp("speed", S.hold.fast)
+    if S.hold.paused then setp("pause", false) end
+    request()
+end
+
+local function hold_end()
+    local h = S.hold
+    S.hold = nil
+    setp("speed", h.speed)
+    if h.paused then setp("pause", true) end
+    request()
+end
+
+local function space_key(e)
+    if e.event == "repeat" then return end
+    note_activity()
+    if hold_timer then
+        hold_timer:kill()
+        hold_timer = nil
+        if e.event == "up" and not e.canceled then toggle_pause() end
+    elseif S.hold then
+        hold_end()
+    end
+    if e.event == "up" then request() return end
+    if S.help then S.help = false
+    elseif e.event == "press" then toggle_pause()
+    elseif e.event == "down" then hold_timer = mp.add_timeout(HOLD_AFTER_S, diag.guard("hold", hold_begin)) end
+    request()
+end
+
+mp.add_forced_key_binding("SPACE", "wt-pause", diag.guard("key wt-pause", space_key), { complex = true })
 key({ "k", "wt-pause-k" }, nil, toggle_pause)
 key({ "PLAYPAUSE", "wt-mediapp" }, nil, toggle_pause)
 key({ "LEFT", "wt-left" }, menu_key("left"), function() seek_by(-5) end, rep)
@@ -1904,7 +1955,7 @@ key({ "n", "wt-next" }, nil, go_next)
 key({ "p", "wt-prev" }, nil, go_prev)
 local function chapter_step(d)
     return function()
-        if #chapters() == 0 then toast("This file has no chapters") else cmd("add", "chapter", tostring(d)) end
+        if #chapters() == 0 then toast("No chapters") else cmd("add", "chapter", tostring(d)) end
     end
 end
 key({ "PGDWN", "wt-chnext" }, nil, chapter_step(1))
@@ -1980,7 +2031,7 @@ mp.observe_property("volume", "number", function(_, v)
 end)
 mp.observe_property("speed", "number", function(_, v)
     if diag.debug_enabled() then diag.debug("speed", string.format("observed %s ready=%s armed=%s show=%s", tostring(v), tostring(S.ready), tostring(S.speed_armed), tostring(series_key()))) end
-    if v and S.ready and S.speed_armed and series_key() then     -- not the initial value, not before the saved one is applied
+    if v and S.ready and S.speed_armed and not S.hold and series_key() then     -- not the initial value, not before the saved one is applied
         local sp = series_prefs(true)
         local nv = abs(v - 1) > 0.001 and v or nil
         if sp.speed ~= nv then sp.speed = nv save_soon() end
@@ -2075,7 +2126,7 @@ mp.register_event("file-loaded", diag.guard("file-loaded", function()
     S.speed_armed = true
     local pos = prop("time-pos")
     local asked = tonumber((mp.get_property("options/start") or ""):match("^%+?(%d+%.?%d*)$") or "")
-    if asked and asked > 30 and S.can_seek == false then toast("This source cannot seek: playing from the beginning", { dur = 6 })
+    if asked and asked > 30 and S.can_seek == false then toast("Playing from the beginning", { dur = 6 })
     elseif pos and pos > 5 and not recover.reloading() then toast("Resumed at " .. fmt_time(pos), { dur = 2.6 }) end
     request()
 end))
@@ -2162,7 +2213,7 @@ mp.observe_property("user-data/wt/switch", "native", function(_, v)
     if v:sub(1, 7) == "failed:" then
         S.switching = nil
         mp.set_property("user-data/wt/goto", "")
-        toast("Could not open it: " .. v:sub(8), { dur = 7 })
+        toast("This episode could not be played. Please try again.", { dur = 7 })
         diag.warn("nav", "the launcher could not open it: " .. v:sub(8))
     else
         S.switching.line, S.switching.heard = v, true

@@ -7,19 +7,23 @@ import unittest
 import urllib.parse
 
 from tests.helpers import TrackerEnv
+from watchweb.catalog import next_out, pick_title, plain_title
+from watchweb.metadata import MetadataError
 from tests.web.common import client, make_app, post
 
 TOKEN = "eyJ" + "a" * 200
 TRAKT_ID = "c" * 64
 
 
-def tmdb_fake(calls):
+def tmdb_fake(calls, blocked=()):
     def transport(url, headers):
         u = urllib.parse.urlsplit(url)
+        if u.hostname in blocked:
+            raise MetadataError("network: timed out")
         calls.append(u.path)
         if u.hostname == "api.trakt.tv":
             return trakt(u, headers)
-        if u.hostname != "api.themoviedb.org":
+        if u.hostname not in ("api.themoviedb.org", "api.tmdb.org"):
             return 404, {}, b""
         if headers.get("Authorization") != f"Bearer {TOKEN}":
             return 401, {}, b""
@@ -36,6 +40,17 @@ def tmdb_fake(calls):
                 {"media_type": "tv", "id": 2, "name": "Panchayat", "first_air_date": "2020-04-03",
                  "vote_average": 8.9, "vote_count": 10, "poster_path": None},
                 {"media_type": "person", "id": 3, "name": "Someone"}]}
+        elif p == "/search/tv":
+            body = {"results": [{"id": 2, "name": "Panchayat", "first_air_date": "2020-04-03", "vote_count": 10}]}
+        elif p == "/tv/2" and "season" in u.query:
+            body = {"season/1": {"episodes": [{"episode_number": n, "name": f"Part {n}", "overview": "Text",
+                                              "air_date": "2020-04-03", "runtime": 33} for n in (1, 2, 3)]},
+                    "season/2": {"episodes": [{"episode_number": 1, "name": "Return", "air_date": "2022-05-18"},
+                                              {"episode_number": 2, "name": "Later", "air_date": "2999-01-01"}]}}
+        elif p == "/tv/2":
+            body = {"name": "Panchayat", "first_air_date": "2020-04-03", "overview": "A village.", "genres": [{"name": "Comedy"}],
+                    "seasons": [{"season_number": 0}, {"season_number": 1}, {"season_number": 2}], "backdrop_path": "/b.jpg",
+                    "external_ids": {"imdb_id": "tt1"}, "credits": {"cast": [{"name": "Jitendra Kumar"}]}}
         elif p.startswith("/discover/") or p.startswith("/movie/") or p.startswith("/trending/tv"):
             kind = "tv" if "/tv" in p else "movie"
             body = {"results": [{"id": 10 + len(calls), "name" if kind == "tv" else "title": f"{p} title",
@@ -80,6 +95,25 @@ class Catalog(unittest.TestCase):
         r = self.c.get("/api/v1/catalog").json()
         self.assertEqual(r, {"configured": False, "sources": [], "source": None, "rows": []})
         self.assertEqual(self.calls, [])
+
+    def test_a_titles_official_seasons(self):
+        get = lambda t, y="": self.c.get("/api/v1/catalog/title", params={"title": t, "year": y, "series": "1"}).json()
+        self.assertEqual(get("Panchayat"), {"matched": False})                 # nothing is connected
+        post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        r = get("Panchayat [Hindi]", "2025")                                   # a source's name; the year of a later season
+        self.assertTrue(r["matched"])
+        self.assertEqual([(s["number"], [e["number"] for e in s["episodes"]]) for s in r["seasons"]], [(1, [1, 2, 3]), (2, [1, 2])])
+        self.assertEqual((r["overview"], r["genres"], r["cast"]), ("A village.", ["Comedy"], ["Jitendra Kumar"]))
+        self.assertTrue(r["backdrop"].startswith("/api/"))
+        self.assertEqual(get("Panchayati Raj"), {"matched": False})            # another show's episodes are worse than none
+        self.assertEqual(self.app.catalog.episodes_aired("Panchayat [Hindi]", 2025), {1: 3, 2: 1})
+
+    def test_a_network_that_blocks_tmdb_gets_its_other_address(self):
+        app = make_app(self.env, metadata_transport=tmdb_fake(self.calls, blocked=("api.tmdb.org",)))
+        c = client(app)
+        self.assertEqual(post(c, "/api/v1/catalog/key", {"key": TOKEN}).status_code, 200)
+        self.assertEqual(c.get("/api/v1/catalog/search?q=heart").status_code, 200)
+        self.assertEqual(app.catalog.meta._tmdb_host, "api.themoviedb.org")
 
     def test_a_wrong_key_is_refused_and_not_saved(self):
         r = post(self.c, "/api/v1/catalog/key", {"key": "eyJ" + "b" * 200})
@@ -157,6 +191,33 @@ class Catalog(unittest.TestCase):
         self.assertEqual((st["sources"], st["tmdb_removable"]), (["trakt", "tmdb"], True))
         catalog_keys.merge(web, {"trakt": {"at": 2000}, "tmdb": {"at": 2000}})
         self.assertEqual(self.c.get("/api/v1/catalog/status").json()["sources"], [])
+
+
+class Matching(unittest.TestCase):
+    def test_the_title_must_be_this_one(self):
+        def f(id, name, year, weight=0):
+            return {"id": id, "names": [name], "year": year, "weight": weight}
+        office = [f(1, "The Office", 2005, 5821), f(2, "The Office", 2001, 1037), f(3, "The Office PL", 2021)]
+        pick = lambda found, *a: (pick_title(found, *a) or {}).get("id")
+        self.assertEqual(pick(office, "The Office", 2005, True), 1)
+        self.assertEqual(pick(office, "The Office", 2001, True), 2)
+        self.assertEqual(pick(office, "The Office", None, True), 1)             # far better known
+        self.assertIsNone(pick([f(1, "Frankenstein", 1931, 900), f(2, "Frankenstein", 2025, 2000)], "Frankenstein", None, False))
+        self.assertIsNone(pick([f(1, "Jailer", 2023)], "Jailer", 2019, False))
+        self.assertEqual(pick([f(1, "Scam 1992: The Harshad Mehta Story", 2020)], "Scam 1992", 2020, True), 1)
+
+    def test_plain_title(self):
+        for raw in ("Mirzapur [Hindi]", "Mirzapur (Season 2)", "Mirzapur S2", "Mirzapur S1-S3", "Mirzapur - Season 2", "Mirzapur"):
+            self.assertEqual(plain_title(raw), "Mirzapur")
+        self.assertEqual(plain_title("[REC]"), "[REC]")
+
+    def test_where_a_show_goes_on(self):
+        self.assertEqual(next_out({1: 8, 2: 8}, 1, 8), (1, 8))
+        self.assertEqual(next_out({1: 8, 2: 8}, 1, 9), (2, 1))                  # the season is over
+        self.assertIsNone(next_out({1: 8, 2: 0}, 1, 9))                         # the next one is not out
+        self.assertIsNone(next_out({1: 8}, 1, 9))
+        self.assertEqual(next_out(None, 1, 9), (1, 9))                          # nothing known: as before
+        self.assertEqual(next_out({1: 8}, 5, 2), (5, 2))
 
 
 if __name__ == "__main__":
