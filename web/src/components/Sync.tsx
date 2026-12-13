@@ -6,6 +6,7 @@ import { get, post } from "../api";
 import { relative } from "../format";
 import { libraryChanged, usePoll, useToasts } from "../hooks";
 import { isApp, isPhone, useFeature } from "../tv/tv";
+import { APP } from "../brand";
 import { Icon } from "./Icon";
 
 interface SyncStatus {
@@ -110,7 +111,7 @@ export function SyncSettings() {
             <div className="sync-code">
               <Qr text={code} />
               <div>
-                <p><b>On the phone:</b> Watch Tracker, More, Settings, Scan code.</p>
+                <p><b>On the phone:</b> {APP}, Library, Settings, Scan code.</p>
                 <p className="muted">Only use this code on your own devices. It is hidden again after two minutes.</p>
                 <div className="sync-actions">
                   <button className="btn small" onClick={() => navigator.clipboard.writeText(code)

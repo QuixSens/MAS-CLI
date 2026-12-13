@@ -1,5 +1,5 @@
 @echo off
-rem Updates this copy of Watch Tracker to the latest code on GitHub and restarts
+rem Updates this copy of Matinee to the latest code on GitHub and restarts
 rem the website. Double-click it. Your own data (data\) is never touched.
 rem
 rem Website-only changes: pull + rebuild the website (fast).
@@ -14,7 +14,7 @@ if /i not "%~1"=="--from-copy" (
 )
 
 setlocal EnableExtensions
-title Updating Watch Tracker
+title Updating Matinee
 cd /d "%~2" || goto :fail
 if not exist "Setup-WatchTracker.cmd" (
     echo This file must stay in the MAS-CLI folder.

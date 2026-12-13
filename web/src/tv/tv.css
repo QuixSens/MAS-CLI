@@ -6,16 +6,15 @@ html.tv {
   --safe-x: 48px;              /* overscan-safe margins: 5% of 960 */
   --safe-y: 27px;              /* 5% of 540 */
   --ring: #fff;
-  --sidebar: 0px;
   scroll-behavior: auto;
 }
 html.tv { overflow-x: hidden; }          /* on <html> only: a second overflow on <body> would make <body> the scroller */
 html.tv body { font-size: 18px; line-height: 1.45; cursor: none; }
 html.tv * { -webkit-tap-highlight-color: transparent; }
 html.tv ::-webkit-scrollbar { display: none; }
-html.tv .skip-link, html.tv .kbd, html.tv .rail-btn, html.tv .sidebar, html.tv .topbar { display: none !important; }
-html.tv .faint { color: #8f96a8; }       /* --text-3 is too dim from a sofa */
-html.tv .muted { color: #b9bfce; }
+html.tv .skip-link, html.tv .kbd, html.tv .rail-btn{ display: none !important; }
+html.tv .faint { color: #9b9995; }       /* --text-3 is too dim from a sofa */
+html.tv .muted { color: #c4c2be; }
 html.tv h1 { font-size: 36px; }
 
 /* ------------------------------------------------------------------ shell */
@@ -26,7 +25,7 @@ html.tv .content { max-width: none; padding: 22px var(--safe-x) 96px; gap: 28px;
 
 html.tv .tv-top {
   position: sticky; top: 0; z-index: 40; padding: 0 var(--safe-x);
-  background: #090a0e; border-bottom: 1px solid var(--line-strong);
+  background: #0b0b0c; border-bottom: 1px solid var(--line-strong);
 }
 html.tv .tv-nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 64px; }
 html.tv .tv-nav .brand-mark { flex: none; margin-right: 6px; width: 32px; height: 32px; }
@@ -36,7 +35,7 @@ html.tv .tv-nav a {
 }
 html.tv .tv-nav a svg { display: none; }
 html.tv .tv-nav a[aria-current="page"] { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); border-radius: 12px 12px 4px 4px; }
-html.tv .tv-nav a:focus { background: #fff; color: #0b0c10; box-shadow: 0 0 0 3px #fff, 0 8px 24px rgba(0, 0, 0, 0.6); transform: scale(1.06); outline: none; }
+html.tv .tv-nav a:focus { background: #fff; color: #0b0b0c; box-shadow: 0 0 0 3px #fff, 0 8px 24px rgba(0, 0, 0, 0.6); transform: scale(1.06); outline: none; }
 
 html.tv .now-playing { position: static; left: auto; right: auto; bottom: auto; padding: 0 0 10px; }
 html.tv .np-item { max-width: none; backdrop-filter: none; background: var(--surface-2); box-shadow: none; }
@@ -54,11 +53,11 @@ html.tv :is(a, button, input, select, textarea, summary, [tabindex]):focus {
 }
 html.tv :is(.btn, .segmented button, .ep, .chip, .link-button, .root-tab, summary, .select):focus { transform: scale(1.06); }
 html.tv :is(.btn, .segmented button, .ep, .link-button, .root-tab, .select, .input, summary) { transition: transform 0.12s, background-color 0.12s; }
-html.tv .btn:focus { background: #fff; color: #0b0c10; border-color: #fff; }
-html.tv .btn.primary:focus { background: #fff; color: #0b0c10; }
+html.tv .btn:focus { background: #fff; color: #0b0b0c; border-color: #fff; }
+html.tv .btn.primary:focus { background: #fff; color: #0b0b0c; }
 html.tv .btn.danger-solid:focus { background: var(--bad); color: #fff; }
-html.tv .btn.ghost:focus { background: #fff; color: #0b0c10; }
-html.tv .segmented button:focus { background: #fff; color: #0b0c10; }
+html.tv .btn.ghost:focus { background: #fff; color: #0b0b0c; }
+html.tv .segmented button:focus { background: #fff; color: #0b0b0c; }
 html.tv .ep:focus { background: var(--surface-3); border-color: #fff; }
 html.tv .btn.primary, html.tv .btn.danger-solid { font-weight: 700; }
 
@@ -75,7 +74,7 @@ html.tv .card:hover .art, html.tv .anime-card:hover .art { transform: none; box-
 html.tv .card .art .play-hover { opacity: 0; }                       /* hover-only on the desktop: reveal on focus */
 html.tv .card:focus-within .art .play-hover { opacity: 1; }
 html.tv .play-disc { width: 64px; height: 64px; }
-html.tv .play-disc:focus { box-shadow: 0 0 0 4px #fff, 0 10px 28px rgba(255, 107, 74, 0.55); outline: none; transform: scale(1.12); }
+html.tv .play-disc:focus { box-shadow: 0 0 0 4px #fff, 0 10px 28px rgba(0, 0, 0, 0.6); outline: none; transform: scale(1.12); }
 html.tv .card .card-title:focus { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
 html.tv .card-title.ellipsis { padding: 2px 0; }
 
@@ -159,7 +158,7 @@ html.tv .hero-title, html.tv .home-hero .hero-title { font-size: 36px; }
 html.tv .hero-actions { gap: 12px; margin-top: 8px; }
 html.tv .synopsis { -webkit-line-clamp: 3; line-height: 1.5; font-size: 18px; }
 html.tv .synopsis.open { -webkit-line-clamp: unset; }
-html.tv .anime-hero .hero-backdrop::after { background: linear-gradient(90deg, rgba(14, 16, 22, 0.97) 0%, rgba(14, 16, 22, 0.9) 60%, rgba(14, 16, 22, 0.7) 100%); }
+html.tv .anime-hero .hero-backdrop::after { background: linear-gradient(90deg, rgba(11, 11, 12, 0.97) 0%, rgba(11, 11, 12, 0.9) 60%, rgba(11, 11, 12, 0.7) 100%); }
 
 /* Lists and tables */
 html.tv .row:not(.release) { grid-template-columns: 60px minmax(0, 1fr); gap: 6px 18px; }
@@ -182,7 +181,6 @@ html.tv .state { padding: 36px 24px; }
 html.tv .notice { padding: 14px 16px; }
 
 /* Film page: one column, bigger poster block */
-html.tv .film-hero-body { grid-template-columns: 170px minmax(0, 1fr); padding: 28px; gap: 26px; }
 html.tv .film-cols { grid-template-columns: minmax(0, 1fr); }
 html.tv .film-main, html.tv .film-side { grid-column: auto; grid-row: auto; }
 html.tv .rating-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -214,8 +212,8 @@ html.tv .dialog-actions .btn { min-width: 150px; }
 
 html.tv .skeleton { animation: none; }
 html.tv .spin { animation-duration: 1.2s; }
-html.tv .film-backdrop-blur, html.tv .art .art-fill { filter: brightness(0.5); }
-html.tv .tv-top, html.tv .np-item, html.tv .topbar { backdrop-filter: none; }
+html.tv .art .art-fill { filter: brightness(0.5); }
+html.tv .tv-top, html.tv .np-item { backdrop-filter: none; }
 html.tv .art, html.tv .card .art, html.tv .anime-card .art { transition: transform 0.12s; }
 
 /* Continue cards are ~204 CSS px wide on the TV: episode chip + "04:16 / 2:27:57" + "· 2h 23m left" + "Mark watched" does
@@ -225,8 +223,7 @@ html.tv .continue-meta > span[style] { display: none; }
 
 /* Detail heroes (anime, film, series): poster at the top beside the text (it used to sit at the bottom edge, cut off),
    one short title block, a 2-line synopsis. Secondary names / studio / source stay on the desktop (and under "More"). */
-html.tv .anime-hero-body, html.tv .film-hero-body { align-items: start; }
-html.tv .anime-hero-body { grid-template-columns: 170px minmax(0, 1fr); }
+html.tv .anime-hero-body, html.tv .anime-hero-body { grid-template-columns: 170px minmax(0, 1fr); }
 html.tv .anime-meta { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 html.tv .anime-hero .hero-title { font-size: 32px; line-height: 1.15; margin: 0; }
 html.tv .anime-hero .hero-extra { display: none; }
@@ -238,3 +235,4 @@ html.tv .anime-hero .hero-actions { margin-top: 2px; }
 html.tv .anime-hero .film-source { display: none; }
 html.tv .anime-hero .hero-actions { flex-wrap: nowrap; gap: 10px; }
 html.tv .anime-hero .hero-actions .btn { font-size: 15px; padding: 8px 14px; white-space: nowrap; }
+html.tv .stage-progress, html.tv .face, html.tv .face span.faint, html.tv .still-text small, html.tv .still-text span, html.tv .toggle.switch small { font-size: 16px; }

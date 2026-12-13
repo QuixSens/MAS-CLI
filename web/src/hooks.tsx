@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { ApiError, get, post, type FailureDetail, type Job } from "./api";
 import { clock } from "./format";
 import { isApp, isPhone } from "./tv/tv";
+import { setPlaying } from "./player";
 import { friendly, said } from "./wording";
 
 // What the play toasts call the player: the desktop opens mpv, the Android app its own player screen.
@@ -25,6 +26,11 @@ export function libraryChanged() {
   changes.dispatchEvent(new Event("changed"));
 }
 
+export function onLibraryChanged(fn: () => void): () => void {
+  changes.addEventListener("changed", fn);
+  return () => changes.removeEventListener("changed", fn);
+}
+
 // `cache: true` hooks keep the last good response per path for a while, so Back to a page shows it at once.
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -35,7 +41,7 @@ const fresh = (path: string) => {
 
 // The app's Discover pages come from the network (seconds on a phone): the last answer is kept between runs and shown
 // at once, while a new one is fetched. Search results are not kept.
-const KEPT = /^\/(anime\/discover|catalog(\?source=\w+)?|video\/home\?page=1)$/;
+const KEPT = /^\/(anime\/discover|catalog(\?source=\w+|\/(rows|spotlight)(\?k=\w+)?)?|video\/home\?page=1)$/;
 const keptKey = (path: string) => `wt.kept:${path}`;
 function kept<T>(path: string | null): T | null {
   if (!path || !isPhone() || !KEPT.test(path)) return null;
@@ -313,6 +319,7 @@ export function usePlay(onDone?: () => void) {
     async (target: PlayTarget, label: string, opts: { fromStart?: boolean } = {}) => {
       const key = JSON.stringify(target);
       setBusy(key);
+      setPlaying("starting", true);                      // a trailer behind the page makes way
       setFailure(null);
       const tid = push({ kind: "info", title: PLAYER().opening, body: label }, 0);
       try {
@@ -346,6 +353,7 @@ export function usePlay(onDone?: () => void) {
         setFailure({ message: msg, details: [] });
       } finally {
         setBusy(null);
+        window.setTimeout(() => setPlaying("starting", false), 4000);      // by then the player is known to be there
         onDone?.();
       }
     },

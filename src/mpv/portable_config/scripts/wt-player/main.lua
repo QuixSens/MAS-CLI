@@ -1,5 +1,5 @@
 --[[
-wt-player - the Watch Tracker playback UI for the bundled mpv (replaces mpv's stock OSC).
+wt-player - the Matinee playback UI for the bundled mpv (replaces mpv's stock OSC).
 
 Everything on screen is drawn as one ASS overlay (vector icons, text, menus) and every control calls straight into mpv,
 so there is nothing decorative: the seek bar, buttons, menus and keys all act on the same properties the player uses.
@@ -37,10 +37,10 @@ local function setp(name, value) return diag.set("ui", name, value) end
 -- ================================================================================================ theme
 
 local C = {
-    text = "F2F4F8", dim = "A3A9B8", faint = "6D7487",
-    accent = "FF6B4A", accent_ink = "1B0C07",
-    panel = "13161E", panel_hi = "1D212C",
-    scrim = "000000", good = "3DDC97", warn = "F5B84B",
+    text = "F5F3EF", dim = "A9A7A3", faint = "73716E",
+    accent = "F5F3EF", accent_ink = "0B0B0C",       -- black and white, as web/src/styles.css
+    panel = "141415", panel_hi = "1F1F21",
+    scrim = "000000", good = "F5F3EF", warn = "DCCBA2",
 }
 
 -- ================================================================================================ persisted settings
@@ -829,8 +829,8 @@ local function icon_button(cv, id, name, cx, cy, box, size, fn, tip, op, opts)
     local hov = over(cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2) and not S.menu_cover
     local pressed = S.pressed == id and hov
     if hov then cv:circle(cx, cy, box / 2 * (pressed and 0.92 or 1), "FFFFFF", (pressed and 0.2 or 0.12) * op) end
-    local col = opts.active and C.accent or "FFFFFF"
-    cv:path(icons.path(name, cx, cy, size * (pressed and 0.94 or 1)), col, op * (hov and 1 or 0.92))
+    cv:path(icons.path(name, cx, cy, size * (pressed and 0.94 or 1)), "FFFFFF", op * (hov and 1 or 0.92))
+    if opts.active then cv:circle(cx, cy + size / 2 + 5 * S.k, 2 * S.k, C.accent, op) end      -- in use: a dot, not a colour
     add_hit(id, cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2, fn, { tip = tip, cx = cx, top = cy - box / 2 })
 end
 
@@ -856,7 +856,7 @@ local function draw_tooltip(cv, h, op)
     local x = clamp(h.cx, tw / 2 + padx + 8, S.w - tw / 2 - padx - 8)
     local y1 = h.top - 8 * k
     if y1 - size - pady * 2 < 4 then y1 = (h.y1 or h.top) + 8 * k + size + pady * 2 end      -- a control at the top edge: below it
-    cv:rect(x - tw / 2 - padx, y1 - size - pady * 2, x + tw / 2 + padx, y1, "0A0B10", 0.92 * op, 6 * k)
+    cv:rect(x - tw / 2 - padx, y1 - size - pady * 2, x + tw / 2 + padx, y1, "0B0B0C", 0.92 * op, 6 * k)
     cv:text(x, y1 - pady - size / 2 + 1, h.tip, size, C.text, op, 5)
 end
 

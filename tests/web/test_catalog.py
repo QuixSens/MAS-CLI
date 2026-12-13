@@ -7,12 +7,27 @@ import unittest
 import urllib.parse
 
 from tests.helpers import TrackerEnv
-from watchweb.catalog import next_out, pick_title, plain_title
+from watchweb.catalog import look_of, next_out, pick_title, plain_title
 from watchweb.metadata import MetadataError
 from tests.web.common import client, make_app, post
 
 TOKEN = "eyJ" + "a" * 200
 TRAKT_ID = "c" * 64
+
+
+LOOK = {
+    "original_language": "en", "backdrop_path": "/plain.jpg", "runtime": 101, "genres": [{"name": "Drama"}],
+    "images": {"logos": [{"iso_639_1": "hi", "file_path": "/hi.png", "vote_average": 9},
+                         {"iso_639_1": "en", "file_path": "/en.svg", "vote_average": 5}],
+               "backdrops": [{"iso_639_1": "en", "file_path": "/named.jpg"}, {"iso_639_1": None, "file_path": "/wide.jpg"}]},
+    "videos": {"results": [{"site": "YouTube", "type": "Teaser", "key": "teaser00001", "name": "Teaser"},
+                           {"site": "Vimeo", "type": "Trailer", "key": "vimeo000001"},
+                           {"site": "YouTube", "type": "Trailer", "key": "fan00000001", "official": False},
+                           {"site": "YouTube", "type": "Trailer", "key": "official001", "official": True, "name": "Official"},
+                           {"site": "YouTube", "type": "Trailer", "key": "bad key\"><"},
+                           {"site": "YouTube", "type": "Featurette", "key": "feature0001"}]},
+    "release_dates": {"results": [{"iso_3166_1": "US", "release_dates": [{"certification": "R"}]},
+                                  {"iso_3166_1": "IN", "release_dates": [{"certification": ""}, {"certification": "UA"}]}]}}
 
 
 def tmdb_fake(calls, blocked=()):
@@ -40,6 +55,14 @@ def tmdb_fake(calls, blocked=()):
                 {"media_type": "tv", "id": 2, "name": "Panchayat", "first_air_date": "2020-04-03",
                  "vote_average": 8.9, "vote_count": 10, "poster_path": None},
                 {"media_type": "person", "id": 3, "name": "Someone"}]}
+        elif p == "/genre/movie/list":
+            body = {"genres": [{"id": 28, "name": "Action"}, {"id": 35, "name": "Comedy"}]}
+        elif p == "/trending/movie/week":
+            body = {"results": [{"id": 1, "title": "Heart of the Beast", "release_date": "2026-11-20", "overview": "A dog.",
+                                 "backdrop_path": "/b1.jpg", "vote_count": 300, "vote_average": 7.2},
+                                {"id": 9, "title": "No picture", "overview": "x", "backdrop_path": None}]}
+        elif p == "/movie/1":
+            body = LOOK
         elif p == "/search/tv":
             body = {"results": [{"id": 2, "name": "Panchayat", "first_air_date": "2020-04-03", "vote_count": 10}]}
         elif p == "/tv/2" and "season" in u.query:
@@ -143,6 +166,47 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.calls), n)
         found = self.c.get("/api/v1/catalog/search?q=heart").json()["items"]
         self.assertEqual(len(found), 2)                           # the person is not a title
+
+    def test_movies_page_rows_and_filters(self):
+        self.assertEqual(self.c.get("/api/v1/catalog/rows?k=movie").status_code, 409)      # not connected yet
+        post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        rows = self.c.get("/api/v1/catalog/rows?k=movie").json()["rows"]
+        self.assertEqual(rows[0]["title"], "Trending movies")
+        self.assertEqual(next(r for r in rows if r["title"] == "Comedy")["filter"], {"genre": 35})
+        r = self.c.get("/api/v1/catalog/browse?k=movie&genre=28&year=1990s&rating=7&sort=rating")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["page"], 1)
+        for bad in ("k=book", "k=movie&lang=x1", ""):
+            self.assertEqual(self.c.get(f"/api/v1/catalog/browse?{bad}").status_code, 400, bad)
+
+    def test_the_opening_titles_have_a_picture_and_a_look(self):
+        post(self.c, "/api/v1/catalog/key", {"key": TOKEN})
+        items = self.c.get("/api/v1/catalog/spotlight?k=movie").json()["items"]
+        self.assertEqual([i["title"] for i in items], ["Heart of the Beast"])
+        look = items[0]["look"]
+        self.assertTrue(look["logo"].startswith("/api/v1/img/"))
+        self.assertTrue(all(t["thumb"].startswith("/api/v1/img/") for t in look["trailers"]))      # the page loads no outside picture
+
+    def test_what_a_look_is_made_of(self):
+        look = look_of(LOOK, False)
+        self.assertTrue(look["logo"].endswith("/en.png"))             # ours first, whatever its votes; never an svg
+        self.assertTrue(look["card"].endswith("/named.jpg"))
+        self.assertTrue(look["backdrop"].endswith("/wide.jpg"))
+        self.assertEqual([t["key"] for t in look["trailers"]], ["official001", "fan00000001", "teaser00001"])
+        self.assertEqual(look["certificate"], "UA")
+        self.assertEqual(look_of({}, True)["trailers"], [])
+
+    def test_a_catalog_title_on_the_list(self):
+        t = {"id": "tmdb:movie:1", "title": "Heart of the Beast", "kind": "movie", "year": 2026}
+        r = post(self.c, "/api/v1/watchlist", {"catalog": t})
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertTrue(post(self.c, "/api/v1/watchlist", {"catalog": t}).json()["existing"])
+        same = post(self.c, "/api/v1/watchlist", {"catalog": {**t, "id": "trakt:77"}}).json()      # the other catalogue's number for it
+        self.assertEqual((same["existing"], same["id"]), (True, r.json()["id"]))
+        (w,) = self.c.get("/api/v1/watchlist").json()["items"]
+        self.assertEqual(w["open"], {"find": {"title": "Heart of the Beast", "year": 2026, "kind": "movie"}})
+        for bad in ({**t, "id": "imdb:1"}, {**t, "kind": "book"}):
+            self.assertEqual(post(self.c, "/api/v1/watchlist", {"catalog": bad}).status_code, 400)
 
     def test_trakt_rows_search_and_removal(self):
         r = post(self.c, "/api/v1/catalog/key", {"key": TRAKT_ID})

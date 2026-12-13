@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { type Anime, type AnimeDetail, type AnimeInfo, type AnimeRating, type AnimeRelItem, AnimeStatus, AnimeDiscover, AnimeEpisodes, AnimeProviderStatus, AnimeSource, AudioTracks, EpisodeState } from "../api";
+import { type Anime, type AnimeDetail, type AnimeInfo, type AnimeRating, type AnimeRelItem, AnimeStatus, AnimeDiscover, AnimeEpisodes, AnimeProviderStatus, AnimeSource, AudioTracks, EpisodeState, type Trailer } from "../api";
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Notice, PlayFailure, Progress, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
-import { clock, dateTime, duration, relative } from "../format";
+import { useLook, type Ask } from "../components/Look";
+import { ListButton, type Listed } from "../components/MyList";
+import { Stage, TitleHero, TrailerButton, type Act } from "../components/Stage";
+import { youtubeKey } from "../components/Trailer";
+import { clock, dateTime, duration, relative, remaining } from "../format";
 import { post } from "../api";
 import { go, useApi, usePlay, useToasts } from "../hooks";
-import { isApp, isTv } from "../tv/tv";
+import { isTv } from "../tv/tv";
 import { said } from "../wording";
 
 const PROVIDER_NAME: Record<string, string> = { anizone: "AniZone", hianime: "HiAnime", anikoto: "Anikoto" };
@@ -28,7 +32,7 @@ export function AnimeCard({ a, sub }: { a: Anime; sub?: string }) {
   return (
     <a className="anime-card" href={`#/anime/${a.anilist}`} title={a.title}>
       <Art title={a.title} shape="poster" image={a.cover} showTitle={false}>
-        {a.score != null && <span className="art-badge chip">{a.score}%</span>}
+        {isTv() && a.score != null && <span className="art-badge chip">{a.score}%</span>}
       </Art>
       <div className="card-body">
         <div className="card-title">{a.title}</div>
@@ -60,32 +64,31 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
   }
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Discover anime</h1>
-
+      {isTv() ? (
+        <div className="page-head">
+          <div><h1>Discover anime</h1></div>
+          <label className="search-box">
+            <Icon name="search" size={16} />
+            <span className="sr-only">Search anime</span>
+            <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} />
+          </label>
         </div>
-        <label className="search-box" style={{ width: 360, maxWidth: "100%" }}>
-          <Icon name="search" size={16} />
-          <span className="sr-only">Search anime</span>
-          <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} autoFocus={!isApp()} />
-        </label>
-      </div>
+      ) : !query && <AnimeStage items={disc.data?.trending.items} />}
       {status.data && !status.data.available && <NoPlayback />}
       {query ? (
         <section className="section">
           <div className="section-head"><h2>Results for “{query}”</h2></div>
           {results.error ? <ErrorState error={results.error} retry={results.reload} /> :
-            results.loading && !results.data ? <Loading shape="cards" rows={4} /> :
+            results.loading && !results.data ? <Loading shape="posters" rows={8} /> :
             !results.data?.items.length ? <Empty icon="search" title="Nothing found">Try fewer words, or the Japanese title.</Empty> :
             <div className="grid-anime">{results.data.items.map((a) => <AnimeCard key={a.anilist} a={a} />)}</div>}
         </section>
-      ) : disc.error ? <ErrorState error={disc.error} retry={disc.reload} /> : !disc.data ? <Loading shape="cards" rows={5} /> : (
+      ) : disc.error ? <ErrorState error={disc.error} retry={disc.reload} /> : !disc.data ? <Loading shape="posters" rows={8} /> : (
         <>
+          <Section title="Trending now" s={disc.data.trending} render={(a) => <AnimeCard key={a.anilist} a={a} />} />
           <Section title="Airing this week" s={disc.data.airing}
             render={(a) => <AnimeCard key={`${a.anilist}-${a.airing_episode}`} a={a}
               sub={`Episode ${a.airing_episode} · ${until(a.airing_at ?? 0)}`} />} />
-          <Section title="Trending now" s={disc.data.trending} render={(a) => <AnimeCard key={a.anilist} a={a} />} />
           <Section title={`${disc.data.season.name} ${disc.data.season.year}`} s={disc.data.season}
             render={(a) => <AnimeCard key={a.anilist} a={a} />} />
         </>
@@ -94,17 +97,41 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
   );
 }
 
+/** Anime names a sequel; the catalog of films and shows knows the show as one. */
+const showName = (t: string) => t.replace(/[\s:,-]+((the )?final season|season \d+|\d+(st|nd|rd|th) season|part \d+|cour \d+|s\d+)\b.*$/i, "").trim() || t;
+export const animeAsk = (title: string, format: string | null, year: number | null): Ask =>
+  format === "MOVIE" ? { t: title, y: year, k: "movie" } : { t: showName(title), y: showName(title) === title ? year : null, k: "series" };
+
+function AnimeStage({ items }: { items?: Anime[] }) {
+  const five = (items ?? []).slice(0, 5);
+  // Always the same number of hooks: the places are fixed, the titles come when they come.
+  const looks = [0, 1, 2, 3, 4].map((i) => useLook(five[i] ? animeAsk(five[i].title, five[i].format, five[i].year) : null)); // eslint-disable-line react-hooks/rules-of-hooks
+  const acts: Act[] = five.map((a, i) => ({
+    key: String(a.anilist), title: a.title, logo: looks[i]?.logo, backdrop: looks[i]?.backdrop_full ?? (looks[i] === undefined ? null : a.banner), poster: a.cover,
+    trailers: looks[i]?.trailers, href: `#/anime/${a.anilist}`,
+    facts: [a.score != null && <><Icon name="star" size={12} /> {(a.score / 10).toFixed(1)}</>, a.year, FORMAT[a.format ?? ""] ?? a.format, a.genres.slice(0, 2).join(", ")],
+    synopsis: a.synopsis,
+    actions: <>
+      <a className="btn primary" href={`#/anime/${a.anilist}`}><Icon name="play" size={16} />Watch</a>
+      <TrailerButton title={a.title} trailers={looks[i]?.trailers} />
+      <ListButton what={animeListed(a.anilist, a.title)} />
+    </>,
+  }));
+  return <Stage acts={acts} />;
+}
+
+const animeListed = (id: number, title: string): Listed => ({ body: { anime: { anilist: id } }, key: `anilist:${id}`, title });
+
 function NoPlayback() {
   return <Notice tone="warn">Anime can't be played on this device right now.</Notice>;
 }
 
 function Section({ title, s, render }: { title: string; s: { items: Anime[]; error: string | null }; render: (a: Anime) => ReactNode }) {
+  if (s.items.length) return <RailSection title={title} posters>{s.items.map(render)}</RailSection>;
   return (
     <section className="section">
       <div className="section-head"><h2>{title}</h2></div>
-      {s.error ? <Notice tone="warn">This couldn't be loaded. Please try again later.</Notice> :
-        s.items.length === 0 ? <p className="muted">Nothing here right now.</p> :
-        <div className="rail anime">{s.items.map(render)}</div>}
+      {s.error ? <Notice tone="warn">This couldn't be loaded. Please try again later.</Notice> : <p className="muted">Nothing here right now.</p>}
     </section>
   );
 }
@@ -127,7 +154,6 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   const setAudio = (a: "sub" | "dub") => go(`anime/${id}?audio=${a}`, { replace: true });
   // The source stays state: its ids are scoped to this server session, meaningless after a restart.
   const [source, setSource] = useState<string>("");
-  const [openSyn, setOpenSyn] = useState(false);
   // Not fetched until the language is known, so a dub show does not list sub sources first.
   const ready = valid && canPlay && chosen !== null;
   const sources = useApi<{ items: AnimeSource[]; providers?: AnimeProviderStatus[] }>(ready ? `/anime/${id}/sources?audio=${audio}` : null);
@@ -148,15 +174,6 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
       push({ kind: "error", title: "Could not save the language", body: said(e) });
     }
   };
-  const addToWatchlist = async () => {
-    try {
-      const r = await post<{ existing: boolean }>("/watchlist", { anime: { anilist: Number(id) } });
-      push({ kind: r.existing ? "info" : "success", title: r.existing ? "Already on your watchlist" : "Added to your watchlist", body: detail.data?.title });
-    } catch (e) {
-      push({ kind: "error", title: "Could not add", body: said(e) });
-    }
-  };
-
   const tracker: Record<string, EpisodeState> = episodes.data?.tracker ?? detail.data?.tracker ?? {};
   const grid = useMemo(() => {
     const planned = episodes.data?.planned ?? detail.data?.episodes ?? null;
@@ -167,9 +184,11 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
     return [...nums].sort((a, b) => a - b).map((n) => ({ n, available: avail.size === 0 ? null : avail.has(`${n}`), state: tracker[`${n}`] }));
   }, [episodes.data, detail.data, tracker]);
 
+  const known = detail.data;
+  const look = useLook(known && !isTv() ? animeAsk(known.title, known.format, known.year) : null);
   if (!valid) return <ErrorState error={new Error("bad id")} />;
   if (detail.error) return <ErrorState error={detail.error} retry={detail.reload} />;
-  if (!detail.data) return <Loading rows={6} />;
+  if (!detail.data) return isTv() ? <Loading rows={6} /> : <TitleHero act={{ key: "wait", title: " " }} busy />;
   const a = detail.data;
   const i = info.data;
   const infoPending = info.loading && !i;
@@ -177,7 +196,6 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   const poster = i?.poster ?? a.cover;
   const banner = i?.banner ?? a.banner ?? poster;
   const synopsis = i?.synopsis?.text ?? a.synopsis;
-  const aka = i ? i.titles.aka.slice(0, 4) : [];
   const fmt = i ? i.format : a.format ? FORMAT[a.format] ?? a.format : null;
   const stat = i ? i.status : a.status ? STATUS[a.status] ?? a.status : null;
   const seasonYear = i ? [i.season, i.year].filter(Boolean).join(" ") : a.season && a.year ? `${a.season[0] + a.season.slice(1).toLowerCase()} ${a.year}` : "";
@@ -186,7 +204,6 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   const dates = [...new Set([fuzzyDate(i?.start_date), fuzzyDate(i?.end_date)].filter(Boolean))];   // a film: one date
   const film = (i ? i.format_code : a.format) === "MOVIE" && (episodesN == null || episodesN <= 1);
   const nextEp = i ? i.next_episode : a.next_airing_episode != null && a.next_airing_at != null ? { episode: a.next_airing_episode, at: a.next_airing_at } : null;
-  const studios = i ? i.studios.animation : a.studio ? [a.studio] : [];
 
   // The main action: resume the episode in progress, else the first not yet watched.
   const inProgress = grid.filter((g) => g.state && !g.state.watched && g.state.resume_target > 0)
@@ -195,64 +212,35 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   const target = (n: number) => ({ anime: { anilist: a.anilist, episode: n, audio, ...(source ? { source } : {}) } });
   const label = (n: number) => `${a.title} · Episode ${n}`;
 
-  // On the TV the main action sits right under the facts, so the first focus is Play/Resume, not "More".
-  const actionsEl = next && (
-    <div className="hero-actions">
-      <button className="btn primary" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n))}>
-        <Icon name="play" size={14} />
-        {next.state && !next.state.watched && next.state.resume_target > 0
-          ? `Resume episode ${next.n} · ${clock(next.state.resume_target)}`
-          : grid.some((g) => g.state) ? `Play episode ${next.n}` : "Start watching"}
-      </button>
-      {next.state && next.state.resume_target > 0 && !next.state.watched && (
-        <button className="btn" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n), { fromStart: true })}>
-          <Icon name="restart" size={15} />Start over
-        </button>
-      )}
-      <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Add to watchlist</button>
-    </div>
-  );
-
+  const key = youtubeKey(i?.trailer?.url);
+  // The anime's own trailer (its season's), then the show's.
+  const trailers: Trailer[] = [...(key ? [{ key, name: "Trailer", type: "Trailer", thumb: i!.trailer!.thumbnail }] : []), ...(look?.trailers ?? [])];
+  const score = i?.ratings.mal.value ?? (a.score != null ? a.score / 10 : null);
+  const resuming = !!next?.state && !next.state.watched && next.state.resume_target > 0;
   return (
     <>
-      <section className="anime-hero">
-        <div className="hero-backdrop"><Art title={a.title} shape="banner" image={banner} showTitle={false} /></div>
-        <div className="anime-hero-body">
-          <Art title={title} shape="poster" image={poster} showTitle={false} />
-          <div className="anime-meta">
-            <div className="card-meta" style={{ flexWrap: "wrap" }}>
-              <span className="chip anime">Anime</span>
-              {fmt && <span className="chip outline">{fmt}</span>}
-              {stat && <span className="chip">{stat}</span>}
-              {seasonYear && <span className="faint">{seasonYear}</span>}
-              {i?.source && <span className="chip outline hero-extra">{i.source === "Original" ? "Original story" : `${i.source} adaptation`}</span>}
-              {i?.age_rating && <span className={`chip ${i.age_rating.adult ? "warn" : "outline"}`}
-                title={i.age_rating.guide ? `${i.age_rating.rating} · ${i.age_rating.guide} (${i.age_rating.source})` : `${i.age_rating.rating} (${i.age_rating.source})`}>{i.age_rating.rating}</span>}
-              {studios.length > 0 && <span className="faint hero-extra">· {studios.join(", ")}</span>}
-            </div>
-            <h1 className="hero-title">{title}</h1>
-            {i && i.titles.native && i.titles.native !== title && <div className="faint hero-extra">{i.titles.native}</div>}
-            {i && i.titles.romaji && i.titles.romaji !== title && i.titles.romaji !== i.titles.native && <div className="faint">{i.titles.romaji}</div>}
-            {!i && a.titles.native && a.titles.native !== a.title && <div className="faint hero-extra">{a.titles.native}</div>}
-            {aka.length > 0 && <div className="faint hero-extra">Also known as: {aka.join(" · ")}</div>}
-            <div className="hero-facts">
-              {episodesN != null && !film && <span>{episodesN} episode{episodesN === 1 ? "" : "s"}</span>}
-              {durMin != null && <span>{durMin} min{i && !film ? " per episode" : ""}</span>}
-              {dates.length > 0 && <span>{dates.join(" – ")}</span>}
-              {!i && a.score != null && <span>{a.score}% on AniList</span>}
-              {nextEp && <span>Episode {nextEp.episode} airs {dateTime(nextEp.at)} ({until(nextEp.at)})</span>}
-            </div>
-            {infoPending && <div aria-hidden="true" className="film-skel"><div className="skeleton line" /><div className="skeleton line" style={{ width: "60%" }} /></div>}
-            {isTv() && actionsEl}
-            {synopsis && <>
-              <p className={`synopsis ${openSyn ? "open" : ""}`}>{synopsis}</p>
-              <button className="link-button" onClick={() => setOpenSyn((o) => !o)}>{openSyn ? "Less" : "More"}</button>
-              {i?.synopsis && <div className="faint film-source">Synopsis: {ext(i.synopsis.url, i.synopsis.source)}</div>}
-            </>}
-            {!isTv() && actionsEl}
-          </div>
-        </div>
-      </section>
+      <TitleHero busy={infoPending} act={{
+        key: "anime", title, logo: look?.logo, backdrop: look?.backdrop_full ?? (look === undefined && !isTv() ? null : banner), poster, trailers, synopsis,
+        facts: [score ? <><Icon name="star" size={12} /> {score.toFixed(1)}</> : null, seasonYear, fmt, i?.age_rating?.rating.split(" ")[0],
+          episodesN != null && !film ? `${episodesN} episode${episodesN === 1 ? "" : "s"}` : durMin != null ? `${durMin} min` : null,
+          stat === "Finished" ? null : stat],
+        genres: (i?.genres ?? a.genres).slice(0, 3).join(", "),
+        actions: next && <>
+          <button className="btn primary" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n))}>
+            <Icon name="play" size={16} />{film ? (resuming ? "Resume" : "Play") : `${resuming ? "Resume" : "Play"} episode ${next.n}`}
+          </button>
+          {resuming && (
+            <button className="btn" disabled={!!busy || !canPlay} onClick={() => play(target(next.n), label(next.n), { fromStart: true })}>
+              <Icon name="restart" size={16} />Start over</button>
+          )}
+          <TrailerButton title={title} trailers={trailers} />
+          <ListButton what={animeListed(a.anilist, title)} />
+        </>,
+        extra: <>
+          {resuming && next.state!.duration ? <div className="stage-progress"><Progress value={next.state!.resume_target / next.state!.duration} /><span>{remaining(next.state!.resume_target, next.state!.duration)}</span></div> : null}
+          {nextEp && <div className="stage-note">Episode {nextEp.episode} airs {dateTime(nextEp.at)} ({until(nextEp.at)})</div>}
+        </>,
+      }} />
 
       <section className="section">
         <div className="section-head">
@@ -312,8 +300,8 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
               })}
             </div>
             <div className="ep-legend">
-              <span><i style={{ background: "var(--good)" }} />Watched</span>
-              <span><i style={{ background: "var(--accent)" }} />Up next</span>
+              <span><i className="lit" />Watched</span>
+              <span><i className="ring" />Up next</span>
             </div>
           </>
         )}
@@ -326,7 +314,7 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
         </div>
       )}
       {infoPending && <div className="faint film-hint" role="status"><Icon name="loader" size={14} className="spin" /> Loading details…</div>}
-      {i ? <InfoSections i={i} /> : infoPending && <InfoSkeleton />}
+      {i ? <InfoSections i={i} dates={dates} source={i.source} /> : infoPending && <InfoSkeleton />}
 
       {!i && a.relations.length > 0 && (
         <section className="section">
@@ -429,7 +417,7 @@ function RelCard({ r, sub }: { r: AnimeRelItem; sub?: string }) {
   const body = (
     <>
       <Art title={r.title} shape="poster" image={r.poster} showTitle>
-        {r.in_library && <span className="art-kind"><span className="chip good">In your library</span></span>}
+        {r.in_library && <span className="art-badge seen" title="In your library"><Icon name="check" size={12} /></span>}
       </Art>
       <div className="card-body">
         <div className="card-title ellipsis">{r.title}</div>
@@ -459,7 +447,7 @@ function OrderStep({ r, after }: { r: AnimeRelItem; after?: boolean }) {
   );
 }
 
-function InfoSections({ i }: { i: AnimeInfo }) {
+function InfoSections({ i, dates, source }: { i: AnimeInfo; dates: (string | null)[]; source: string | null }) {
   const { ratings: r, relations: rel } = i;
   const title = i.titles.display;
   const prev = rel.order.filter((o) => o.relation === "Prequel");
@@ -532,6 +520,8 @@ function InfoSections({ i }: { i: AnimeInfo }) {
       {(i.staff.length > 0 || i.studios.animation.length > 0 || i.studios.producers.length > 0) && (
         <section className="section">
           <h2>Staff &amp; studios</h2>
+          <div className="muted">{[dates.length ? `Aired ${dates.join(" – ")}` : null, source ? (source === "Original" ? "Original story" : `${source} adaptation`) : null,
+            i.titles.native !== title ? i.titles.native : null, i.titles.romaji !== title ? i.titles.romaji : null].filter(Boolean).join(" · ")}</div>
           {i.staff.length > 0 && (
             <div className="staff-grid">
               {i.staff.map((p) => (
@@ -547,20 +537,8 @@ function InfoSections({ i }: { i: AnimeInfo }) {
         </section>
       )}
 
-      {(i.trailer || stream.length > 0 || i.links.official) && (
+      {(stream.length > 0 || i.links.official) && (
         <div className="anime-watch">
-          {i.trailer && (
-            <section className="section">
-              <h2>Trailer</h2>
-              <a className="trailer" href={i.trailer.url} target="_blank" rel="noopener noreferrer"
-                aria-label={`Watch the trailer on ${i.trailer.site || "YouTube"} (opens in a new tab)`}>
-                <Art title={`${title} trailer`} shape="backdrop" showTitle={false} image={i.trailer.thumbnail}>
-                  <div className="play-hover" style={{ opacity: 1 }}><span className="play-disc"><Icon name="play" size={22} /></span></div>
-                </Art>
-                <div className="faint">Trailer · {i.trailer.site || "YouTube"}</div>
-              </a>
-            </section>
-          )}
           {(stream.length > 0 || i.links.official) && (
             <section className="section">
               <h2>Where to watch</h2>

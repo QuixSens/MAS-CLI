@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the Watch Tracker Android TV app (android\) and optionally installs/launches it on the TV.
+    Builds the Matinee Android app (android\) and optionally installs/launches it on the TV.
 
 .DESCRIPTION
     1. stages the Python sources for Chaquopy  -> android\app\build\wt-staging\python

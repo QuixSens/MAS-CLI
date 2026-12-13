@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Opens the Watch Tracker website (starting its local server if needed).
+    Opens Matinee (starting its local server if needed).
 
 .DESCRIPTION
     The server listens on 127.0.0.1 only and keeps running in the background

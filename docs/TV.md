@@ -18,7 +18,7 @@ are in [PHONE.md](PHONE.md).
 `data\android\keystore.properties`); keep both - Android only updates an app signed with the same key.
 The APK can also be copied to a USB stick and installed with a file manager on the TV.
 
-**On the TV:** *Watch Tracker* appears in the apps row (Google TV: Apps > Your apps). It starts in about 3 s.
+**On the TV:** *Matinee* appears in the apps row (Google TV: Apps > Your apps). It starts in about 3 s.
 - D-pad moves the white focus ring, OK opens/presses, Back goes back (at the top level it asks to exit).
 - Search fields: OK opens the on-screen keyboard (voice works too); its Enter key searches and closes it.
 - Player: OK = pause/play, Left/Right = -/+10 s (hold to repeat), Down = audio / subtitles / speed, Back = stop.

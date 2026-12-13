@@ -32,12 +32,14 @@ A local watch tracker + website (Windows desktop; the same backend and UI also r
 | History sync between devices | `src/watchtracker/sync.py` (what travels, merging), `catalog_keys.py` (Trakt / TMDB keys: files, newest wins), `sync_drive.py` (Google Drive, sign-in, pairing code), thread in `daemon.py`, routes `/api/v1/sync*` in `app.py`, page `components/Sync.tsx`, `SyncWorker.kt` ([PHONE.md](PHONE.md)) |
 
 ## Website (web/src) map
-Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `watchlist`, `local`, `drive`, `discover`, `title?p=<provider>&s=<subject>`, `work/<id>` film page, `media/<id>`, `anime[/<id>]`, `settings`).
+Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `watchlist`, `local`, `drive`, `movies`, `series`, `search`, `discover` (TV only; elsewhere it redirects), `title?p=<provider>&s=<subject>`, `work/<id>` film page, `media/<id>`, `anime[/<id>]`, `settings`).
 
 | Page / piece | File |
 |---|---|
 | Home, Continue, History, Watchlist | `pages/Library.tsx` (Home hero = `Hero`) |
-| Discover (movies & series) and "find it on my sources" | `pages/Discover.tsx` (`DiscoverPage`; `KeySetup` = Trakt/TMDB key form; `MovieBoxFront` = no-key fallback; `FindPage` = `#/find?q=&k=&y=`: searches every source, opens the one exact match), server `src/watchweb/catalog.py` (Trakt preferred, else TMDB, else MovieBox; keys in `data\web\trakt.json` / `tmdb.json`, never `config\metadata.toml`, which is tracked) |
+| Movies / Series (filters, rows, "Surprise me"), Search | `pages/Browse.tsx`, `pages/Search.tsx`; server `catalog.py` (`kind_rows`, `browse`, `spotlight`, `looks` = logos, wide art, trailers) |
+| Full-width heads, dots, title head | `components/Stage.tsx`, `stage.css`; `Trailer.tsx` (muted background trailer, `Theatre` = trailers on their own), `Look.tsx` (asks for looks in batches), `Cards.tsx`, `MyList.tsx` (the +), `People.tsx`; `player.ts` (trailers stop while something plays) |
+| Discover on the TV (movies & series) and "find it on my sources" | `pages/Discover.tsx` (`DiscoverPage`; `KeySetup` = Trakt/TMDB key form; `MovieBoxFront` = no-key fallback; `FindPage` = `#/find?q=&k=&y=`: searches every source, opens the one exact match), server `src/watchweb/catalog.py` (Trakt preferred, else TMDB, else MovieBox; keys in `data\web\trakt.json` / `tmdb.json`, never `config\metadata.toml`, which is tracked) |
 | Movie/series title page: hero, episodes, releases list | `pages/Video.tsx` (`ReleaseRow`, `ReleaseList`, `QualityFilter`, `groupReleases`) |
 | Release names → readable text | `releases.ts` (`bucket`, `describe`, `leftover`, `titleOf`, `size`) |
 | Film page (one film across sources, ratings) | `pages/FilmPage.tsx` (`WatchPanel`, `CopyRow`, `RatingsSection`) |
@@ -48,16 +50,23 @@ Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `wa
 | TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either) |
 
 UI conventions (the owner's preference): minimal, clean, only useful things. **It speaks like a streaming service:** no names of parts, sites' failures, platforms or files in messages. Errors go through `web/src/wording.ts` (`friendly`, `said`); the server's technical text stays for logs and tests. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
-Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\shot.py <outdir> <route without #/>` (headless Edge, local-only helper).
+Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\look.py <outdir> desk|phone|tv <route without #/>` (headless Edge, local-only helper).
 
-## Look and name (for the rebrand)
+## Look and name
+Matinee since 2026-12-14: black and white (`#0b0b0c`, `#f5f3ef`), Instrument Sans, Phosphor icons (`components/Icon.tsx` only), the disc-on-a-horizon mark (`components/Brand.tsx`).
+Colour comes from artwork only. "In use" is a filled white pill, or a dot under a player button, never a colour.
+
+Trailers are YouTube frames from `www.youtube-nocookie.com` (allowed in `security.py` and in `MainActivity.kt`). No background trailer on the TV, on mobile data, with
+reduced motion, or when turned off in Settings. Pictures always go through the server's image proxy, YouTube's too.
+
 | What | Where |
 |---|---|
-| Colours, spacing, all page styles | `web/src/styles.css` (`:root` variables, `--accent` #ff6b4a); phone `web/src/phone.css`; TV `web/src/tv/tv.css`, `tv-type.css` |
-| App frame: sidebar, logo and name, phone tabs | `web/src/components/Shell.tsx`, `web/index.html`, `web/public/favicon.svg` |
+| Colours, spacing, all page styles | `web/src/styles.css` (`:root` variables, `--accent` #f5f3ef); phone `web/src/phone.css`; TV `web/src/tv/tv.css`, `tv-type.css` |
+| Name | `web/src/brand.ts` |
+| App frame: top bar, logo, phone bar | `web/src/components/Shell.tsx`, `Brand.tsx`, `web/index.html`, `web/public/favicon.svg` |
 | Desktop player | colour table at the top of `src/mpv/portable_config/scripts/wt-player/main.lua` |
 | Phone and TV player | `object Ui` in `android/app/src/main/kotlin/com/watchtracker/tv/PlayerUi.kt` |
-| App label, icon, TV banner | `AndroidManifest.xml`, `res/drawable-xhdpi/ic_launcher.png`, `banner.png` |
+| App label, icon, TV banner, splash | `AndroidManifest.xml`, `res/drawable/mark.xml`, `ic_launcher_mark.xml`, `res/drawable-anydpi-v26/ic_launcher.xml`, `res/drawable-xhdpi/ic_launcher.png`, `banner.png` |
 
 Change the **shown** name only. Keep the package id `com.watchtracker.tv`, the signing key, the Drive folder / file names (`sync_drive.py`) and the
 `data` layout: another package id is another app (no updates, no history), other Drive names break sync between devices.

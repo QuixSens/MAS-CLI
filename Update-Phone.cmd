@@ -13,5 +13,5 @@ if errorlevel 1 (
     exit /b 1
 )
 echo.
-echo Done. Open Watch Tracker on the phone to install the update.
+echo Done. Open Matinee on the phone to install the update.
 timeout /t 15

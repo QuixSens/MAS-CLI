@@ -334,6 +334,7 @@ function onKey(e: KeyboardEvent) {
   const next = pick(cur, dir!, candidates());
   if (next) { focusEl(next); return; }
   if ((dir === "up" || dir === "down") && !dialogEl() && scrollPage(dir, cur)) return; // nothing focusable that way: read on
+  reveal(cur); // the page may have grown since it was focused
 }
 
 let started = false;

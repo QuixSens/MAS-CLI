@@ -347,7 +347,7 @@ def sign_in(paths, client_id: str | None = None, client_secret: str | None = Non
             except SyncError as e:
                 flow["error"] = text = str(e)
             flow["done"] = True
-            page = ("<!doctype html><meta charset=utf-8><title>Watch Tracker</title>"
+            page = ("<!doctype html><meta charset=utf-8><title>Matinee</title>"
                     f"<p style='font:18px system-ui;margin:3em'>{html.escape(text)}").encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -403,7 +403,7 @@ def pair(paths, code: str) -> None:
         if not all(isinstance(x, str) and 10 <= len(x) <= 1000 for x in (cid, secret, refresh)):
             raise ValueError
     except (ValueError, TypeError, zlib.error):
-        raise SyncError("that is not a Watch Tracker sync code", "bad_code") from None
+        raise SyncError("that is not a Matinee sync code", "bad_code") from None
     acc = {"client_id": cid, "client_secret": secret, "refresh_token": refresh}
     Drive(acc).list()
     (folder(paths) / "status.json").unlink(missing_ok=True)

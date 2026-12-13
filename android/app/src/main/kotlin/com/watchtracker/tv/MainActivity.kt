@@ -2,6 +2,7 @@ package com.watchtracker.tv
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -24,6 +25,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -34,6 +36,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
@@ -43,6 +46,8 @@ import java.net.URL
 class MainActivity : AppCompatActivity() {
 
     private lateinit var root: FrameLayout
+    private var full: View? = null                  // a trailer in full screen
+    private var fullDone: WebChromeClient.CustomViewCallback? = null
     private lateinit var splash: LinearLayout
     private lateinit var splashText: TextView
     private lateinit var errorView: LinearLayout
@@ -92,16 +97,18 @@ class MainActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun buildViews() {
-        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#101418")) }
+        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0B0B0C")) }
 
         splash = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(48), dp(24), dp(48), dp(24))
         }
+        splash.addView(ImageView(this).apply { setImageResource(R.drawable.mark) }, LinearLayout.LayoutParams(dp(72), dp(72)))
         splash.addView(TextView(this).apply {
-            text = "Watch Tracker"; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(26f))
-            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            text = "matinee"; setTextColor(Color.parseColor("#F5F3EF")); setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(26f))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER; letterSpacing = -0.02f
+            setPadding(0, dp(10), 0, dp(22))
         })
         splash.addView(ProgressBar(this).apply { isIndeterminate = true })
         splashText = TextView(this).apply {
@@ -117,7 +124,7 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
         }
         errorView.addView(TextView(this).apply {
-            text = "Something went wrong"; setTextColor(Color.parseColor("#ff8a80"))
+            text = "Something went wrong"; setTextColor(Color.parseColor("#F5F3EF"))
             setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(20f)); typeface = Typeface.DEFAULT_BOLD
         })
         errorText = TextView(this).apply {
@@ -152,7 +159,7 @@ class MainActivity : AppCompatActivity() {
     private fun onState(s: App.State) {
         when (s) {
             is App.State.Starting -> showSplash("Loading…")
-            is App.State.Failed -> { Log.e(TAG, s.text); showError(if (BuildConfig.DEBUG) s.text else "Watch Tracker could not start. Please try again.") }
+            is App.State.Failed -> { Log.e(TAG, s.text); showError(if (BuildConfig.DEBUG) s.text else "Matinee could not start. Please try again.") }
             is App.State.Diag -> { showSplash(s.text); splashText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(12f)) }
             is App.State.Ready -> { ready = s; if (web == null) signIn() }
         }
@@ -200,8 +207,9 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = false
         }
         // Native calls for the page: close the on-screen keyboard after a search is submitted (a field turning
-        // read-only does not close it on Android TV), and scan the PC's sync code. Nothing else is exposed; the
-        // WebView only ever loads the local site (shouldOverrideUrlLoading below).
+        // read-only does not close it on Android TV), and scan the PC's sync code. Nothing else is exposed: the
+        // WebView only loads the local site and, in a frame, YouTube trailers, and every call here only opens something
+        // the viewer sees and confirms.
         w.addJavascriptInterface(object {
             @JavascriptInterface
             fun hideKeyboard() {
@@ -239,13 +247,14 @@ class MainActivity : AppCompatActivity() {
             }
         }, "WTNative")
         if (App.webUpdated) { w.clearCache(true); App.webUpdated = false }
-        w.setBackgroundColor(Color.parseColor("#101418"))
+        w.setBackgroundColor(Color.parseColor("#0B0B0C"))
         w.isFocusable = true
         w.isFocusableInTouchMode = true
         w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 val h = req.url.host
                 if (h == "127.0.0.1" || h == "localhost") return false
+                if (!req.isForMainFrame && h == "www.youtube-nocookie.com") return false      // trailers
                 // Never navigate away from the local site; a phone opens outside links in its browser.
                 if (!isTv && req.isForMainFrame && req.hasGesture() && req.url.scheme in setOf("http", "https"))
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, req.url)) }
@@ -277,6 +286,22 @@ class MainActivity : AppCompatActivity() {
             }
         }
         w.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(v: View, cb: CustomViewCallback) {       // a trailer's own full-screen button
+                if (full != null) { cb.onCustomViewHidden(); return }
+                full = v; fullDone = cb
+                v.setBackgroundColor(Color.BLACK)
+                (window.decorView as ViewGroup).addView(v, ViewGroup.LayoutParams(-1, -1))
+                if (!isTv) {
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    WindowInsetsControllerCompat(window, v).apply {
+                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        hide(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+            }
+
+            override fun onHideCustomView() = leaveFull()
+
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                 if (BuildConfig.DEBUG) Log.d("WT-Web", "${m.message()} [${m.sourceId()}:${m.lineNumber()}]")
                 return true
@@ -288,10 +313,21 @@ class MainActivity : AppCompatActivity() {
         return w
     }
 
+    private fun leaveFull() {
+        val v = full ?: return
+        full = null
+        (v.parent as? ViewGroup)?.removeView(v)
+        fullDone?.onCustomViewHidden(); fullDone = null
+        if (!isTv) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            WindowInsetsControllerCompat(window, root).show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     private fun relogin(why: String) {
         Log.w(TAG, "session lost: $why")
         if (++reloginCount > 3) {
-            showError("Watch Tracker is taking longer than usual. Please try again.")
+            showError("Matinee is taking longer than usual. Please try again.")
             return
         }
         signIn()
@@ -312,6 +348,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onBack() {
+        if (full != null) { leaveFull(); return }
         val w = web
         if (w != null && w.visibility == View.VISIBLE && w.canGoBack()) {
             w.goBack()
@@ -319,7 +356,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!isTv) { moveTaskToBack(true); return }          // as every phone app: Back at the top leaves it
         AlertDialog.Builder(this)
-            .setTitle("Exit Watch Tracker?")
+            .setTitle("Exit Matinee?")
             .setPositiveButton("Exit") { _, _ -> finishAndRemoveTask() }
             .setNegativeButton("Stay", null)
             .show()

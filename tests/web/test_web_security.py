@@ -108,7 +108,7 @@ class Envelope(unittest.TestCase):
             self.assertIn("default-src 'self'", h["content-security-policy"])
             self.assertIn("frame-ancestors 'none'", h["content-security-policy"])
             # the only third-party frame: Letterboxd's ratings embed on film pages
-            self.assertIn("frame-src https://embed.letterboxd.com;", h["content-security-policy"])
+            self.assertIn("frame-src https://embed.letterboxd.com https://www.youtube-nocookie.com;", h["content-security-policy"])
             self.assertEqual(h["x-content-type-options"], "nosniff")
         self.assertEqual(c.get("/api/v1/session").headers["cache-control"], "no-store")
         self.assertNotIn("access-control-allow-origin", {k.lower() for k in c.get("/api/v1/session").headers})

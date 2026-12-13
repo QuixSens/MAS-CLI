@@ -24,6 +24,7 @@ import threading
 import time
 import unicodedata
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -36,7 +37,14 @@ log = logging.getLogger(__name__)
 
 LIST_TTL_S = 6 * 3600
 TITLE_TTL_S = 24 * 3600       # one title's seasons and texts
+LOOK_TTL_S = 7 * 24 * 3600     # one title's artwork and trailers
 REGION = "IN"
+IMG = "https://image.tmdb.org/t/p/"
+# Trailers and title art are asked for in these languages (TMDB gives only English ones otherwise).
+LOOK_LANGS = "en,hi,null,ta,te,ml,kn,pa,bn,mr,ja,ko"
+LANGUAGES = (("hi", "Hindi"), ("en", "English"), ("ta", "Tamil"), ("te", "Telugu"), ("ml", "Malayalam"), ("kn", "Kannada"),
+             ("pa", "Punjabi"), ("bn", "Bengali"), ("mr", "Marathi"), ("ja", "Japanese"), ("ko", "Korean"), ("es", "Spanish"), ("fr", "French"))
+SORTS = {"popular": "popularity.desc", "rating": "vote_average.desc", "new": "date"}
 # TMDB streaming-service rows, by TMDB's provider name in India (ids are looked up, they change).
 SERVICES = (("Netflix", ("netflix",)), ("Prime Video", ("amazon prime video",)),
             ("JioHotstar", ("jiohotstar", "hotstar", "disney plus hotstar")))
@@ -55,6 +63,8 @@ class Catalog:
         self.dir = data_dir
         self._stamp: tuple | None = None
         self._asked: set[str] = set()       # shows looked up in the background in this run
+        self._pool = ThreadPoolExecutor(8, thread_name_prefix="catalog")
+        self._looking: dict[str, object] = {}        # artwork being fetched, by what was asked
         self.trakt_id: str | None = None
         self._tmdb_saved = False            # the TMDB key came from the page (so the page may remove it)
         self.refresh()
@@ -222,7 +232,8 @@ class Catalog:
                 "title": title or r.get("original_title") or r.get("original_name"),
                 "year": when[:4] if isinstance(when, str) and len(when) >= 4 else None,
                 "rating": round(r["vote_average"], 1) if r.get("vote_count", 0) >= 20 and r.get("vote_average") else None,
-                "poster": self._poster(f"https://image.tmdb.org/t/p/w342{poster}") if poster else None,
+                "poster": self._poster(f"{IMG}w342{poster}") if poster else None,
+                "backdrop": self._poster(f"{IMG}w780{r['backdrop_path']}") if r.get("backdrop_path") else None,
                 "overview": (r.get("overview") or "")[:400] or None}
 
     def _tmdb_items(self, data: dict, kind: str | None = None, n: int = 20) -> list[dict]:
@@ -266,15 +277,7 @@ class Catalog:
                     f"india:{today.isoformat()}", "/discover/movie", region=REGION, with_origin_country=REGION,
                     sort_by="popularity.desc",
                     **{"primary_release_date.gte": recent, "primary_release_date.lte": today.isoformat()}), "movie"))]
-        try:
-            data = g("providers-in", "/watch/providers/movie", watch_region=REGION)
-            names = {(p.get("provider_name") or "").lower(): p.get("provider_id") for p in data.get("results") or []}
-        except CatalogError:
-            names = {}
-        for label, wanted in SERVICES:
-            pid = next((names[n] for n in wanted if names.get(n)), None)
-            if not pid:
-                continue
+        for label, pid in self._services():
 
             def fetch(pid=pid):
                 movies = self._tmdb_items(g(f"svc-m:{pid}", "/discover/movie", watch_region=REGION,
@@ -286,6 +289,171 @@ class Catalog:
         rows.append(("series", "Popular series", lambda: self._tmdb_items(g("tv-popular", "/trending/tv/week"), "series")))
         rows.append(("top", "Top rated films", lambda: self._tmdb_items(g("top", "/movie/top_rated"), "movie")))
         return rows
+
+    def _services(self) -> list[tuple[str, int]]:
+        """The streaming services there are in this country, with TMDB's number for each."""
+        try:
+            data = self._tmdb_get("providers-in", "/watch/providers/movie", watch_region=REGION)
+        except CatalogError:
+            return []
+        names = {(p.get("provider_name") or "").lower(): p.get("provider_id") for p in data.get("results") or []}
+        return [(label, pid) for label, wanted in SERVICES if (pid := next((names[n] for n in wanted if names.get(n)), None))]
+
+    def _genres(self, kind: str) -> list[dict]:
+        tv = "tv" if kind == "series" else "movie"
+        data = self._cached("tmdb", f"genres:{tv}", lambda: self._tmdb(f"/genre/{tv}/list"), ttl=LOOK_TTL_S) or {}
+        return [{"id": x["id"], "name": x["name"]} for x in data.get("genres") or [] if x.get("id") and x.get("name")]
+
+    def _need_tmdb(self) -> None:
+        self.refresh()
+        if "tmdb" not in self.sources():
+            raise CatalogError("This needs a TMDB connection", 409, "no_catalog")
+
+    def filters(self, kind: str) -> dict:
+        """What Movies / Series can be narrowed by."""
+        self._need_tmdb()
+        return {"genres": self._genres(kind), "services": [{"id": pid, "name": label} for label, pid in self._services()],
+                "languages": [{"id": c, "name": n} for c, n in LANGUAGES]}
+
+    def browse(self, kind: str, *, genre: int | None = None, year: str | None = None, rating: int | None = None,
+               language: str | None = None, service: int | None = None, sort: str = "popular", page: int = 1) -> dict:
+        """One page of titles that fit the filters. `year` is "2024" or a decade, "1990s"."""
+        self._need_tmdb()
+        tv = kind == "series"
+        day = "first_air_date" if tv else "primary_release_date"
+        today = date.today().isoformat()
+        by = SORTS.get(sort, SORTS["popular"])
+        p: dict = {"include_adult": "false", "page": page, "sort_by": f"{day}.desc" if by == "date" else by, f"{day}.lte": today}
+        if genre:
+            p["with_genres"] = genre
+        if year and (m := re.fullmatch(r"(\d{4})(s?)", year)):
+            first = int(m[1])
+            p[f"{day}.gte"] = f"{first}-01-01"
+            p[f"{day}.lte"] = min(today, f"{first + 9 if m[2] else first}-12-31")
+        if rating:
+            p["vote_average.gte"] = rating
+        # A perfect score from three people, or something nobody has heard of, is not what was asked for.
+        p["vote_count.gte"] = 200 if sort == "rating" or rating else 10 if sort == "new" else 3
+        if language:
+            p["with_original_language"] = language
+        if service:
+            p.update(with_watch_providers=service, watch_region=REGION)
+        key = "browse:" + urllib.parse.urlencode(sorted({**p, "tv": tv}.items()))
+        data = self._tmdb_get(key, f"/discover/{'tv' if tv else 'movie'}", **p)
+        return {"items": self._tmdb_items(data, kind), "page": page, "pages": min(int(data.get("total_pages") or 1), 500),
+                "total": data.get("total_results") or 0}
+
+    def kind_rows(self, kind: str) -> dict:
+        """The Movies or Series page: what is popular now, then genre by genre."""
+        self._need_tmdb()
+        tv, g = ("tv" if kind == "series" else "movie"), self._tmdb_get
+        many = "series" if tv == "tv" else "movies"
+        genres = {x["name"]: x["id"] for x in self._genres(kind)}
+        wanted = ("Drama", "Crime", "Comedy", "Sci-Fi & Fantasy", "Action & Adventure", "Mystery", "Animation", "Documentary") if tv == "tv" \
+            else ("Action", "Thriller", "Comedy", "Science Fiction", "Drama", "Horror", "Romance", "Animation", "Crime", "Documentary")
+
+        def some(**kw):
+            return lambda: self.browse(kind, **kw)["items"]
+        rows = [("trending", f"Trending {many}", lambda: self._tmdb_items(g(f"{tv}-trend", f"/trending/{tv}/week"), kind), {}),
+                ("hi", f"Popular Hindi {many}", some(language="hi"), {"lang": "hi"})]
+        rows += [(f"svc-{pid}", f"On {label}", some(service=pid), {"service": pid}) for label, pid in self._services()]
+        rows += [(f"g-{genres[n]}", n, some(genre=genres[n]), {"genre": genres[n]}) for n in wanted if n in genres]
+        rows.append(("top", "Highest rated", some(sort="rating"), {"sort": "rating"}))
+
+        def one(row):
+            try:
+                return {"id": row[0], "title": row[1], "items": row[2](), "filter": row[3]}
+            except CatalogError as e:
+                log.info("catalog row %s: %s", row[0], e)
+                return None
+        out = [r for r in self._pool.map(one, rows) if r and r["items"]]
+        if not out:
+            raise CatalogError("The catalog did not answer; try again in a minute", 502, "catalog_failed")
+        return {"rows": out}
+
+    # ------------------------------------------------------------ how a title looks: logo, artwork, trailers
+    def _look(self, tv: str, tid: int) -> dict | None:
+        """The title's own logo, wide pictures with and without its name, and its trailers (raw addresses)."""
+        return self._cached("tmdb", f"look2:{tv}:{tid}", lambda: look_of(self._tmdb(
+            f"/{tv}/{tid}", append_to_response="images,videos," + ("content_ratings" if tv == "tv" else "release_dates"),
+            include_image_language=LOOK_LANGS, include_video_language=LOOK_LANGS), tv == "tv"), ttl=LOOK_TTL_S)
+
+    def _find_id(self, title: str, year: int | None, series: bool) -> int | None:
+        """TMDB's number for a title a source lists, when there is no doubt."""
+        kind, name, orig, first = ("tv", "name", "original_name", "first_air_date") if series else \
+            ("movie", "title", "original_title", "release_date")
+
+        def fetch():
+            for extra in ({}, {"first_air_date_year" if series else "year": year} if year else None):
+                if extra is None:
+                    break
+                found = [{"id": r["id"], "names": [r.get(name), r.get(orig)], "year": _year(r.get(first)), "weight": r.get("vote_count") or 0}
+                         for r in self._tmdb(f"/search/{kind}", query=title, include_adult="false", **extra).get("results") or [] if r.get("id")]
+                if hit := pick_title(found, title, year, series):
+                    return hit["id"]
+            return None
+        return self._cached("tmdb", f"id:{kind}:{_norm(title)}:{year or ''}", fetch, ttl=LOOK_TTL_S)
+
+    def dress(self, look: dict | None) -> dict | None:
+        """A look with its pictures at this server's own addresses."""
+        if not look:
+            return None
+        out = dict(look)
+        for k in ("logo", "card", "backdrop", "backdrop_full"):
+            out[k] = self._poster(look.get(k))
+        out["trailers"] = [{**t, "thumb": self._poster(f"https://i.ytimg.com/vi/{t['key']}/mqdefault.jpg")} for t in look.get("trailers") or []]
+        return out
+
+    def _ask_look(self, ask: dict) -> dict | None:
+        m = re.fullmatch(r"tmdb:(movie|series):(\d+)", ask.get("id") or "")
+        if m:
+            return self._look("tv" if m[1] == "series" else "movie", int(m[2]))
+        series = ask.get("k") == "series"
+        tid = self._find_id(plain_title(ask["t"]), ask.get("y"), series)
+        return self._look("tv" if series else "movie", tid) if tid else None
+
+    def looks(self, asks: list[dict], wait_s: float = 4.0) -> dict:
+        """Many titles at once, in the order asked: each is a look, None (nothing is known) or "pending". The network to
+        TMDB may be slow: what is there is returned in time, the rest is ready when asked again."""
+        self.refresh()
+        if "tmdb" not in self.sources():
+            return {"items": [None] * len(asks)}
+        keys = [repr(sorted(a.items())) for a in asks]
+        jobs = {}
+        for k, a in zip(keys, asks):
+            job = self._looking.get(k)
+            if job is None:
+                job = self._looking[k] = self._pool.submit(self._ask_look, a)
+            jobs[k] = job
+        wait(jobs.values(), timeout=wait_s)
+        out = []
+        for k in keys:
+            job = jobs[k]
+            if not job.done():
+                out.append("pending")
+                continue
+            self._looking.pop(k, None)
+            try:
+                out.append(self.dress(job.result()))
+            except (CatalogError, MetadataError) as e:
+                log.info("look: %s", e)
+                out.append(None)
+        return {"items": out}
+
+    def spotlight(self, kind: str | None = None, n: int = 6) -> dict:
+        """The few titles a page opens with: trending ones that have a picture, each with its look."""
+        self._need_tmdb()
+        g = self._tmdb_get
+        if kind:
+            tv = "tv" if kind == "series" else "movie"
+            data = g(f"{tv}-trend", f"/trending/{tv}/week")
+        else:
+            data = g("trending", "/trending/all/week")
+        raw = [r for r in data.get("results") or [] if r.get("backdrop_path") and r.get("overview")][:n + 4]
+        items = [x for x in (self._tmdb_item(r, kind) for r in raw) if x and x["title"]]
+        looks = self.looks([{"id": x["id"]} for x in items], 6.0)["items"]
+        out = [{**x, "rank": i + 1, "look": lk} for i, (x, lk) in enumerate(zip(items, looks)) if isinstance(lk, dict)]
+        return {"items": out[:n]}
 
     def search(self, q: str, source: str | None = None) -> dict:
         q = q.strip()[:100]
@@ -316,7 +484,7 @@ class Catalog:
                 continue
             fetch = self._tmdb_title if source == "tmdb" else self._trakt_title
             try:
-                found = self._cached(source, f"title3:{key}", lambda: fetch(title, year, series), ttl=TITLE_TTL_S)
+                found = self._cached(source, f"title5:{key}", lambda: fetch(title, year, series), ttl=TITLE_TTL_S)
             except CatalogError as e:
                 log.info("title info: %s", e)
                 continue
@@ -324,6 +492,13 @@ class Catalog:
                 out = {"matched": True, "source": source, **found}
                 out["poster"] = self._poster(out.pop("poster_url", None))
                 out["backdrop"] = self._poster(out.pop("backdrop_url", None))
+                out["look"] = self.dress(out.get("look"))
+                out["people"] = [{**p, "photo": self._poster(p["photo"])} for p in out.get("people") or []]
+                out["similar"] = self._tmdb_items({"results": out.get("similar") or []}, "series" if series else "movie", 18)
+                out["seasons"] = [{**s, "episodes": [{**e, "still": self._poster(e.get("still"))} for e in s["episodes"]]}
+                                  for s in out["seasons"]] if out.get("seasons") else out.get("seasons")
+                if out["seasons"] is None:
+                    del out["seasons"]
                 if out.get("imdb_id"):
                     rated = self.meta.imdb_rating(out["imdb_id"], [])
                     if rated and rated.get("votes", 0) >= 50:
@@ -337,7 +512,7 @@ class Catalog:
         title = plain_title(title)
         key = f"tv:{_norm(title)}:{year or ''}"
         for source in self.sources():
-            hit = self.meta.cache.get(f"{source}:cat:title3:{key}")
+            hit = self.meta.cache.get(f"{source}:cat:title5:{key}")
             if hit and hit[2] and hit[0]:
                 return {s["number"]: sum(1 for e in s["episodes"] if _aired(e.get("air_date"))) for s in hit[0]["seasons"]}
             if hit and time.time() - hit[1] < TITLE_TTL_S:
@@ -363,13 +538,21 @@ class Catalog:
         if hit is None:
             return None
         base = f"/{kind}/{hit['id']}"
-        d = get(base, append_to_response="external_ids,credits")
-        out = {"title": d.get(name), "year": _year(d.get(first)), "overview": d.get("overview") or None,
+        d = get(base, append_to_response="external_ids,credits,recommendations,images,videos," + ("content_ratings" if series else "release_dates"),
+                include_image_language=LOOK_LANGS, include_video_language=LOOK_LANGS)
+        out = {"id": f"tmdb:{'series' if series else 'movie'}:{hit['id']}", "title": d.get(name), "year": _year(d.get(first)), "overview": d.get("overview") or None,
                "genres": [g["name"] for g in d.get("genres") or [] if g.get("name")],
                "imdb_id": (d.get("external_ids") or {}).get("imdb_id") or d.get("imdb_id"),
                "poster_url": f"https://image.tmdb.org/t/p/w500{d['poster_path']}" if d.get("poster_path") else None,
                "backdrop_url": f"https://image.tmdb.org/t/p/w1280{d['backdrop_path']}" if d.get("backdrop_path") else None,
-               "cast": [c["name"] for c in ((d.get("credits") or {}).get("cast") or [])[:5] if c.get("name")]}
+               "cast": [c["name"] for c in ((d.get("credits") or {}).get("cast") or [])[:5] if c.get("name")],
+               "look": look_of(d, series),
+               "people": [{"name": c["name"], "character": c.get("character") or None,
+                           "photo": f"{IMG}w185{c['profile_path']}" if c.get("profile_path") else None}
+                          for c in ((d.get("credits") or {}).get("cast") or [])[:20] if c.get("name")],
+               "similar": [{k: r.get(k) for k in ("id", "title", "name", "original_title", "original_name", "release_date", "first_air_date",
+                                                  "poster_path", "backdrop_path", "vote_average", "vote_count", "overview")}
+                           for r in ((d.get("recommendations") or {}).get("results") or [])[:18]]}
         if not series:
             out["runtime_min"] = d.get("runtime") or None
             out["director"] = ", ".join(c["name"] for c in ((d.get("credits") or {}).get("crew") or [])
@@ -383,7 +566,8 @@ class Catalog:
             for n in part:
                 sd = r.get(f"season/{n}") or {}
                 eps = [{"number": e["episode_number"], "title": e.get("name") or None, "overview": e.get("overview") or None,
-                        "air_date": e.get("air_date") or None, "runtime_min": e.get("runtime") or None}
+                        "air_date": e.get("air_date") or None, "runtime_min": e.get("runtime") or None,
+                        "still": f"{IMG}w300{e['still_path']}" if e.get("still_path") else None}
                        for e in sd.get("episodes") or [] if e.get("episode_number")]
                 if eps:
                     seasons.append({"number": n, "episodes": eps})
@@ -415,6 +599,37 @@ class Catalog:
                     for e in x.get("episodes") or [] if e.get("number")]}
                 for x in self._trakt(f"/shows/{hit['id']}/seasons", extended="full,episodes") or [] if x.get("number")]
         return out
+
+
+def look_of(d: dict, series: bool) -> dict:
+    """Logo, pictures, trailers and age rating out of one TMDB title record (with images and videos appended)."""
+    images, native = d.get("images") or {}, d.get("original_language")
+
+    def best(kind: str, *langs) -> str | None:
+        for lang in langs:
+            found = [x for x in images.get(kind) or [] if x.get("iso_639_1") == lang and x.get("file_path")]
+            if found:
+                return max(found, key=lambda x: (x.get("vote_average") or 0, x.get("vote_count") or 0))["file_path"]
+        return None
+    logo, titled = best("logos", "en", native, "hi", None), best("backdrops", "en", native, "hi")
+    plain = best("backdrops", None) or d.get("backdrop_path")
+    rank = {"Trailer": 0, "Teaser": 1, "Clip": 2}
+    videos = [v for v in (d.get("videos") or {}).get("results") or []
+              if v.get("site") == "YouTube" and v.get("type") in rank and re.fullmatch(r"[\w-]{6,20}", v.get("key") or "")]
+    videos.sort(key=lambda v: (rank[v["type"]], not v.get("official"), v.get("iso_639_1") not in ("en", native)))
+    if series:
+        rated = {r.get("iso_3166_1"): r.get("rating") for r in (d.get("content_ratings") or {}).get("results") or []}
+    else:
+        rated = {r.get("iso_3166_1"): next((x["certification"] for x in r.get("release_dates") or [] if x.get("certification")), None)
+                 for r in (d.get("release_dates") or {}).get("results") or []}
+    return {"logo": f"{IMG}w500{re.sub(r'[.]svg$', '.png', logo)}" if logo else None,
+            "card": f"{IMG}w780{titled}" if titled else None,
+            "backdrop": f"{IMG}w1280{plain}" if plain else None,
+            "backdrop_full": f"{IMG}original{plain}" if plain else None,
+            "trailers": [{"key": v["key"], "name": v.get("name") or v["type"], "type": v["type"]} for v in videos[:8]],
+            "certificate": rated.get(REGION) or rated.get("US") or None,
+            "runtime_min": d.get("runtime") or None, "seasons": d.get("number_of_seasons") or None,
+            "genres": [g["name"] for g in d.get("genres") or [] if g.get("name")][:3]}
 
 
 def plain_title(title: str | None) -> str:

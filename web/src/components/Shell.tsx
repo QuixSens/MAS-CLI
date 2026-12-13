@@ -1,5 +1,8 @@
 import { said } from "../wording";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { APP } from "../brand";
+import { setPlaying } from "../player";
+import { Brand, Mark } from "./Brand";
 import { get, post, type Anime, type Job, type NowPlaying, type SearchHit, type Video } from "../api";
 import { titleHref, unique } from "../pages/Video";
 import { clock, ORIGIN_LABEL } from "../format";
@@ -11,57 +14,90 @@ import { Icon } from "./Icon";
 
 export type Mode = "anime" | "video";
 
-const NAV: { page: string; label: string; icon: string }[] = [
-  { page: "home", label: "Home", icon: "home" },
-  { page: "continue", label: "Continue Watching", icon: "resume" },
-  { page: "watchlist", label: "Watchlist", icon: "bookmark" },
+const ROOTS = new Set(["home", "movies", "series", "anime", "watchlist", "search"]);
+const MAIN: { page: string; label: string }[] = [
+  { page: "home", label: "Home" }, { page: "movies", label: "Movies" }, { page: "series", label: "Series" },
+  { page: "anime", label: "Anime" }, { page: "watchlist", label: "My List" },
+];
+const LIBRARY: { page: string; label: string; icon: string }[] = [
+  { page: "continue", label: "Continue watching", icon: "resume" },
   { page: "history", label: "History", icon: "history" },
   { page: "stats", label: "Statistics", icon: "chart" },
-  { page: "local", label: "Local Media", icon: "folder" },
+  { page: "downloads", label: "Downloads", icon: "download" },
+  { page: "local", label: "On this computer", icon: "folder" },
   { page: "drive", label: "My Drive", icon: "database" },
+  { page: "settings", label: "Settings", icon: "settings" },
 ];
 
-export function Sidebar({ page, mode, setMode }: {
-  page: string; mode: Mode; setMode: (m: Mode) => void;
-}) {
+/** The desktop's floating bar: the brand, the five places in a pill whose light slides to where you are, search and the library. */
+export function TopNav({ page, detail }: { page: string; detail: boolean }) {
+  const pill = useRef<HTMLElement>(null);
+  const [light, setLight] = useState<{ left: number; width: number } | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const here = detail ? "" : page;
+  useLayoutEffect(() => {
+    const el = pill.current;
+    if (!el) return;
+    const place = () => {
+      const a = el.querySelector<HTMLElement>("[aria-current]");
+      setLight(a ? { left: a.offsetLeft, width: a.offsetWidth } : null);
+    };
+    place();
+    void document.fonts?.ready.then(place);
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [here]);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const back = detail || !ROOTS.has(page);
   return (
-    <aside className="sidebar" aria-label="Main">
-      <div className="brand">
-        <div className="brand-mark"><Icon name="play" size={15} /></div>
-        <div>
-          <div className="brand-name">Watch Tracker</div>
-        </div>
+    <header className={`top ${scrolled ? "scrolled" : ""}`}>
+      <div className="top-side">
+        {back && <button className="round" onClick={() => (window.history.length > 1 ? window.history.back() : go("home"))} aria-label="Back" title="Back (Alt+Left)"><Icon name="back" size={17} /></button>}
+        <a className="brand" href="#/home" aria-label={`${APP}, home`}><Brand /></a>
       </div>
-      <div className="mode-switch" role="group" aria-label="Discovery mode">
-        <button className="anime" aria-pressed={mode === "anime"} onClick={() => setMode("anime")}
-          title="Anime discovery and episodes">
-          <Icon name="sparkle" size={15} /><span>Anime</span>
-        </button>
-        <button className="video" aria-pressed={mode === "video"} onClick={() => setMode("video")}
-          title="Movie and series discovery">
-          <Icon name="film" size={15} /><span>Movies & Series</span>
-        </button>
-      </div>
-      <nav className="nav">
-        <a href={mode === "anime" ? "#/anime" : "#/discover"}
-          aria-current={page === "discover" || page === "anime" || page === "title" ? "page" : undefined}>
-          <Icon name="compass" /><span>Discover</span>
-        </a>
-        <div className="nav-label">Library</div>
-        {NAV.map((n) => (
-          <a key={n.page} href={`#/${n.page}`} aria-current={page === n.page ? "page" : undefined}>
-            <Icon name={n.icon} /><span>{n.label}</span>
-          </a>
-        ))}
+      <nav className="pill" aria-label="Main" ref={pill}>
+        {light && <i className="pill-light" style={{ transform: `translateX(${light.left}px)`, width: light.width }} />}
+        {MAIN.map((n) => <a key={n.page} href={`#/${n.page}`} aria-current={here === n.page ? "page" : undefined}>{n.label}</a>)}
       </nav>
-      <div className="sidebar-foot">
-        <nav className="nav">
-          <a href="#/settings" aria-current={page === "settings" ? "page" : undefined}>
-            <Icon name="settings" /><span>Settings</span>
-          </a>
-        </nav>
+      <div className="top-side end">
+        <a className="round" href="#/search" aria-label="Search" title="Search (Ctrl+K)" aria-current={page === "search" ? "page" : undefined}><Icon name="search" size={18} /></a>
+        <LibraryMenu page={page} />
       </div>
-    </aside>
+    </header>
+  );
+}
+
+function LibraryMenu({ page }: { page: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [page]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return (
+    <div className="menu" ref={box}>
+      <button className="round" aria-label="Library and settings" title="Library and settings" aria-haspopup="menu" aria-expanded={open}
+        aria-current={LIBRARY.some((l) => l.page === page) ? "page" : undefined} onClick={() => setOpen((o) => !o)}><Icon name="library" size={18} /></button>
+      {open && (
+        <nav className="menu-pop library-pop" aria-label="Library">
+          {LIBRARY.map((l) => (
+            <a key={l.page} href={`#/${l.page}`} aria-current={page === l.page ? "page" : undefined} onClick={() => setOpen(false)}>
+              <Icon name={l.icon} size={17} /><span>{l.label}</span></a>
+          ))}
+        </nav>
+      )}
+    </div>
   );
 }
 
@@ -83,7 +119,7 @@ export function TvNav({ page }: { page: string }) {
   const items = local ? [...TV_NAV.slice(0, 6), { page: "local", label: "Local", href: "#/local", icon: "folder" }, ...TV_NAV.slice(6)] : TV_NAV;
   return (
     <nav className="tv-nav" aria-label="Main">
-      <div className="brand-mark" aria-hidden="true"><Icon name="play" size={15} /></div>
+      <div className="brand-mark" aria-hidden="true"><Mark size={28} /></div>
       {items.map((n) => (
         <a key={n.page} href={n.href} aria-current={page === n.page || n.also?.includes(page) ? "page" : undefined}>
           <Icon name={n.icon} size={18} /><span>{n.label}</span>
@@ -95,41 +131,45 @@ export function TvNav({ page }: { page: string }) {
 
 const PHONE_NAV: { page: string; label: string; icon: string; also?: string[] }[] = [
   { page: "home", label: "Home", icon: "home" },
-  { page: "discover", label: "Movies", icon: "film", also: ["title", "find"] },
+  { page: "movies", label: "Browse", icon: "compass", also: ["series", "title", "find", "work"] },
   { page: "anime", label: "Anime", icon: "sparkle" },
-  { page: "watchlist", label: "Watchlist", icon: "bookmark" },
-  { page: "more", label: "More", icon: "more", also: ["continue", "history", "downloads", "stats", "settings"] },
+  { page: "search", label: "Search", icon: "search" },
+  { page: "more", label: "Library", icon: "library", also: ["watchlist", "continue", "history", "downloads", "stats", "settings"] },
 ];
 
-/** The phone's bottom tabs. */
+/** The phone's tabs: a floating pill at the thumb; the tab you are on spells out its name. */
 export function PhoneNav({ page }: { page: string }) {
   return (
     <nav className="phone-nav" aria-label="Main">
-      {PHONE_NAV.map((n) => (
-        <a key={n.page} href={`#/${n.page}`} aria-current={page === n.page || n.also?.includes(page) ? "page" : undefined}
-          onClick={() => { if (page === n.page) window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-          <Icon name={n.icon} size={21} /><span>{n.label}</span>
-        </a>
-      ))}
+      {PHONE_NAV.map((n) => {
+        const on = page === n.page || !!n.also?.includes(page);
+        return (
+          <a key={n.page} href={`#/${n.page}`} aria-label={n.label} aria-current={on ? "page" : undefined}
+            onClick={() => { if (page === n.page) window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            <Icon name={n.icon} size={21} solid={on && n.icon !== "search"} /><span>{n.label}</span>
+          </a>
+        );
+      })}
     </nav>
   );
 }
 
-/** The phone's "More" tab: the pages that have no tab of their own. */
+/** The phone's Library tab: everything that is yours. */
 export function MorePage() {
   return (
     <>
-      <div className="page-head"><h1>More</h1></div>
-      <nav className="panel more-list" aria-label="More pages">
-        {[["continue", "Continue watching", "resume"], ["downloads", "Downloads", "download"], ["history", "History", "history"], ["stats", "Statistics", "chart"],
-          ["settings", "Settings", "settings"]].map(([p, label, icon]) => (
-          <a key={p} href={`#/${p}`}><Icon name={icon} /><span>{label}</span><Icon name="chevron" size={16} /></a>
+      <div className="page-head"><h1>Library</h1></div>
+      <nav className="more-list" aria-label="Library pages">
+        {[["watchlist", "My List", "bookmark"], ["continue", "Continue watching", "resume"], ["downloads", "Downloads", "download"],
+          ["history", "History", "history"], ["stats", "Statistics", "chart"], ["settings", "Settings", "settings"]].map(([p, label, icon]) => (
+          <a key={p} href={`#/${p}`}><Icon name={icon} size={21} /><span>{label}</span><Icon name="next" size={14} /></a>
         ))}
       </nav>
     </>
   );
 }
 
+/** The TV's search: the library first, then the catalogues. */
 export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -252,34 +292,6 @@ export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
   );
 }
 
-type Nav = { canGoBack?: boolean; canGoForward?: boolean; addEventListener?: (t: string, f: () => void) => void;
-  removeEventListener?: (t: string, f: () => void) => void };
-
-/** Back / Forward through the pages visited (the browser's own history, like Alt+Left / Alt+Right). Edge's
- * Navigation API says whether there is anywhere to go; without it both stay enabled. */
-export function HistoryNav() {
-  const nav = (window as unknown as { navigation?: Nav }).navigation;
-  const read = () => ({ back: nav?.canGoBack ?? true, fwd: nav?.canGoForward ?? true });
-  const [can, setCan] = useState(read);
-  useEffect(() => {
-    const on = () => setCan(read());
-    window.addEventListener("hashchange", on);
-    nav?.addEventListener?.("currententrychange", on);
-    return () => {
-      window.removeEventListener("hashchange", on);
-      nav?.removeEventListener?.("currententrychange", on);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="history-nav" role="group" aria-label="Page history">
-      <button className="btn ghost icon-btn" onClick={() => window.history.back()} disabled={!can.back}
-        title="Back (Alt+Left)" aria-label="Back"><Icon name="back" size={17} /></button>
-      <button className="btn ghost icon-btn" onClick={() => window.history.forward()} disabled={!can.fwd}
-        title="Forward (Alt+Right)" aria-label="Forward"><Icon name="arrow" size={17} /></button>
-    </div>
-  );
-}
-
 /** Live from watch.db: what the tracker is recording right now, from any player. */
 export function NowPlayingBar() {
   const [items, setItems] = useState<NowPlaying[]>([]);
@@ -293,6 +305,7 @@ export function NowPlayingBar() {
     get<{ active: NowPlaying[]; jobs: Job[] }>("/now-playing").then((r) => {
       setItems(r.active);
       setJobs(r.jobs);
+      setPlaying("player", r.active.length > 0 || r.jobs.some((j) => j.state === "resolving" || j.state === "launching"));
       const now = new Set(r.active.map((n) => n.id));
       const ended = [...playing.current].some((id) => !now.has(id));
       playing.current = now;

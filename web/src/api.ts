@@ -140,7 +140,7 @@ export interface WatchlistEntry {
   year?: number | null;
   found_in?: string | null;
   artwork?: string | null;
-  open?: { anime: number } | { video: { provider: string; subject: string } } | null;
+  open?: { anime: number } | { video: { provider: string; subject: string } } | { find: { title: string; year: number | null; kind: string } } | null;
 }
 
 export interface Totals {
@@ -191,6 +191,9 @@ export interface SearchHit {
   origin: Origin;
   work_id?: number | null;
   anime?: number | null;
+  show_id: number;
+  show: string;
+  art: string;
 }
 
 export interface Job {
@@ -459,9 +462,39 @@ export interface VideoTitle {
   work_id: number | null;
 }
 
+export interface Trailer { key: string; name: string; type: string; thumb?: string | null }
+
+/** How a title looks: its logo, wide pictures (`card` carries its name, `backdrop` does not) and its trailers. */
+export interface Look {
+  logo: string | null;
+  card: string | null;
+  backdrop: string | null;
+  backdrop_full: string | null;
+  trailers: Trailer[];
+  certificate: string | null;
+  runtime_min: number | null;
+  seasons: number | null;
+  genres: string[];
+}
+
+/** A title from the catalog (TMDB or Trakt): what exists and how it is rated; where to play it is found on click. */
+export interface CatalogItem {
+  id: string;
+  type: "movie" | "series";
+  title: string;
+  year: string | null;
+  rating: number | null;
+  poster: string | null;
+  backdrop?: string | null;
+  overview: string | null;
+  rank?: number;
+  look?: Look;
+}
+
 /** The official record of a title (TMDB / Trakt), when one is connected and clearly is this title. */
 export interface OfficialTitle {
   matched: boolean;
+  id?: string;
   title?: string;
   year?: number | null;
   overview?: string | null;
@@ -474,9 +507,13 @@ export interface OfficialTitle {
   runtime_min?: number | null;
   status?: string | null;
   seasons?: { number: number; episodes: OfficialEpisode[] }[];
+  look?: Look | null;
+  people?: { name: string; character: string | null; photo: string | null }[];
+  similar?: CatalogItem[];
 }
 export interface OfficialEpisode {
   number: number; title: string | null; overview: string | null; air_date: string | null; runtime_min: number | null;
+  still?: string | null;
 }
 
 export interface DriveStatus {

@@ -1,50 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { get, post, type Video } from "../api";
-import { Art } from "../components/Art";
+import { get, post, type CatalogItem, type OfficialTitle, type Video } from "../api";
+import { APP } from "../brand";
 import { Empty, ErrorState, Loading, RailSection } from "../components/Bits";
+import { CatalogCard, gridClass } from "../components/Cards";
+import { ListButton, officialListed } from "../components/MyList";
+import { TitleHero, TrailerButton } from "../components/Stage";
 import { Icon } from "../components/Icon";
-import { titleHref } from "../format";
+import { officialPath, titleHref } from "../format";
 import { go, useApi, useToasts } from "../hooks";
 import { isApp } from "../tv/tv";
 import { unique, VideoCard, type SearchFailure } from "./Video";
 import { said } from "../wording";
 
-/** A title from the catalog (Trakt or TMDB): what exists and how it is rated; where to play it is found on click. */
-export interface CatalogItem {
-  id: string;
-  type: "movie" | "series";
-  title: string;
-  year: string | null;
-  rating: number | null;
-  poster: string | null;
-  overview: string | null;
-}
-
 export type CatalogHome = { configured: boolean; source: "trakt" | "tmdb" | null; rows: { id: string; title: string; items: CatalogItem[] }[] };
 type SourceResults = { items: Video[]; pending?: string[]; sources?: Record<string, "ok" | SearchFailure> };
 
-function findHref(c: CatalogItem): string {
-  const u = new URLSearchParams({ q: c.title, k: c.type });
-  if (c.year) u.set("y", c.year);
-  return `#/find?${u.toString()}`;
-}
-
-export function CatalogCard({ c }: { c: CatalogItem }) {
-  return (
-    <a className="anime-card" href={findHref(c)} title={c.overview ?? c.title}>
-      <Art title={c.title} shape="poster" image={c.poster} showTitle={false}>
-        {c.rating ? <span className="art-badge chip">{c.rating.toFixed(1)}</span> : null}
-      </Art>
-      <div className="card-body">
-        <div className="card-title">{c.title}</div>
-        <div className="faint ellipsis">{[c.type === "series" ? "Series" : "Movie", c.year].filter(Boolean).join(" · ")}</div>
-      </div>
-    </a>
-  );
-}
-
 /** The sources' own search, polled while a slow source still answers. */
-function useSourceSearch(q: string | null) {
+export function useSourceSearch(q: string | null) {
   const r = useApi<SourceResults>(q ? `/video/search?provider=all&q=${encodeURIComponent(q)}` : null, { cache: true });
   const pending = r.data?.pending ?? [];
   const reload = r.reload;
@@ -166,9 +138,9 @@ export function DiscoverPage({ query: params }: { query: URLSearchParams }) {
   );
 }
 
-type Source = "trakt" | "tmdb" | "moviebox";
-const SRC_KEY = "wt.discover.src";
-const SRC_LABEL: Record<Source, string> = { trakt: "Trakt", tmdb: "TMDB", moviebox: "Popular" };
+export type Source = "trakt" | "tmdb" | "moviebox";
+export const SRC_KEY = "wt.discover.src";
+export const SRC_LABEL: Record<Source, string> = { trakt: "Trakt", tmdb: "TMDB", moviebox: "Popular" };
 
 /** MovieBox's own front page: Discover without a catalog key. */
 function MovieBoxFront() {
@@ -239,7 +211,7 @@ export function KeySetup({ onDone, onCancel, initial = "trakt" }: { onDone: () =
           <ol style={{ lineHeight: 1.8, paddingLeft: 20 }}>
             <li><a href="https://trakt.tv/auth/join" target="_blank" rel="noopener noreferrer">Create a Trakt account</a> (or sign in).</li>
             <li>Open <a href="https://trakt.tv/oauth/applications/new" target="_blank" rel="noopener noreferrer">New API app</a>. Trakt asks once to connect
-              your GitHub account. Name: <b>Watch Tracker</b>; Redirect URI: <code>urn:ietf:wg:oauth:2.0:oob</code>; leave the rest; Save.</li>
+              your GitHub account. Name: <b>{APP}</b>; Redirect URI: <code>urn:ietf:wg:oauth:2.0:oob</code>; leave the rest; Save.</li>
             <li>Copy its <b>Client ID</b> and paste it here.</li>
           </ol>
         </>
@@ -282,6 +254,8 @@ export function FindPage({ query: params }: { query: URLSearchParams }) {
   const kind = params.get("k");
   const year = params.get("y");
   const results = useSourceSearch(title || null);
+  // What the title is, shown at once while the sources are asked for it.
+  const official = useApi<OfficialTitle>(title && kind ? officialPath(title, year, kind === "series") : null, { cache: true, live: false }).data;
   const pending = results.pending;
   const items = results.data?.items ?? [];
   const match = useMemo(() => {
@@ -304,33 +278,42 @@ export function FindPage({ query: params }: { query: URLSearchParams }) {
   useEffect(() => {
     if (sure && (done || (match[0].sources?.length && !SEASONS.test(match[0].title)))) {
       const v = match[0];
-      window.location.replace(titleHref(v.provider, v.subject));
+      const u = new URLSearchParams({ ct: title, ck: kind ?? "movie", ...(year ? { cy: year } : {}), ...(params.get("go") ? { go: "1" } : {}) });
+      window.location.replace(`${titleHref(v.provider, v.subject)}${kind ? `&${u}` : ""}`);
     }
-  }, [match, done, sure]);
+  }, [match, done, sure]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (results.error) return <ErrorState error={results.error} retry={results.reload} />;
   const label = [title, year].filter(Boolean).join(" ");
-  if (!done && !sure) {
-    return <div className="panel"><Empty icon="search" title={`Looking for ${label}…`}><Loading rows={1} /></Empty></div>;
-  }
-  if (sure) return <Loading rows={2} />;
+  const o = official?.matched ? official : null;
+  const looking = !results.error && (!done || sure);
   const others = match.length ? match : items.filter((v) => !kind || v.type === kind);
+  const hero = kind && (
+    <TitleHero busy={looking} act={{
+      key: "find", title: o?.title ?? title, logo: o?.look?.logo, backdrop: o?.look?.backdrop_full ?? o?.backdrop, poster: o?.poster, trailers: o?.look?.trailers,
+      facts: [o?.imdb_rating && <><Icon name="star" size={12} /> {o.imdb_rating}</>, o?.year ?? year, kind === "series" ? "Series" : "Movie", o?.look?.certificate, o?.genres?.slice(0, 2).join(", ")],
+      synopsis: o?.overview,
+      actions: <>
+        <button className="btn primary" disabled>{looking ? <><Icon name="loader" size={16} className="spin" />Finding it…</> : match.length ? "Choose a version below" : "Not available yet"}</button>
+        {o && <TrailerButton title={o.title ?? title} trailers={o.look?.trailers} />}
+        <ListButton what={officialListed(o, kind === "series", { body: { title: label }, title, year, kind })} />
+      </>,
+    }} />
+  );
+  if (looking) return hero || <div className="state"><Icon name="loader" size={28} className="spin" /><h3>Looking for {label}…</h3></div>;
   return (
     <>
-      <div className="page-head"><div><h1>{label}</h1>
-        <p>{match.length ? "Which one are you looking for?" : others.length ? "This title isn't available yet. Similar titles:" : "This title isn't available yet."}</p>
-      </div></div>
-      {others.length ? (
-        <div className="grid-anime">{others.map((v) => (
-          <a key={`${v.provider}|${v.subject}`} className="anime-card" href={titleHref(v.provider, v.subject)} title={v.title}>
-            <Art title={v.title} shape="poster" image={v.poster} showTitle={false} />
-            <div className="card-body">
-              <div className="card-title">{v.title}</div>
-              <div className="faint ellipsis">{[v.type === "series" ? "Series" : "Movie", v.year].filter(Boolean).join(" · ")}</div>
-            </div>
-          </a>
-        ))}</div>
-      ) : <Empty icon="search" title="Not available yet">New titles usually arrive a few weeks after their release.</Empty>}
+      {hero || <div className="page-head"><h1>{label}</h1></div>}
+      {results.error ? <ErrorState error={results.error} retry={results.reload} /> : (
+        <section className="section">
+          <div className="section-head"><h2>{match.length ? "Which one are you looking for?" : others.length ? "Similar titles you can watch now" : "Not available yet"}</h2></div>
+          {others.length ? <div className="grid-anime">{others.map((v) => <VideoCard key={`${v.provider}|${v.subject}`} v={v} />)}</div>
+            : <p className="muted">New titles usually arrive a few weeks after their release. Add it to My List to find it again.</p>}
+        </section>
+      )}
+      {!!o?.similar?.length && (
+        <section className="section"><div className="section-head"><h2>More like this</h2></div>
+          <div className={gridClass()}>{o.similar.slice(0, 12).map((c) => <CatalogCard key={c.id} c={c} />)}</div></section>
+      )}
     </>
   );
 }

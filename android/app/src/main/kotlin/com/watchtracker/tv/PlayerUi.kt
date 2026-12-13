@@ -19,13 +19,13 @@ import kotlin.math.min
 
 /** Visual language of the player: one place for colours and sizes (TV: 1 dp = 2 px at the BRAVIA's 1080p/320 dpi). */
 object Ui {
-    val ACCENT = Color.parseColor("#FF6B4A")          // the same as the pages
-    val PANEL = Color.parseColor("#F0101318")
+    val ACCENT = Color.parseColor("#F5F3EF")          // the same as the pages
+    val PANEL = Color.parseColor("#F0141415")
     val SCRIM = Color.parseColor("#CC000000")
-    val FOCUS_BG = Color.parseColor("#F2F4F8")
-    val FOCUS_FG = Color.parseColor("#101318")
-    val TEXT = Color.parseColor("#F2F4F8")
-    val DIM = Color.parseColor("#A9B0BC")
+    val FOCUS_BG = Color.parseColor("#F5F3EF")
+    val FOCUS_FG = Color.parseColor("#0B0B0C")
+    val TEXT = Color.parseColor("#F5F3EF")
+    val DIM = Color.parseColor("#A9A7A3")
 
     fun dp(c: Context, v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.resources.displayMetrics)
     fun dpi(c: Context, v: Float) = dp(c, v).toInt()

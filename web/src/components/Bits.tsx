@@ -96,8 +96,8 @@ export function PlayFailure({ failure }: { failure: { message: string; details: 
 }
 
 /** A titled horizontal rail with scroll buttons (shown only when it overflows). */
-export function RailSection({ title, link, posters, children }: {
-  title: string; link?: ReactNode; posters?: boolean; children: ReactNode;
+export function RailSection({ title, link, posters, kind, children }: {
+  title: string; link?: ReactNode; posters?: boolean; kind?: string; children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ overflow: false, start: true, end: true });
@@ -129,14 +129,14 @@ export function RailSection({ title, link, posters, children }: {
         <div className="rail-tools">
           {edge.overflow && (
             <>
-              <button className="rail-btn" aria-label="Scroll left" disabled={edge.start} onClick={() => scroll(-1)}>‹</button>
-              <button className="rail-btn" aria-label="Scroll right" disabled={edge.end} onClick={() => scroll(1)}>›</button>
+              <button className="rail-btn" aria-label="Scroll left" disabled={edge.start} onClick={() => scroll(-1)}><Icon name="back" size={15} /></button>
+              <button className="rail-btn" aria-label="Scroll right" disabled={edge.end} onClick={() => scroll(1)}><Icon name="arrow" size={15} /></button>
             </>
           )}
           {link}
         </div>
       </div>
-      <div ref={ref} className={`rail ${posters ? "posters" : ""}`} role="list" aria-label={title} tabIndex={isTv() ? undefined : 0} onScroll={measure}>
+      <div ref={ref} className={`rail ${posters ? "posters" : ""} ${kind ?? ""}`} role="list" aria-label={title} tabIndex={isTv() ? undefined : 0} onScroll={measure}>
         {Children.map(children, (c) => <div role="listitem">{c}</div>)}
       </div>
     </section>

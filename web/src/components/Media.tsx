@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { post, type Item, type UpNextItem } from "../api";
-import { clock, displayTitle, duration, episodeTag, findHref, itemHref, relative, remaining, showHref } from "../format";
+import { clock, displayTitle, duration, episodeTag, shortTag, findHref, itemHref, relative, remaining, showHref } from "../format";
 import { libraryChanged, usePlay, useToasts } from "../hooks";
 import { isPhone, isTv } from "../tv/tv";
 import { Art } from "./Art";
 import { EpisodeChip, OriginChip, positionText, Progress, StatusChip } from "./Bits";
 import { ConfirmDialog } from "./Confirm";
+import { WideArt } from "./Cards";
 import { Icon } from "./Icon";
+import type { Ask } from "./Look";
 import { said } from "../wording";
 
 interface Removed { label: string; sessions: number; sources: number; whole_show: boolean }
@@ -117,6 +119,18 @@ export function PlayButtons({ item, onDone, compact }: { item: Item; onDone?: ()
 /** Tooltip: the series title plus the episode tag, e.g. "Frieren · S01E14". */
 const tip = (item: Item) => [displayTitle(item), episodeTag(item)].filter(Boolean).join(" · ");
 
+/** What to ask the catalog for, to show an item's artwork (nothing for clips). */
+export function askOf(item: Item): Ask | null {
+  if (item.kind === "video" || item.category === "other" || item.provisional) return null;
+  const film = item.kind === "movie";
+  return { t: displayTitle(item).replace(/\s*\((19|20)\d\d\)$/, ""), y: film ? item.year : null, k: film ? "movie" : "series" };
+}
+
+function ItemArt({ item, children }: { item: Item; children: ReactNode }) {
+  if (isTv()) return <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>{children}</Art>;
+  return <WideArt title={displayTitle(item)} ask={askOf(item)} image={item.category === "anime" || item.kind === "video" ? item.backdrop ?? item.frame : item.frame ?? item.backdrop}>{children}</WideArt>;
+}
+
 /** Landscape card for Continue Watching. */
 export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void }) {
   const { play, busy } = usePlay(onDone);
@@ -124,8 +138,7 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
   const find = isPhone() ? findHref(item) : null;
   return (
     <article className="card">
-      <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>
-        <span className="art-kind"><OriginChip origin={item.origin} provider={item.provider} /></span>
+      <ItemArt item={item}>
         <div className={`play-hover ${item.play.web ? "" : "off"}`}>
           <button className="play-disc" disabled={!item.play.web || !!busy}
             aria-label={item.play.web ? `Resume ${item.label}` : (item.play.reason ?? "Not playable here")}
@@ -135,13 +148,11 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
           </button>
         </div>
         <div className="overlay-progress"><Progress value={item.progress} /></div>
-      </Art>
+      </ItemArt>
       <div className="card-body">
-        <a className="card-title ellipsis" href={itemHref(item)} title={tip(item)}>{displayTitle(item)}</a>
+        <a className="card-title ellipsis" href={isTv() ? itemHref(item) : showHref(item)} title={tip(item)}>{displayTitle(item)}</a>
         <div className="card-meta continue-meta">
-          <EpisodeChip item={item} />
-          <span className="nowrap">{clock(item.resume_target)} / {clock(item.duration)}</span>
-          {left && <span className="faint ellipsis">· {left}</span>}
+          <span className="ellipsis">{[shortTag(item), left].filter(Boolean).join(" · ")}</span>
           <span style={{ flex: 1 }} />
           <MarkCompleted item={item} onDone={onDone} />
         </div>
@@ -162,8 +173,7 @@ export function UpNextCard({ item, onDone }: { item: UpNextItem; onDone?: () => 
   const what = `${displayTitle(item)} · ${season ? `S${String(season).padStart(2, "0")}E${String(n).padStart(2, "0")}` : `Episode ${n}`}`;
   return (
     <article className="card">
-      <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>
-        <span className="art-kind"><OriginChip origin={item.origin} provider={item.provider} /></span>
+      <ItemArt item={item}>
         {anime != null && n != null && (
           <div className="play-hover">
             <button className="play-disc" disabled={!!busy} aria-label={`Play ${what}`} title={`Play ${what}`}
@@ -172,7 +182,7 @@ export function UpNextCard({ item, onDone }: { item: UpNextItem; onDone?: () => 
             </button>
           </div>
         )}
-      </Art>
+      </ItemArt>
       <div className="card-body">
         <a className="card-title ellipsis" href={showHref(item)} title={what}>{displayTitle(item)}</a>
         <div className="card-meta">
@@ -193,8 +203,8 @@ export function PosterCard({ item }: { item: Item }) {
       </Art>
       <div className="card-body">
         <div className="card-title ellipsis">{displayTitle(item)}</div>
-        <div className="card-meta"><StatusChip item={item} /><OriginChip origin={item.origin} provider={item.provider} /></div>
-        <div className="faint ellipsis">{episodeTag(item) ? `${episodeTag(item)} · ` : ""}{relative(item.last_watched_at)}</div>
+        {isTv() && <div className="card-meta"><StatusChip item={item} /><OriginChip origin={item.origin} provider={item.provider} /></div>}
+        <div className="faint ellipsis">{[shortTag(item), relative(item.last_watched_at)].filter(Boolean).join(" · ")}</div>
       </div>
     </a>
   );

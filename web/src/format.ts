@@ -75,6 +75,12 @@ export function episodeTag(item: { kind: string; season: number | null; episode:
   return `Episode ${ep}`;
 }
 
+/** The same, the short way for a card: "S1 E5", "Episode 5". */
+export function shortTag(item: { kind: string; season: number | null; episode: number | null }): string | null {
+  if (item.kind !== "episode" || item.episode == null) return null;
+  return item.season ? `S${item.season} E${item.episode}` : `Episode ${item.episode}`;
+}
+
 /** The name to show: the series title for an episode (the tag carries the number). */
 export function displayTitle(item: { kind: string; title: string; label: string; show?: { title: string } | null }): string {
   return item.kind === "episode" ? item.show?.title || item.title || item.label : item.label;
@@ -117,3 +123,7 @@ export const ORIGIN_LABEL: Record<string, string> = {
   url: "Stream",
   other: "Video",
 };
+
+/** The address of a title's official record: the same one while it is being found and on its page, so the page shows at once. */
+export const officialPath = (title: string, year: string | null, series: boolean) =>
+  `/catalog/title?${new URLSearchParams({ title, year: year ?? "", series: series ? "1" : "0" })}`;

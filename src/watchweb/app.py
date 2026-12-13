@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import inspect
 import itertools
+import json
 import logging
 import os
 import re
@@ -130,6 +131,7 @@ def _q_int(request: Request, name: str, default: int, lo: int, hi: int) -> int:
 # Players the website starts carry this in their environment (and so in the tracker's records).
 OWNER = "web"
 AUDIO_LANG = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?")
+CATALOG_KEY = r"(?:tmdb:(?:movie|series)|trakt):\d{1,10}"      # a title of Movies / Series (Catalog item ids)
 
 
 class WebApp:
@@ -249,6 +251,10 @@ class WebApp:
             Route("/api/v1/catalog", self.api(self.catalog_home)),
             Route("/api/v1/catalog/title", self.api(self.catalog_title)),
             Route("/api/v1/catalog/search", self.api(self.catalog_search)),
+            Route("/api/v1/catalog/spotlight", self.api(self.catalog_spotlight)),
+            Route("/api/v1/catalog/rows", self.api(self.catalog_rows)),
+            Route("/api/v1/catalog/browse", self.api(self.catalog_browse)),
+            Route("/api/v1/catalog/looks", self.api(self.catalog_looks)),
             Route("/api/v1/catalog/key", self.api(self.catalog_key, body=True), methods=["POST"]),
             Route("/api/v1/catalog/status", self.api(self.catalog_status)),
             Route("/api/v1/catalog/remove", self.api(self.catalog_remove, body=True), methods=["POST"]),
@@ -482,14 +488,14 @@ class WebApp:
         return JSONResponse({"error": {"code": "method_not_allowed", "message": "method not allowed"}}, status_code=405)
 
     async def no_frontend(self, request):
-        return HTMLResponse("<!doctype html><meta charset=utf-8><title>Watch Tracker</title>"
+        return HTMLResponse("<!doctype html><meta charset=utf-8><title>Matinee</title>"
                             "<p>The website's frontend is not built yet. Run <code>.\\scripts\\Setup-Web.ps1</code>.</p>")
 
     # ------------------------------------------------------------ launcher + session
     async def launch(self, request: Request):
         sid = self.sessions.redeem(request.query_params.get("t"))
         if sid is None:
-            return HTMLResponse("<!doctype html><meta charset=utf-8><title>Watch Tracker</title>"
+            return HTMLResponse("<!doctype html><meta charset=utf-8><title>Matinee</title>"
                                 "<p>This link has expired or was already used. Start the website again with "
                                 "<code>Start-Web</code>.</p>", status_code=403)
         # Optional in-app page to open: only a "#/..." route of this site, never a URL.
@@ -709,7 +715,8 @@ class WebApp:
                     show_key = r["identity_key"] if show_id == m["id"] else (c.execute(
                         "SELECT identity_key FROM media WHERE id=?", (show_id,)).fetchone() or [None])[0]
                     anime = re.fullmatch(r"anilist:(\d+)", show_key or "")
-                    out.append({**r, "origin": views.origin_of(r["identity_key"]),
+                    out.append({**r, "show_id": show_id, "show": display_label(c, show_id), "art": f"/api/v1/art/{show_id}?v=thumb",
+                                "origin": views.origin_of(r["identity_key"]),
                                 "anime": int(anime.group(1)) if anime else None,
                                 "work_id": works.work_id(m["id"]) if m["kind"] in ("movie", "video") and not anime else None})
             return {"items": out[:20]}
@@ -1025,6 +1032,12 @@ class WebApp:
              "resume_position": r["resume_position"], "identity_key": r.get("identity_key"), "kind": r.get("kind"),
              "year": r.get("year"), "found_in": r.get("found_in"),
              "artwork": self.images.register(r.get("artwork_url")), "open": self._wl_open(r.get("identity_key"))}
+        if re.fullmatch(CATALOG_KEY, r.get("identity_key") or ""):
+            d["open"] = {"find": {"title": r["title"], "year": r.get("year"), "kind": r.get("kind")}}
+            # Since then it may have been played from one of the sources: that record's progress is this title's.
+            found = self._works(c).find(Title(r["kind"], r["title"], r.get("year"), "catalog"))
+            if found:
+                r = {**r, "media_id": found[0]}
         if r["media_id"]:
             m = c.execute("SELECT m.*, mp.* FROM media m LEFT JOIN media_progress mp ON mp.media_id = m.id"
                           " WHERE m.id=?", (r["media_id"],)).fetchone()
@@ -1053,9 +1066,9 @@ class WebApp:
         """By media id, by free text (as before), or by a title found in MovieBox /
         4KHDHub / AniList - possibly never played. For the last, the page names only
         the provider id; title, year, kind and artwork come from the provider."""
-        b = _obj(body, {"title", "media_id", "note", "video", "anime"}, set())
-        if sum(k in b for k in ("media_id", "video", "anime")) > 1:
-            raise BadRequest("name at most one of media_id, video or anime")
+        b = _obj(body, {"title", "media_id", "note", "video", "anime", "catalog"}, set())
+        if sum(k in b for k in ("media_id", "video", "anime", "catalog")) > 1:
+            raise BadRequest("name at most one of media_id, video, anime or catalog")
         note = _str(b.get("note"), "note", max_len=500, required=False)
         meta = {}
         if "video" in b:
@@ -1077,6 +1090,13 @@ class WebApp:
             d = await self.anime.detail(aid)
             meta = {"identity_key": f"anilist:{aid}", "title": d["title"] or f"AniList {aid}", "kind": "anime",
                     "year": d.get("year"), "found_in": "anilist", "artwork_url": self.images.url_of(d.get("cover"))}
+        elif "catalog" in b:
+            # A film or show from Movies / Series: no source is known yet, it is looked for when it is opened.
+            t = _obj(b["catalog"], {"id", "title", "kind", "year", "poster"}, {"id", "title", "kind"})
+            if t["kind"] not in ("movie", "series") or not re.fullmatch(CATALOG_KEY, str(t["id"])):
+                raise BadRequest("not a catalog title")
+            meta = {"identity_key": t["id"], "title": _str(t["title"], "title", max_len=300), "kind": t["kind"],
+                    "year": _year(t.get("year")), "found_in": "catalog", "artwork_url": self.images.url_of(t.get("poster"))}
         return await run_in_threadpool(self._watchlist_write, b, note, meta)
 
     def _same_work_entry(self, c, meta) -> dict | None:
@@ -1088,17 +1108,17 @@ class WebApp:
         if row is not None:
             roots.add(works.root(row["id"]))
         for w in c.execute("SELECT id, media_id, identity_key, title, kind, year FROM watchlist"
-                           " WHERE removed_at IS NULL AND identity_key LIKE 'moviebox:%'").fetchall():
+                           " WHERE removed_at IS NULL AND kind IN ('movie', 'series')").fetchall():
             m = c.execute("SELECT id, parent_id FROM media WHERE identity_key=?", (w["identity_key"],)).fetchone()
             if m is not None and works.root(m["parent_id"] or m["id"]) in roots:
                 return dict(w)
-            if m is None and w["kind"] in ("movie", "series") and                     same_work(cand, Title(w["kind"], w["title"], w["year"], key_provider(w["identity_key"]))):
+            if m is None and same_work(cand, Title(w["kind"], w["title"], w["year"], key_provider(w["identity_key"]))):
                 return dict(w)
         return None
 
     def _watchlist_write(self, b, note, meta):
         with self.rw() as c:
-            if meta and meta["identity_key"].startswith("moviebox:"):
+            if meta and meta["kind"] in ("movie", "series"):
                 dup = self._same_work_entry(c, meta)
                 if dup is not None and dup["identity_key"] != meta["identity_key"]:
                     return 200, {"id": dup["id"], "media_id": dup["media_id"], "existing": True}
@@ -1767,9 +1787,9 @@ class WebApp:
         except OlaError as e:
             raise BadRequest(f"OlaMovies: {e}", 502, "olamovies_failed") from None
 
-    def _catalog(self, fn, *args):
+    def _catalog(self, fn, *args, **kw):
         try:
-            return fn(*args)
+            return fn(*args, **kw)
         except CatalogError as e:
             raise BadRequest(str(e), e.status, e.code) from None
 
@@ -1787,6 +1807,51 @@ class WebApp:
             raise BadRequest("title is missing or too long")
         return self.catalog.title_info(title, int(year) if year.isdigit() and len(year) == 4 else None,
                                        q.get("series") == "1")
+
+    @staticmethod
+    def _kind(q, need=True):
+        k = q.get("k") or None
+        if k not in ("movie", "series") and (need or k):
+            raise BadRequest("k must be movie or series")
+        return k
+
+    def catalog_spotlight(self, request):
+        return self._catalog(self.catalog.spotlight, self._kind(request.query_params, need=False))
+
+    def catalog_rows(self, request):
+        k = self._kind(request.query_params)
+        return {**self._catalog(self.catalog.kind_rows, k), "filters": self._catalog(self.catalog.filters, k)}
+
+    def catalog_browse(self, request):
+        q = request.query_params
+        num = {n: int(v) if (v := q.get(n) or "").isdigit() and len(v) < 7 else None for n in ("genre", "rating", "service", "page")}
+        lang = q.get("lang") or None
+        if lang and not re.fullmatch(r"[a-z]{2}", lang):
+            raise BadRequest("lang must be a two-letter language")
+        return self._catalog(self.catalog.browse, self._kind(q), genre=num["genre"], year=q.get("year") or None, rating=num["rating"],
+                             language=lang, service=num["service"], sort=q.get("sort") or "popular", page=min(max(num["page"] or 1, 1), 500))
+
+    def catalog_looks(self, request):
+        """Logos, wide artwork and trailers of up to 30 titles: ?q=[{"id":"tmdb:movie:1"},{"t":"Title","y":2020,"k":"series"}]."""
+        try:
+            asks = json.loads(request.query_params.get("q") or "")
+        except ValueError:
+            raise BadRequest("q is not valid JSON") from None
+        if not isinstance(asks, list) or not 0 < len(asks) <= 30:
+            raise BadRequest("q must list 1 to 30 titles")
+        clean = []
+        for a in asks:
+            if not isinstance(a, dict):
+                raise BadRequest("each title must be an object")
+            if isinstance(a.get("id"), str):
+                clean.append({"id": a["id"][:40]})
+            elif isinstance(a.get("t"), str) and 0 < len(a["t"]) <= 300:
+                y = a.get("y")
+                clean.append({"t": a["t"], "y": y if isinstance(y, int) and 1870 < y < 2200 else None,
+                              "k": "series" if a.get("k") == "series" else "movie"})
+            else:
+                raise BadRequest("each title needs an id, or a name (t)")
+        return self.catalog.looks(clean)
 
     def catalog_status(self, request):
         return self.catalog.status()

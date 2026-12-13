@@ -1,4 +1,4 @@
-# Portable Unified Watch Tracker
+# Matinee
 
 One local watch history for everything played through the bundled mpv:
 

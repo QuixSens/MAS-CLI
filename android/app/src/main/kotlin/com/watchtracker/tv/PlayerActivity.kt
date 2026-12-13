@@ -307,7 +307,7 @@ class PlayerActivity : AppCompatActivity() {
 
         // card (errors, next episode)
         card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = Ui.round(Color.parseColor("#F2101318"), dp(16f).toFloat())
+            orientation = LinearLayout.VERTICAL; background = Ui.round(Color.parseColor("#F2141415"), dp(16f).toFloat())
             setPadding(dp(28f), dp(22f), dp(28f), dp(20f)); visibility = View.GONE; gravity = Gravity.START
         }
         cardTitle = label(17f, Ui.TEXT, true); cardBody = label(13f, Ui.DIM).apply { setPadding(0, dp(8f), 0, dp(16f)) }
@@ -1004,7 +1004,7 @@ class PlayerActivity : AppCompatActivity() {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(13f)); this.text = text; isFocusable = true; isClickable = true
         gravity = Gravity.CENTER; setPadding(dp(22f), dp(10f), dp(22f), dp(10f))
         fun paint() { val f = isFocused
-            background = Ui.round(if (f) Ui.FOCUS_BG else if (primary) Color.parseColor("#2B3A55") else Color.parseColor("#262B35"), dp(10f).toFloat())
+            background = Ui.round(if (f) Ui.FOCUS_BG else if (primary) Color.parseColor("#3A3A3D") else Color.parseColor("#232325"), dp(10f).toFloat())
             setTextColor(if (f) Ui.FOCUS_FG else Ui.TEXT) }
         setOnFocusChangeListener { _, _ -> paint() }; paint()
         setOnClickListener { action() }

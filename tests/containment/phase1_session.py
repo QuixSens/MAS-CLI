@@ -95,7 +95,7 @@ def main():
     titles = []
     while browser == "edge" and time.time() < deadline:
         titles = [t for _, t in windows({p.pid for p in edge_procs()})]
-        if any("Watch Tracker" in t for t in titles):
+        if any("Matinee" in t for t in titles):
             break
         time.sleep(0.5)
     rep["edge_window_titles"] = titles

@@ -1,10 +1,15 @@
 import { Component, StrictMode, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/instrument-sans/standard.css";
+import { APP } from "./brand";
 import { get, setSessionLostHandler, type Diagnostics } from "./api";
 import { Empty } from "./components/Bits";
+import { Icon } from "./components/Icon";
 import { UpdateBar } from "./components/AppUpdate";
-import { HistoryNav, MorePage, NowPlayingBar, PhoneNav, Search, Sidebar, Toasts, TvNav, type Mode } from "./components/Shell";
-import { libraryChanged, ToastProvider, usePoll, useRoute } from "./hooks";
+import { Mark } from "./components/Brand";
+import { Theatre } from "./components/Trailer";
+import { MorePage, NowPlayingBar, PhoneNav, Search, Toasts, TopNav, TvNav, type Mode } from "./components/Shell";
+import { go, libraryChanged, ToastProvider, usePoll, useRoute } from "./hooks";
 import { ContinuePage, HistoryPage, HomePage, WatchlistPage } from "./pages/Library";
 import { LocalPage } from "./pages/Local";
 import { DownloadsPage } from "./pages/Downloads";
@@ -14,11 +19,14 @@ import { MediaPage } from "./pages/MediaPage";
 import { SettingsPage } from "./pages/Other";
 import { AnimeDiscoverPage, AnimePage } from "./pages/Anime";
 import { StatsPage } from "./pages/Stats";
+import { BrowsePage } from "./pages/Browse";
+import { SearchPage } from "./pages/Search";
 import { DiscoverPage, FindPage } from "./pages/Discover";
 import { VideoTitlePage } from "./pages/Video";
 import { initSpatialNav } from "./tv/nav";
 import { useFeature, useLayout, watchSession, type Layout } from "./tv/tv";
 import "./styles.css";
+import "./stage.css";
 import "./tv/tv-type.css";
 import "./tv/tv.css";
 import "./phone.css";
@@ -51,7 +59,7 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 }
 
 /** TV only: the Ctrl+K library search as a page (the TV has no search box in a corner). */
-function SearchPage({ initial }: { initial: Mode }) {
+function TvSearchPage({ initial }: { initial: Mode }) {
   const [mode, setMode] = useState<Mode>(initial);
   return (
     <>
@@ -79,7 +87,6 @@ function App({ layout }: { layout: Layout }) {
     return () => window.removeEventListener("wt-resume", libraryChanged);
   }, [phone]);
   const mainRef = useRef<HTMLElement>(null);
-  const [mode, setModeState] = useState<Mode>(loadMode);
   const [lost, setLost] = useState(false);
   useEffect(() => setSessionLostHandler(() => setLost(true)), []);
   const synced = useRef<number | null | undefined>(undefined);
@@ -90,21 +97,33 @@ function App({ layout }: { layout: Layout }) {
       synced.current = d.synced_change_at ?? null;
     }).catch(() => {});
   }, 15000);
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    try { localStorage.setItem("wt.mode", m); } catch { /* private window */ }
-    window.location.hash = m === "anime" ? "#/anime" : "#/discover";
-  };
+  // The old Discover address: its searches and lists are the Search, Movies and Series pages now (a TV keeps it).
+  const old = !tv && route.page === "discover";
+  const oldQuery = route.query.toString();
+  useEffect(() => {
+    if (!old) return;
+    const u = new URLSearchParams(oldQuery), q = u.get("q");
+    go(q ? `search?q=${encodeURIComponent(q)}` : u.get("k") === "series" ? "series" : "movies", { replace: true });
+  }, [old, oldQuery]);
+  useEffect(() => {
+    if (tv) return;
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest?.("input, textarea, select");
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) { e.preventDefault(); go("search"); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tv]);
   useEffect(() => {
     const titles: Record<string, string> = { home: "Home", continue: "Continue watching", history: "History", stats: "Statistics",
-      watchlist: "Watchlist", local: "Local media", drive: "My Drive", search: "Search", settings: "Settings", downloads: "Downloads", more: "More", discover: "Discover", find: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
-    document.title = `${titles[route.page] ?? "Watch Tracker"} · Watch Tracker`;
+      watchlist: "My List", movies: "Movies", series: "Series", local: "On this computer", drive: "My Drive", search: "Search", settings: "Settings", downloads: "Downloads", more: "Library", discover: "Discover", find: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
+    document.title = route.page === "home" ? APP : `${titles[route.page] ?? APP} · ${APP}`;
   }, [route.page]);
 
   if (lost) {
     return (
       <div className="state" style={{ minHeight: "100vh", justifyContent: "center" }}>
-        <Empty icon="alert" title="Watch Tracker was closed"
+        <Empty icon="alert" title={`${APP} was closed`}
           action={layout === "desktop" ? undefined : <button className="btn" onClick={() => window.location.reload()}>Open again</button>}>
           {layout !== "desktop" ? "Open it again to continue." : "Please start it again from your computer to continue."}
         </Empty>
@@ -112,8 +131,6 @@ function App({ layout }: { layout: Layout }) {
     );
   }
 
-  // Anime pages are anime mode, Movies & Series pages movies mode; elsewhere the last choice.
-  const shown: Mode = route.page === "anime" ? "anime" : route.page === "discover" || route.page === "find" || route.page === "title" ? "video" : mode;
   let page;
   switch (route.page) {
     case "home": page = <HomePage />; break;
@@ -123,7 +140,9 @@ function App({ layout }: { layout: Layout }) {
     case "watchlist": page = <WatchlistPage />; break;
     case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Not available on this device">Your local videos are on your computer.</Empty>; break;
     case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="Not available on this device">My Drive is available on your computer.</Empty>; break;
-    case "search": page = tv ? <SearchPage initial={loadMode()} /> : <Empty icon="compass" title="Page not found" action={<a className="btn" href="#/home">Go home</a>} />; break;
+    case "search": page = tv ? <TvSearchPage initial={loadMode()} /> : <SearchPage query={route.query} />; break;
+    case "movies": page = <BrowsePage key="movies" kind="movie" query={route.query} />; break;
+    case "series": page = <BrowsePage key="series" kind="series" query={route.query} />; break;
     case "media": page = <MediaPage key={route.param} id={route.param} raw={route.query.get("raw") === "1"} />; break;
     case "work": page = <FilmPage key={route.param} id={route.param} />; break;
     case "discover": page = <DiscoverPage query={route.query} />; break;
@@ -139,21 +158,31 @@ function App({ layout }: { layout: Layout }) {
     <div className="app">
       <button className="skip-link" onClick={() => mainRef.current?.focus()}>Skip to content</button>
       {tv ? <div className="tv-top"><TvNav page={route.page} /><NowPlayingBar /></div>
-        : phone ? null : <Sidebar page={route.page} mode={shown} setMode={setMode} />}
+        : phone ? <PhoneTop page={route.page} detail={!!route.param} />
+          : <TopNav page={route.page} detail={!!route.param || route.page === "title" || route.page === "find"} />}
       <div className="main">
-        {!tv && (!phone || LIBRARY_PAGES.has(route.page)) && <header className="topbar">{!phone && <HistoryNav />}<Search mode={shown} /></header>}
-        <main className="content" key={route.page + (route.param ?? "") + (route.page === "title" ? titleKey(route.query) : "")} ref={mainRef} tabIndex={-1}><PageBoundary>{page}</PageBoundary></main>
+        <main className={`content page-${route.page}`} key={route.page + (route.param ?? "") + (route.page === "title" ? titleKey(route.query) : "")} ref={mainRef} tabIndex={-1}><PageBoundary>{page}</PageBoundary></main>
       </div>
       {!tv && <NowPlayingBar />}
       {phone && <UpdateBar />}
       {phone && <PhoneNav page={route.page} />}
+      {!tv && <Theatre />}
       <Toasts />
     </div>
   );
 }
 
-/** On a phone the library search is only on the library's pages: the others have their own, or need none. */
-const LIBRARY_PAGES = new Set(["home", "continue", "history"]);
+/** On a phone the bar only carries the brand, and Back where a page has no tab of its own. */
+function PhoneTop({ page, detail }: { page: string; detail: boolean }) {
+  const tab = ["home", "movies", "series", "anime", "search", "more"].includes(page) && !detail;
+  if (tab && page !== "home") return null;
+  return (
+    <header className="phone-top">
+      {tab ? <a href="#/home" aria-label={APP}><Mark size={26} /></a>
+        : <button className="round" aria-label="Back" onClick={() => (history.length > 1 ? history.back() : go("home"))}><Icon name="back" size={17} /></button>}
+    </header>
+  );
+}
 
 /** The layout is chosen once per mount: a late "this is the TV" answer from the session remounts the app. */
 function Root() {

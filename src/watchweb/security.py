@@ -29,9 +29,9 @@ SESSION_TTL_S = 12 * 3600
 LAUNCH_TOKEN_TTL_S = 120
 MAX_BODY = 64 * 1024
 ART_PATHS = ("/api/v1/img/", "/api/v1/art/")
-# frame-src: only Letterboxd's documented ratings embed (film pages); the iframe is sandboxed by the page.
+# frame-src: Letterboxd's documented ratings embed (film pages) and YouTube's player without cookies (trailers).
 CSP = (b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self';"
-       b" frame-src https://embed.letterboxd.com;"
+       b" frame-src https://embed.letterboxd.com https://www.youtube-nocookie.com;"
        b" object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 
 

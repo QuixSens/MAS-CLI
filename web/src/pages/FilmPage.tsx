@@ -4,7 +4,13 @@ import { Art } from "../components/Art";
 import { Empty, ErrorState, Menu, Notice, Progress, RailSection, StatusChip } from "../components/Bits";
 import { ConfirmDialog } from "../components/Confirm";
 import { Icon } from "../components/Icon";
-import { clock, duration, relative, sourceLabel, titleHref } from "../format";
+import { catalogHref } from "../components/Cards";
+import { useLook } from "../components/Look";
+import { People } from "../components/People";
+import { TitleHero, TrailerButton } from "../components/Stage";
+import { youtubeKey } from "../components/Trailer";
+import { isTv } from "../tv/tv";
+import { duration, relative, remaining, sourceLabel, titleHref } from "../format";
 import { go, libraryChanged, useApi, usePlay, useToasts } from "../hooks";
 import { SessionsTable } from "./Library";
 import { said } from "../wording";
@@ -53,6 +59,7 @@ export function FilmPage({ id }: { id: string | null }) {
 }
 
 function BackButton() {
+  if (!isTv()) return null;                                    // the bar has it
   return <button className="btn ghost small" onClick={() => history.back()} style={{ alignSelf: "flex-start" }}>
     <Icon name="back" size={15} />Back</button>;
 }
@@ -60,7 +67,7 @@ function BackButton() {
 function FilmSkeleton({ hint }: { hint?: string }) {
   return (
     <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      <div className="skeleton" style={{ height: 360, borderRadius: "var(--radius-xl)" }} />
+      {isTv() ? <div className="skeleton" style={{ height: 360, borderRadius: "var(--radius-xl)" }} /> : <TitleHero act={{ key: "wait", title: " " }} busy />}
       {hint && <div className="faint">{hint}</div>}
       <div className="skeleton" style={{ height: 180 }} />
     </div>
@@ -100,7 +107,6 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
         <div className="film-main">
           <RatingsSection m={m} pending={metaPending} />
           <PeopleSection m={m} pending={metaPending} />
-          <TrailerSection m={m} pending={metaPending} />
           <ReviewsSection m={m} pending={metaPending} />
         </div>
       </div>
@@ -130,47 +136,56 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
 // ------------------------------------------------------------------ hero
 
 function Hero({ wp, m, title, pending }: { wp: WorkPage; m: WorkMetadata | null; title: string; pending: boolean }) {
-  const backdrop = m?.backdrop ?? wp.backdrop;
-  const poster = m?.poster ?? wp.artwork;
   const year = m?.year ?? wp.work.year;
-  const original = m?.original_title && m.original_title !== title ? m.original_title : null;
-  const dirs = m?.directors ?? [];
+  const tmdb = m?.identity.tmdb_id ?? wp.work.tmdb_id;
+  const look = useLook(tmdb ? { id: `tmdb:movie:${tmdb}` } : { t: title, y: year, k: "movie" });
+  const w = useWatch(wp);
+  const { state } = wp;
+  const key = youtubeKey(m?.trailer?.url);
+  const trailers = look?.trailers.length ? look.trailers : key ? [{ key, name: m!.trailer!.name, type: "Trailer", thumb: m!.trailer!.thumbnail }] : [];
+  const resumable = state.progress > 0 && !state.completed && state.resume_target > 0;
+  const rating = m && m.ratings.imdb.status === "ok" ? metricValue(m.ratings.imdb) : null;
   return (
-    <header className="film-hero">
-      <div className="film-backdrop" aria-hidden="true">
-        {backdrop ? <Art title={title} shape="banner" showTitle={false} priority image={backdrop} />
-          : poster ? <img className="film-backdrop-blur" src={poster} alt="" /> : <Art title={title} shape="banner" showTitle={false} />}
-      </div>
-      <div className="film-hero-body">
-        <div className="film-poster">
-          <Art title={title} shape="poster" showTitle image={poster} fallback={wp.frame} frameBadge="Frame from your file" priority />
-        </div>
-        <div className="film-info">
-          <div className="hero-eyebrow">Film</div>
-          <h1 className="film-title">{title}{year ? <span className="film-year"> ({year})</span> : null}</h1>
-          {original && <div className="muted">Original title: <i>{original}</i></div>}
-          {dirs.length > 0 && <div className="muted">Directed by <b>{dirs.map((d) => d.name).join(", ")}</b></div>}
-          {m?.tagline && <p className="film-tagline">{m.tagline}</p>}
-          <div className="film-chips">
-            {m?.runtime_minutes ? <span className="chip outline">{duration(m.runtime_minutes * 60)}</span> : null}
-            {m?.genres.map((g) => <span key={g} className="chip">{g}</span>)}
-            {m?.languages.slice(0, 3).map((l) => <span key={l} className="chip outline">{l}</span>)}
-          </div>
-          {pending ? (
-            <div aria-hidden="true" className="film-skel"><div className="skeleton line" /><div className="skeleton line" /><div className="skeleton line" style={{ width: "60%" }} /></div>
-          ) : m?.synopsis ? (
-            <div className="film-synopsis">
-              <p>{m.synopsis.text}</p>
-              <div className="faint film-source">
-                Synopsis: {m.synopsis.url ? ext(m.synopsis.url, m.synopsis.source) : m.synopsis.source}
-                {m.synopsis.license ? ` · ${m.synopsis.license}` : ""}
-              </div>
-            </div>
-          ) : m ? <p className="faint">No synopsis available for this film.</p> : null}
-        </div>
-      </div>
-    </header>
+    <TitleHero busy={pending} act={{
+      key: "film", title, logo: look?.logo, backdrop: look?.backdrop_full ?? m?.backdrop ?? (look === undefined ? null : wp.backdrop), poster: m?.poster ?? wp.artwork, trailers,
+      facts: [rating && <><Icon name="star" size={12} /> {rating}</>, year, look?.certificate, m?.runtime_minutes ? duration(m.runtime_minutes * 60) : null,
+        m?.directors.length ? m.directors.map((d) => d.name).join(", ") : null],
+      genres: m?.genres.slice(0, 3).join(", "), synopsis: m?.synopsis?.text,
+      actions: <>
+        {w.first && <button className="btn primary" disabled={!!w.playing} onClick={() => w.play({ media: { media_id: w.first!.id } }, w.first!.label)}>
+          <Icon name="play" size={16} />{resumable ? "Resume" : state.completed ? "Watch again" : "Play"}</button>}
+        {w.first && resumable && <button className="btn" disabled={!!w.playing} onClick={() => w.play({ media: { media_id: w.first!.id } }, w.first!.label, { fromStart: true })}>
+          <Icon name="restart" size={16} />Start over</button>}
+        <TrailerButton title={title} trailers={trailers} />
+        {!state.completed && <button className="btn" disabled={w.busy} onClick={() => w.set(true)}><Icon name="check" size={16} />Mark as watched</button>}
+        {state.manual_marks > 0 && <button className="btn" disabled={w.busy} onClick={() => w.set(false)}>Undo watched</button>}
+      </>,
+      extra: resumable ? <div className="stage-progress"><Progress value={state.progress} /><span>{remaining(state.resume_target, state.duration)}</span></div> : null,
+    }} />
   );
+}
+
+/** Playing a film and marking it. The copies (My Drive, a hub site, a local file) share one resume point: whichever was
+ * watched last; each plays from there. */
+function useWatch({ work, sources }: WorkPage) {
+  const [busy, setBusy] = useState(false);
+  const { push } = useToasts();
+  const { play, busy: playing } = usePlay(libraryChanged);
+  const lead = sources.find((s) => s.is_lead) ?? sources[0];
+  const first = lead?.play.web ? lead : sources.find((s) => s.play.web);
+  const set = async (completed: boolean) => {
+    setBusy(true);
+    try {
+      await post(`/works/${work.id}/completed`, { completed });
+      push({ kind: "success", title: completed ? "Marked as watched" : "Mark removed" });
+      libraryChanged();
+    } catch (e) {
+      push({ kind: "error", title: "Could not change it", body: msg(e) }, 10000);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { lead, first, play, playing, set, busy };
 }
 
 // ------------------------------------------------------------------ ratings
@@ -323,64 +338,22 @@ function RatingsSection({ m, pending }: { m: WorkMetadata | null; pending: boole
 
 // ------------------------------------------------------------------ watch: one resume point, every copy
 
-/** Your progress on the film and how to play it. The copies (My Drive, a hub site, a local file) share one resume
- * point: whichever was watched last; each plays from there. */
+/** What you have seen of the film, and its copies. */
 function WatchPanel({ wp }: { wp: WorkPage }) {
   const { state, work } = wp;
-  const [busy, setBusy] = useState(false);
-  const { push } = useToasts();
-  const { play, busy: playing } = usePlay(libraryChanged);
-  const lead = wp.sources.find((s) => s.is_lead) ?? wp.sources[0];
-  const playable = wp.sources.filter((s) => s.play.web);
-  const first = lead?.play.web ? lead : playable[0];
+  const { lead, play, playing } = useWatch(wp);
   const chipItem = { ...(lead ?? {}), status: state.status, completion_count: state.completion_count } as Item;
-  const resumable = state.progress > 0 && !state.completed && state.resume_target > 0;
-  const set = async (completed: boolean) => {
-    setBusy(true);
-    try {
-      await post(`/works/${work.id}/completed`, { completed });
-      push({ kind: "success", title: completed ? "Marked as watched" : "Mark removed" });
-      libraryChanged();
-    } catch (e) {
-      push({ kind: "error", title: "Could not change it", body: msg(e) }, 10000);
-    } finally {
-      setBusy(false);
-    }
-  };
   const facts = [
-    state.last_watched_at ? `Last watched ${relative(state.last_watched_at)}${lead && wp.sources.length > 1 ? ` on ${sourceLabel(lead.origin, lead.provider)}` : ""}` : "Not watched yet",
-    state.completion_count ? `completed ${state.completion_count > 1 ? `${state.completion_count}×` : ""}${state.last_completed_at ? ` ${relative(state.last_completed_at)}` : ""}`.replace("completed  ", "completed ") : null,
+    state.last_watched_at ? `Last watched ${relative(state.last_watched_at)}` : "Not watched yet",
+    state.completion_count && state.last_completed_at ? `finished ${state.completion_count > 1 ? `${state.completion_count}×, last ` : ""}${relative(state.last_completed_at)}` : null,
     state.viewing_seconds ? `${duration(state.viewing_seconds)} viewed` : null,
   ].filter(Boolean).join(" · ");
   return (
     <section className="panel film-panel" aria-labelledby="film-watch">
-      <div className="watch-head">
-        <h2 id="film-watch">Watch</h2>
-        <span><StatusChip item={chipItem} /></span>
-      </div>
-      {resumable && (
-        <div className="film-progress">
-          <Progress value={state.progress} thick />
-          <span className="faint">{clock(state.resume_target)} of {clock(state.duration)}</span>
-        </div>
-      )}
+      <div className="watch-head"><h2 id="film-watch">Your copy</h2><span><StatusChip item={chipItem} /></span></div>
       <div className="faint watch-facts">{facts}</div>
-      <div className="toolbar">
-        {first && (
-          <button className="btn primary" disabled={!!playing} onClick={() => play({ media: { media_id: first.id } }, first.label)}>
-            <Icon name="play" size={14} />{resumable ? `Resume ${clock(state.resume_target)}` : state.completed ? "Watch again" : "Play"}
-          </button>
-        )}
-        {first && resumable && (
-          <button className="btn icon-btn" disabled={!!playing} title="Start over" aria-label="Start over"
-            onClick={() => play({ media: { media_id: first.id } }, first.label, { fromStart: true })}><Icon name="restart" size={15} /></button>
-        )}
-        {!state.completed && <button className="btn ghost" disabled={busy} onClick={() => set(true)}><Icon name="check" size={15} />Mark as watched</button>}
-        {state.manual_marks > 0 && <button className="btn ghost" disabled={busy} onClick={() => set(false)}>Undo watched</button>}
-      </div>
       {wp.sources.length > 0 && (
         <div className="copies">
-          <div className="copies-head faint">{wp.sources.length > 1 ? "Versions" : "Version"}</div>
           {wp.sources.map((s) => <CopyRow key={s.id} s={s} workId={work.id} many={wp.sources.length > 1} play={play} busy={!!playing} />)}
         </div>
       )}
@@ -487,16 +460,6 @@ function Notes({ wp }: { wp: WorkPage }) {
 
 // ------------------------------------------------------------------ cast, details
 
-function Avatar({ name, src, round }: { name: string; src: string | null; round?: boolean }) {
-  const [bad, setBad] = useState(false);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
-  return (
-    <span className={`avatar ${round ? "round" : ""}`}>
-      {src && !bad ? <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setBad(true)} /> : <span aria-hidden="true">{initials}</span>}
-    </span>
-  );
-}
-
 function PeopleSection({ m, pending }: { m: WorkMetadata | null; pending: boolean }) {
   if (pending) {
     return (
@@ -510,29 +473,11 @@ function PeopleSection({ m, pending }: { m: WorkMetadata | null; pending: boolea
   const links = Object.entries({ Letterboxd: m.links.letterboxd, IMDb: m.links.imdb, "Rotten Tomatoes": m.links.rotten_tomatoes,
     TMDb: m.links.tmdb, Wikidata: m.links.wikidata, Wikipedia: m.links.wikipedia }).filter(([, u]) => !!u) as [string, string][];
   const release = fmtDate(m.release_date);
+  const people = [...m.directors.map((d) => ({ name: d.name, role: d.job || "Director", photo: d.image })), ...m.cast.map((x) => ({ name: x.name, role: x.character, photo: x.image }))];
   return (
     <>
       <section className="section">
-        <h2>Cast &amp; crew</h2>
-        {m.directors.length > 0 && (
-          <div className="cast-grid">
-            {m.directors.map((d) => (
-              <div key={d.name + d.job} className="cast-card">
-                <Avatar name={d.name} src={d.image} round /><b>{d.name}</b><span className="faint">{d.job || "Director"}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {m.directing.length > 0 && <div className="muted">Also: {m.directing.map((d) => `${d.name} (${d.job})`).join(" · ")}</div>}
-        {m.cast.length > 0 ? (
-          <div className="cast-grid">
-            {m.cast.map((c, i) => (
-              <div key={c.name + i} className="cast-card">
-                <Avatar name={c.name} src={c.image} round /><b>{c.name}</b>{c.character && <span className="faint">{c.character}</span>}
-              </div>
-            ))}
-          </div>
-        ) : m.directors.length === 0 && <p className="faint">No cast or crew information found for this film.</p>}
+        {people.length > 0 ? <People title="Cast & crew" of={people} /> : <><h2>Cast &amp; crew</h2><p className="faint">No cast or crew information found for this film.</p></>}
         {m.people_source && <div className="faint film-source">People: {m.people_source}</div>}
       </section>
 
@@ -556,26 +501,7 @@ function PeopleSection({ m, pending }: { m: WorkMetadata | null; pending: boolea
   );
 }
 
-// ------------------------------------------------------------------ trailer, reviews
-
-function TrailerSection({ m, pending }: { m: WorkMetadata | null; pending: boolean }) {
-  if (pending) return <section className="section" aria-hidden="true"><div className="skeleton" style={{ height: 24, width: 120 }} /><div className="skeleton backdrop" /></section>;
-  if (!m) return null;
-  const t = m.trailer;
-  return (
-    <section className="section">
-      <h2>Trailer</h2>
-      {t ? (
-        <a className="trailer" href={t.url} target="_blank" rel="noopener noreferrer" aria-label={`Watch the trailer on ${t.site || "YouTube"} (opens in a new tab)`}>
-          <Art title={t.name} shape="backdrop" showTitle={false} image={t.thumbnail}>
-            <div className="play-hover" style={{ opacity: 1 }}><span className="play-disc"><Icon name="play" size={22} /></span></div>
-          </Art>
-          <div className="faint">{t.name} · {t.site || "YouTube"}</div>
-        </a>
-      ) : <p className="faint">No trailer found.</p>}
-    </section>
-  );
-}
+// ------------------------------------------------------------------ reviews
 
 function ReviewsSection({ m, pending }: { m: WorkMetadata | null; pending: boolean }) {
   if (pending) return <section className="section" aria-hidden="true"><div className="skeleton" style={{ height: 24, width: 120 }} /><div className="skeleton" style={{ height: 110 }} /></section>;
@@ -610,7 +536,7 @@ function RelatedCard({ r }: { r: WorkMetadata["related"][number]["items"][number
   const body = (
     <>
       <Art title={r.title} shape="poster" image={r.poster} showTitle>
-        {r.work_id != null && <span className="art-kind"><span className="chip good">In your library</span></span>}
+        {r.work_id != null && <span className="art-badge seen" title="In your library"><Icon name="check" size={12} /></span>}
       </Art>
       <div className="card-body">
         <div className="card-title ellipsis">{r.title}</div>
@@ -619,8 +545,7 @@ function RelatedCard({ r }: { r: WorkMetadata["related"][number]["items"][number
     </>
   );
   if (r.work_id != null) return <a className="card" href={`#/work/${r.work_id}`} title={r.title}>{body}</a>;
-  if (r.url) return <a className="card" href={r.url} target="_blank" rel="noopener noreferrer" title={`${r.title} (opens in a new tab)`}>{body}</a>;
-  return <div className="card" title={r.title}>{body}</div>;
+  return <a className="card" href={catalogHref({ title: r.title, type: "movie", year: r.year })} title={r.title}>{body}</a>;
 }
 
 // ------------------------------------------------------------------ footer

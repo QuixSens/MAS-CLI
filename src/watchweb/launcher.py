@@ -135,7 +135,7 @@ def start(paths, root: Path, browser: str = "edge") -> int:
     token = _call(info, "/_launcher/token")["token"]
     url = f"http://127.0.0.1:{info['port']}/launch?t={token}"
     used = open_browser(root, url, browser)
-    print(f"Watch Tracker website: http://127.0.0.1:{info['port']}/  (pid {info['pid']})")
+    print(f"Matinee: http://127.0.0.1:{info['port']}/  (pid {info['pid']})")
     if used == "none":
         print(f"Open this link once to sign in (valid for 2 minutes, single use):\n  {url}")
     elif used == "default":

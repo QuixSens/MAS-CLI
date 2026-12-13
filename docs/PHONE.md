@@ -28,7 +28,7 @@ before another build can be installed. The bridge must be built once:
 1. PC: double-click `Update-Phone.cmd`. It builds the release app and uploads it (about 26 MB) to the hidden Drive folder
    the sync uses. Sync must be connected on the PC and the phone.
 2. Phone: open the app. A bar above the tabs offers the update; *Update* downloads it, then Android asks whether to
-   install it. The first time Android also wants "Allow from this source" for Watch Tracker. Samsung's *Auto Blocker*
+   install it. The first time Android also wants "Allow from this source" for Matinee. Samsung's *Auto Blocker*
    (Settings > Security and privacy) must be off.
 
 **Play Protect** may stop the install. 2026-12-13: its live scan of a build nobody else has answered `POTENTIALLY_UNWANTED`
@@ -116,5 +116,5 @@ Not possible: MovieBox's releases (its file host refuses downloads) and anime (H
 
 ## Not yet checked on a real phone
 
-Pinch to fill (2026-12-13; adb cannot pinch) · Scanning the code with the camera (the scanner opens, and its library read the drawn code in a simulation; pairing was done
+The Matinee look, background trailers and a trailer in full screen (2026-12-14: built, not installed) · Pinch to fill (2026-12-13; adb cannot pinch) · Scanning the code with the camera (the scanner opens, and its library read the drawn code in a simulation; pairing was done
 by pasting) · the four-piece download on the phone · days of normal use (does the maker's battery saver stop `SyncWorker`?) · the new APK on the TV.

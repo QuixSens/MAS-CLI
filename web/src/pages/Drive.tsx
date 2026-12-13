@@ -59,7 +59,7 @@ export function DrivePage() {
       {status.error ? <ErrorState error={status.error} retry={status.reload} /> : !st ? <Loading rows={3} /> :
         !st.installed ? (
           <Empty icon="alert" title="My Drive isn't set up">
-            Please run the Watch Tracker setup again to add it.
+            Please run the setup again to add it.
           </Empty>
         ) : !st.connected ? (
           <>
@@ -100,7 +100,7 @@ function OwnClient({ busy, onConnect }: { busy: boolean; onConnect: (c: { client
         <>
           <ol style={{ lineHeight: 1.7, paddingLeft: 20 }}>
             <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud: new project</a>
-              {" "}(signed in as your transfer account), name it e.g. "Watch Tracker" and create it.</li>
+              {" "}(signed in as your transfer account), name it e.g. "Matinee" and create it.</li>
             <li>Enable the <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API</a> for that project.</li>
             <li>Open <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener noreferrer">Google Auth Platform</a>, press Get started:
               any app name, your email, Audience <b>External</b>, finish.</li>

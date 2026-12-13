@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Stops the Watch Tracker website's local server. Anime it is playing closes too,
+    Stops Matinee's local server. Anime it is playing closes too,
     with progress saved, because anime-sh runs inside the website. MovieBox and
     local-file players stay open and are still tracked. The background tracker is
     not affected.

@@ -5,10 +5,14 @@ import { ApiError, get, post, type OfficialEpisode, type OfficialTitle, type Vid
 import { Art } from "../components/Art";
 import { Empty, ErrorState, Loading, Menu, PlayFailure, Progress } from "../components/Bits";
 import { DownloadRow, useDownloads, useStartDownload } from "../components/DownloadRow";
+import { CatalogCard, gridClass } from "../components/Cards";
+import { ListButton, officialListed } from "../components/MyList";
+import { People } from "../components/People";
+import { TitleHero, TrailerButton } from "../components/Stage";
 import { Icon } from "../components/Icon";
-import { clock, duration, relative, titleHref } from "../format";
+import { clock, duration, officialPath, relative, remaining, titleHref } from "../format";
 import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
-import { isApp, isPhone, useFeature } from "../tv/tv";
+import { isApp, isPhone, isTv, useFeature } from "../tv/tv";
 import { ElsewherePanels } from "./Drive";
 import { BUCKETS, bucket as bucketOf, describe as describeName, leftover, size } from "../releases";
 
@@ -37,7 +41,7 @@ function officialSeasons(listed: Seasons, official: OfficialTitle | null, seen: 
   for (const k of known) {
     const mine = new Map((listed.find((s) => s.number === k.number)?.episodes ?? []).map((e) => [e.number, e]));
     const episodes = k.episodes.filter((e) => { const d = dayOf(e); return mine.has(e.number) || (!!d && d <= now); })
-      .map((e) => ({ number: e.number, title: e.title ?? mine.get(e.number)?.title ?? null, overview: e.overview ?? null }));
+      .map((e) => ({ number: e.number, title: e.title ?? mine.get(e.number)?.title ?? null, overview: e.overview ?? mine.get(e.number)?.overview ?? null }));
     for (const e of mine.values()) if (!k.episodes.some((x) => x.number === e.number) && seen(k.number, e.number)) episodes.push(e);
     if (episodes.length) out.push({ number: k.number, episodes: episodes.sort((a, b) => a.number - b.number) });
   }
@@ -46,6 +50,13 @@ function officialSeasons(listed: Seasons, official: OfficialTitle | null, seen: 
 
 /** "Panchayat S1-S5", as MovieBox names it, without the seasons. */
 const plainTitle = (t: string) => t.replace(/\s+S\d{1,2}(\s*-\s*S?\d{1,2})?$/i, "") || t;
+
+/** "ptbr dub" as people say it. */
+const dubName = (l: string) => {
+  const m = /^(esla|ptbr|ptpt|eses|\w{2})(?= dub$)/i.exec(l);
+  const code = m && ({ esla: "es", ptbr: "pt", ptpt: "pt", eses: "es" } as Record<string, string>)[m[1].toLowerCase()] || m?.[1];
+  try { return code ? new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? l : l.replace(/ Audio$/, ""); } catch { return l; }
+};
 
 /** Higher first; releases that just failed last. */
 function better(a: VideoRelease, b: VideoRelease): number {
@@ -137,8 +148,11 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     t && others.length && (t.series || !t.poster || !t.description) ? `/video/seasons?${base}&n=${others.length}` : null,
     { live: false });
   const info = extra.data?.info ?? {};
-  const official = useApi<OfficialTitle>(t ? `/catalog/title?${new URLSearchParams({ title: t.title,
-    year: /^\d{4}/.exec(t.year ?? "")?.[0] ?? "", series: t.series ? "1" : "0" })}` : null, { live: false }).data;
+  // The name it was found by (Movies, Search), else the source's own: the record is there before the source has answered.
+  const ct = query.get("ct");
+  const official = useApi<OfficialTitle>(ct ? officialPath(ct, query.get("cy"), query.get("ck") !== "movie")
+    : t ? officialPath(t.title, /^\d{4}/.exec(t.year ?? "")?.[0] ?? "", t.series) : null,
+    { live: false, cache: true }).data;
   const listedSeasons = useMemo<Seasons>(() => {
     const own = t?.seasons ?? [];
     const more = extra.data?.seasons ?? [];
@@ -176,8 +190,12 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   }, [eParam, t, seasons]);
   const [season, setSeason] = useState<number | null>(null);
   const sel = pick ?? next;
-  const titlePath = (subj: string, e?: string | null) =>
-    `title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subj)}${e ? `&e=${encodeURIComponent(e)}` : ""}`;
+  const titlePath = (subj: string, e?: string | null) => {
+    const u = new URLSearchParams(query);
+    for (const k of ["p", "s", "e", "go"]) u.delete(k);
+    const rest = u.toString();
+    return `title?p=${encodeURIComponent(provider)}&s=${encodeURIComponent(subj)}${rest ? `&${rest}` : ""}${e ? `&e=${encodeURIComponent(e)}` : ""}`;
+  };
   const shownSeason = season ?? sel?.season ?? seasons[0]?.number ?? 1;
 
   // Another season: its episode up next is selected too, so its releases are listed at once.
@@ -256,15 +274,6 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     [provider, subject, others]);
   const mine = (downloads.data?.items ?? []).filter((d) => copyKeys.has(`${d.provider}|${d.subject}`)
     && (!t?.series || !sel || (d.season === sel.season && d.episode === sel.episode)));
-  const addToWatchlist = async () => {
-    try {
-      const r = await post<{ existing: boolean }>("/watchlist", { video: { provider, subject } });
-      push({ kind: r.existing ? "info" : "success", title: r.existing ? "Already on your watchlist" : "Added to your watchlist", body: t?.title });
-    } catch (e) {
-      push({ kind: "error", title: "Could not add", body: said(e) });
-    }
-  };
-
   const [opening, setOpening] = useState(false);
   const openFilm = async () => {
     setOpening(true);
@@ -278,13 +287,43 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     }
   };
 
+  // Play asked for before there is anything to play (Play on Home, an episode's picture): it starts when the sources have
+  // answered, or with the best there is after a few seconds.
+  const [armed, setArmed] = useState<string | null>(query.get("go") === "1" ? "any" : null);
+  const [patient, setPatient] = useState(true);
+  const selKey = sel ? epKey(sel.season, sel.episode) : null;
+  useEffect(() => {
+    if (!armed) return;
+    setPatient(true);
+    const timer = window.setTimeout(() => setPatient(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
+  useEffect(() => {
+    if (query.get("go") !== "1") return;                     // once: Back, or a reload, must not start it again
+    go(titlePath(subject, query.get("e")), { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const armedHere = !!armed && !!selKey && (armed === "any" || armed === selKey);
+  useEffect(() => {
+    if (!armedHere || !t || !sel || busy) return;
+    if (release && (!discovering || !patient)) {
+      setArmed(null);
+      void play({ video: { release_id: release } }, `${plainTitle(t.title)}${t.series ? ` · ${tag(sel.season, sel.episode)}` : ""}`);
+    } else if (!release && !discovering) setArmed(null);
+  }, [armedHere, t, sel, busy, release, discovering, patient, play]);
+
   if (!subject) return <ErrorState error={new Error("no title")} />;
   if (detail.error) return <ErrorState error={detail.error} retry={detail.reload} />;
-  if (!t) return <Loading rows={6} />;
+  if (!t) {
+    const o = official?.matched ? official : null;
+    if (!o) return isTv() ? <Loading rows={6} /> : <TitleHero act={{ key: "wait", title: ct ?? " " }} busy />;
+    return <TitleHero busy act={{ key: "title", title: o.title ?? ct ?? "", logo: o.look?.logo, backdrop: o.look?.backdrop_full ?? o.backdrop, poster: o.poster, trailers: o.look?.trailers,
+      synopsis: o.overview, facts: officialFacts(o, !!o.seasons), genres: o.genres?.slice(0, 3).join(", "), actions: <button className="btn primary" disabled><Icon name="loader" size={16} className="spin" />Loading…</button> }} />;
+  }
 
   const st = sel ? tracker[epKey(sel.season, sel.episode)] : undefined;
   const resumable = !!st && !st.watched && st.resume_target > 0;
   const what = sel && t.series ? `${tag(sel.season, sel.episode)}` : "";
+  const short = sel && t.series ? `S${sel.season} E${sel.episode}` : "";
   const label = `${plainTitle(t.title)}${what ? ` · ${what}` : ""}`;
   const target = { video: { release_id: release, ...(caption ? { caption_id: caption } : {}) } };
   const anyHistory = Object.keys(tracker).length > 0;
@@ -300,60 +339,51 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const seasonInfo = seasons === listedSeasons ? undefined : o?.seasons?.find((s) => s.number === seasonObj?.number);
   const about = sel && sel.season === seasonInfo?.number ? seasonInfo.episodes.find((e) => e.number === sel.episode) : undefined;
   const coming = seasonInfo?.episodes.find((e) => { const d = dayOf(e); return !!d && d > new Date(); });
-  const facts = [t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, o?.runtime_min ? duration(o.runtime_min * 60) : t.duration ?? info.duration,
+  const look = o?.look;
+  const name = o?.title ?? plainTitle(t.title);
+  const tvFacts = [t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, o?.runtime_min ? duration(o.runtime_min * 60) : t.duration ?? info.duration,
     rating ? `IMDb ${rating}` : null, o?.director ?? t.director ?? info.director, t.series ? null : o?.cast?.slice(0, 3).join(", ")];
 
   return (
     <>
-      <section className="anime-hero">
-        <div className="hero-backdrop"><Art title={t.title} shape="banner" image={o?.backdrop ?? poster} showTitle={false} /></div>
-        <div className="anime-hero-body">
-          <Art title={t.title} shape="poster" image={poster} showTitle={false} />
-          <div className="anime-meta">
-            <div className="card-meta" style={{ flexWrap: "wrap" }}>
-              <span className="faint">{[t.series ? "Series" : "Movie", year, genres.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}</span>
+      <TitleHero act={{
+        key: "title", title: name, logo: look?.logo, backdrop: look?.backdrop_full ?? o?.backdrop, poster, trailers: look?.trailers, synopsis: description,
+        genres: genres.slice(0, 3).join(", "),
+        facts: isTv() ? [...tvFacts, year] : [
+          rating && <><Icon name="star" size={12} /> {rating}</>, year, look?.certificate,
+          t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : o?.runtime_min ? duration(o.runtime_min * 60) : t.duration ?? info.duration],
+        actions: <>
+          <button className="btn primary" disabled={!!busy || armedHere || (!release && !discovering)} onClick={() => (release ? play(target, label) : setArmed(selKey))}>
+            {armedHere || (!release && discovering) ? <Icon name="loader" size={16} className="spin" /> : <Icon name="play" size={16} />}
+            {armedHere ? "Starting…" : !release ? (discovering ? "Play" : "Not available") : resumable ? `Resume${what ? ` ${short}` : ""}` :
+              t.series ? `Play ${short}` : anyHistory && st?.watched ? "Watch again" : "Play"}
+          </button>
+          {resumable && (
+            <button className="btn" disabled={!!busy || !release} title={`Start over instead of ${clock(st!.resume_target)}`} onClick={() => play(target, label, { fromStart: true })}>
+              <Icon name="restart" size={16} />Start over</button>
+          )}
+          <TrailerButton title={name} trailers={look?.trailers} />
+          <ListButton what={officialListed(null, t.series, { body: { video: { provider, subject } }, key: `moviebox:${provider}:${subject}`, title: name, year, kind: t.series ? "series" : "movie" })} />
+          {!t.series && (t.work_id != null ? <a className="btn" href={`#/work/${t.work_id}`}><Icon name="info" size={17} />{isPhone() ? "Details" : "Ratings & more"}</a>
+            : <button className="btn" disabled={opening} onClick={openFilm}><Icon name="info" size={17} />{opening ? "Opening…" : isPhone() ? "Details" : "Ratings & more"}</button>)}
+          {t.series && mediaId != null && <a className="btn" href={`#/media/${mediaId}?raw=1`} aria-label="History" title="History"><Icon name="history" size={17} />{isTv() ? "History" : null}</a>}
+        </>,
+        extra: <>
+          {resumable && st!.duration ? <div className="stage-progress"><Progress value={st!.resume_target / st!.duration} /><span>{remaining(st!.resume_target, st!.duration)}</span></div> : null}
+          {t.dubs.length > 1 && (
+            <div className="segmented" role="group" aria-label="Audio">
+              {t.dubs.map((d) => (
+                // Replace, not push: switching audio refines this page, so Back should still leave it.
+                // The episode on screen goes along (the dub's own "up next" would start at S1E1);
+                // a dub without that episode falls back to its own.
+                <button key={d.subject} aria-pressed={d.current}
+                  onClick={() => !d.current && go(titlePath(d.subject, t.series && sel ? epKey(sel.season, sel.episode) : eParam),
+                    { replace: true })}>{dubName(d.label)}</button>
+              ))}
             </div>
-            <h1 className="hero-title">{o?.title ?? plainTitle(t.title)}</h1>
-            <div className="hero-facts">
-              {facts.filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
-            </div>
-            {description && <p className="synopsis">{description}</p>}
-            {t.dubs.length > 1 && (
-              <div className="toolbar" aria-label="Audio">
-                <span className="faint">Audio</span>
-                <div className="segmented" role="group">
-                  {t.dubs.map((d) => (
-                    // Replace, not push: switching audio refines this page, so Back should still leave it.
-                    // The episode on screen goes along (the dub's own "up next" would start at S1E1);
-                    // a dub without that episode falls back to its own.
-                    <button key={d.subject} aria-pressed={d.current}
-                      onClick={() => !d.current && go(titlePath(d.subject, t.series && sel ? epKey(sel.season, sel.episode) : eParam),
-                        { replace: true })}>{d.label}</button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="hero-actions">
-              <button className="btn primary" disabled={!!busy || !release} onClick={() => play(target, label)}>
-                <Icon name="play" size={14} />
-                {!release ? (discovering ? "Loading…" : "Not available") :
-                  resumable ? `Resume${what ? ` ${what}` : ""} · ${clock(st!.resume_target)}` :
-                  t.series ? `${anyHistory ? "Play" : "Start watching"} ${what}` : anyHistory && st?.watched ? "Watch again" : "Play"}
-              </button>
-              {resumable && (
-                <button className="btn" disabled={!!busy || !release} onClick={() => play(target, label, { fromStart: true })}>
-                  <Icon name="restart" size={15} />Start over
-                </button>
-              )}
-              <button className="btn ghost" onClick={addToWatchlist}><Icon name="bookmark" size={15} />Watchlist</button>
-              {!t.series && (t.work_id != null
-                ? <a className="btn ghost" href={`#/work/${t.work_id}`}><Icon name="film" size={15} />Details</a>
-                : <button className="btn ghost" disabled={opening} onClick={openFilm}><Icon name="film" size={15} />{opening ? "Opening…" : "Details"}</button>)}
-              {t.series && mediaId != null && <a className="btn ghost" href={`#/media/${mediaId}?raw=1`}><Icon name="history" size={15} />History</a>}
-            </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </>,
+      }} />
 
       {t.series && (
         <section className="section">
@@ -366,7 +396,11 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
               </select>
             </div>
           </div>
-          {!seasonObj?.episodes.length ? <Empty icon="tv" title="No episodes yet" /> : (
+          {!seasonObj?.episodes.length ? <Empty icon="tv" title="No episodes yet" /> : !isTv() && seasonInfo ? (
+            <EpisodeCards key={seasonObj.number} season={seasonObj} more={seasonInfo.episodes} tracker={tracker} selected={sel?.season === seasonObj.number ? sel.episode : null}
+              backdrop={o?.backdrop ?? poster} starting={armedHere || busy ? sel?.episode ?? null : null}
+              onPick={(n, start) => { const k = epKey(seasonObj.number, n); if (start) setArmed(k); go(titlePath(subject, k), { replace: true }); }} />
+          ) : (
             <>
               <div className="episodes" role="list">
                 {seasonObj.episodes.map((e) => {
@@ -395,9 +429,9 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
                   {about.overview && <p className="synopsis">{about.overview}</p>}
                 </div>
               )}
-              {coming && <div className="faint">Episode {coming.number} arrives {airDate(dayOf(coming)!)}</div>}
             </>
           )}
+          {coming && <div className="faint">Episode {coming.number} arrives {airDate(dayOf(coming)!)}</div>}
         </section>
       )}
 
@@ -453,6 +487,65 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
         {!isApp() && sel && <ElsewherePanels key={`${sel.season}|${sel.episode}`} title={t.title} year={t.year} series={t.series}
           season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="ola" />}
       </section>
+
+      {!isTv() && <People of={(o?.people ?? []).map((p) => ({ name: p.name, role: p.character, photo: p.photo }))} />}
+      {!isTv() && !!o?.similar?.length && (
+        <section className="section">
+          <div className="section-head"><h2>More like this</h2></div>
+          <div className={gridClass()}>{o.similar.slice(0, 12).map((c) => <CatalogCard key={c.id} c={c} />)}</div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function officialFacts(o: OfficialTitle, series: boolean): ReactNode[] {
+  return [o.imdb_rating && <><Icon name="star" size={12} /> {o.imdb_rating}</>, o.year, o.look?.certificate,
+    series ? (o.look?.seasons ? `${o.look.seasons} season${o.look.seasons === 1 ? "" : "s"}` : "Series") : o.runtime_min ? duration(o.runtime_min * 60) : null];
+}
+
+const FIRST_EPISODES = 12;
+
+/** A season as pictures: the still plays the episode, the text picks it (its versions are listed below). */
+function EpisodeCards({ season, more, tracker, selected, backdrop, starting, onPick }: {
+  season: Seasons[number]; more: OfficialEpisode[]; tracker: Record<string, VideoState>; selected: number | null; backdrop: string | null;
+  starting: number | null; onPick: (episode: number, play: boolean) => void;
+}) {
+  const at = season.episodes.findIndex((e) => e.number === selected);
+  const [all, setAll] = useState(false);
+  const step = isPhone() ? 8 : FIRST_EPISODES;
+  // Long seasons open around the episode up next, not at the beginning.
+  const from = all || season.episodes.length <= step ? 0 : Math.max(0, Math.min(at < 0 ? 0 : at - 2, season.episodes.length - step));
+  const shown = all ? season.episodes : season.episodes.slice(from, from + step);
+  return (
+    <>
+      <div className="stills" role="list">
+        {shown.map((e) => {
+          const info = more.find((x) => x.number === e.number);
+          const s = tracker[epKey(season.number, e.number)];
+          const watched = !!s?.watched, partial = !!s && !watched && s.resume_target > 0 && !!s.duration;
+          const name = e.title ?? `Episode ${e.number}`;
+          return (
+            <article key={e.number} role="listitem" className={`still ${selected === e.number ? "current" : ""} ${watched ? "watched" : ""}`}>
+              <button className="still-art" aria-label={`Play episode ${e.number}, ${name}`} onClick={() => onPick(e.number, true)}>
+                <Art title={name} shape="backdrop" showTitle={false} image={info?.still} fallback={backdrop}>
+                  <span className="play-disc">{starting === e.number ? <Icon name="loader" size={20} className="spin" /> : <Icon name="play" size={20} />}</span>
+                  {watched && <span className="art-badge seen" title="Watched"><Icon name="check" size={12} /></span>}
+                  {partial && <div className="overlay-progress"><Progress value={s.resume_target / s.duration!} /></div>}
+                </Art>
+              </button>
+              <button className="still-text" aria-pressed={selected === e.number} onClick={() => onPick(e.number, false)}>
+                <b>{e.number}. {name}</b>
+                <small>{[partial ? remaining(s.resume_target, s.duration) : info?.runtime_min ? `${info.runtime_min} min` : null, info && dayOf(info) ? airDate(dayOf(info)!) : null].filter(Boolean).join(" · ")}</small>
+                {e.overview && <span>{e.overview}</span>}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      {season.episodes.length > step && (
+        <button className="btn small show-all" onClick={() => setAll((x) => !x)}>{all ? "Show fewer" : `All ${season.episodes.length} episodes`}<Icon name="chevron" size={12} className={all ? "flip" : ""} /></button>
+      )}
     </>
   );
 }
@@ -560,7 +653,7 @@ function ReleaseRow({ g, title, release, best, onPick, onPlay, onDownload, busy 
           </button>
         )}
         {!isApp() && (
-          <Menu label="More" items={[
+          <Menu label="More options" items={[
             onDownload && { label: "Download", icon: "download", onSelect: () => onDownload(r.release_id),
               hint: "Watch it without waiting, or offline" },
             !!drive && { label: "Save to Drive", icon: "cloud", href: drive,

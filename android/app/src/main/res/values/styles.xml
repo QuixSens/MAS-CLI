@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.WatchTracker" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#101418</item>
-        <item name="android:colorBackground">#101418</item>
+        <item name="android:windowBackground">#0B0B0C</item>
+        <item name="android:colorBackground">#0B0B0C</item>
+        <item name="colorAccent">#F5F3EF</item>
     </style>
     <style name="Theme.WatchTracker.Player" parent="Theme.WatchTracker">
         <item name="android:windowBackground">@android:color/black</item>
