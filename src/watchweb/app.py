@@ -64,6 +64,8 @@ IDENTIFY_RETRY_S = {"none": 7 * 86400, "ambiguous": 7 * 86400, "error": 3600}
 JPEG = {"Cache-Control": "private, max-age=86400"}
 
 log = logging.getLogger("watchweb.app")
+WARM_TITLES = 3       # how many of Continue Watching are made ready ahead
+WARM_AGAIN_S = 5 * 60
 
 # Artwork never changes under its URL (the token is a hash of the source URL): let the browser keep it.
 IMAGE_CACHE = {"Cache-Control": "private, max-age=604800"}
@@ -166,6 +168,8 @@ class WebApp:
             if self.platform == "android-phone" and code.isdigit() and int(code) else None
         self.features["app_update"] = self.updater is not None
         self.port = port
+        self._warming = None
+        self._warmed_at = 0.0
         self.sessions = Sessions()
         self.settings = WebSettings(paths.data / "web" / "settings.json")
         self.index = LocalIndex()
@@ -243,6 +247,7 @@ class WebApp:
             Route("/api/v1/local/roots", self.api(self.local_add_root, body=True, feature="local"), methods=["POST"]),
             Route("/api/v1/local/roots/remove", self.api(self.local_remove_root, body=True, feature="local"), methods=["POST"]),
             Route("/api/v1/play", self.api(self.play, body=True), methods=["POST"]),
+            Route("/api/v1/warm", self.api(self.warm, body=True), methods=["POST"]),
             Route("/api/v1/jobs/{job_id}", self.api(self.job)),
             Route("/api/v1/jobs/{job_id}/stop", self.api(self.job_stop, body=True), methods=["POST"]),
             Route("/api/v1/anime/status", self.api(self.anime_status)),
@@ -1243,7 +1248,7 @@ class WebApp:
             except ValueError as e:
                 raise BadRequest(str(e)) from None
             job = await self.youtube.play(video, lst, from_start=from_start, embed=t.get("embed", False))
-            return (500 if job.state == "failed" and job.embed is None else 202), job.dto()
+            return 202, job.dto()          # a failed one too: its message is what the viewer is told
         if "drive" in b:
             self._need("drive", "My Drive")
             t = _obj(b["drive"], {"file_id"}, {"file_id"})
@@ -1283,7 +1288,7 @@ class WebApp:
                 self._need("youtube", "YouTube")
                 lst = await run_in_threadpool(self._youtube_list_of, media_id)
                 job = await self.youtube.play(plan.target, lst, from_start=from_start, media_id=media_id)
-                return (500 if job.state == "failed" else 202), job.dto()
+                return 202, job.dto()
             if plan.route == "drive":
                 self._need("drive", "My Drive")
                 try:
@@ -1304,6 +1309,45 @@ class WebApp:
                 job = await self.video.play_identity(key, from_start=from_start, label=plan.label)
                 return 202, job.dto()
         return await run_in_threadpool(self._play_file, b, from_start)
+
+    # ------------------------------------------------------------ ready before it is asked for
+    async def warm(self, request, body):
+        """The app is open: what would be resumed next is made ready now, so that resuming it does not wait."""
+        _obj(body, set())
+        # Asked often, done when it is worth it: nothing playing, and either something was played since the last time
+        # (its prepared answer is used up, and Continue Watching has moved) or a few minutes have passed.
+        fresh = self._warmed_at > self.jobs.newest() and time.time() - self._warmed_at < WARM_AGAIN_S
+        if fresh or (self._warming is not None and not self._warming.done()) or self.jobs.active():
+            return {"started": False}
+        self._warmed_at = time.time()
+        self._warming = asyncio.create_task(self._warm())
+        return {"started": True}
+
+    def _warm_plans(self) -> list:
+        with self.ro() as c:
+            items = self._grouped(c, self._resumable(c, 60), self._show_key, WARM_TITLES)
+            return [(it["id"], plan) for it in items
+                    if (plan := actions.resume_plan(c, self.cfg, it["id"])) is not None]
+
+    async def _warm(self) -> None:
+        """One after another, and only a head start: whatever fails here is asked again, and reported, by Play."""
+        try:
+            plans = await run_in_threadpool(self._warm_plans)
+        except Exception as e:  # noqa: BLE001
+            log.info("warm: %s", e)
+            return
+        for media_id, plan in plans:
+            try:
+                if plan.route == "youtube" and self.features.get("youtube"):
+                    await run_in_threadpool(self.youtube.make_ready, plan.target)
+                elif plan.route == "moviebox":
+                    await self.video.warm_identity(await run_in_threadpool(self._identity_of, media_id))
+                elif plan.route == "anime-sh":
+                    aid, ep = int(plan.app_args[1].split(":")[1]), float(plan.app_args[3])
+                    audio, _why = await self.anime.preferred_audio(aid)
+                    await self.anime.prepare(aid, ep, audio=audio)
+            except Exception as e:  # noqa: BLE001
+                log.info("warm %s %s: %s", plan.route, media_id, e)
 
     def _youtube_list_of(self, media_id: int) -> str | None:
         """The playlist (show) a YouTube episode belongs to, so Next / Previous work when it is resumed."""

@@ -415,6 +415,10 @@ class AndroidPlayerHost(BasePlayerHost):
     def _native_is_open(self, item_id: str) -> bool:
         return bool(self._bridge().isOpen(item_id))
 
+    def sign_in(self, out: str) -> None:
+        """YouTube's sign-in page on the phone; the answer appears in the file `out`."""
+        self._bridge().signIn(out)
+
     def downloads_active(self, items: list) -> None:
         """What is being downloaded now: the app keeps running for it and shows it (DownloadService)."""
         self._bridge().downloads(json.dumps(items, ensure_ascii=False))

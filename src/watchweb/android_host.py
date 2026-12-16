@@ -53,6 +53,12 @@ def _prepare_environment(files_dir: str, native_lib_dir: str, platform: str = "a
     if device:
         os.environ["WATCHWEB_DEVICE_NAME"] = device
     os.environ["WATCHWEB_BRIDGE_EXE"] = str(Path(native_lib_dir) / "libmoviebox_bridge.so")
+    qjs = Path(native_lib_dir) / "libqjs.so"
+    if qjs.is_file():                           # yt-dlp's engine for signed-in videos (Build-QuickJS-Android.ps1)
+        os.environ["WATCHTRACKER_JS_RUNTIME"] = f"quickjs:{qjs}"
+    # The app's folder on shared storage, which a computer on USB can write to and other apps cannot.
+    package = Path(files_dir).parent.name
+    os.environ["WATCHWEB_HANDOFF_DIR"] = f"/storage/emulated/0/Android/data/{package}/files"
     os.environ["TMPDIR"] = str(root / "tmp")
     tempfile.tempdir = None                     # re-evaluate TMPDIR
     if not os.environ.get("HOME"):

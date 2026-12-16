@@ -208,6 +208,8 @@ export interface Job {
   session_id: string | null;
   exit_code: number | null;
   message: string | null;
+  /** YouTube: it failed for want of a sign-in (age-restricted). */
+  sign_in?: boolean;
   episode: number | null;
   details?: FailureDetail[];
   target: Record<string, unknown>;

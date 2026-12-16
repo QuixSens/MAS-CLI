@@ -334,8 +334,18 @@ export function NowPlayingBar() {
   // (the title page's episode marks, Continue Watching) fetches again, once now and once when the tracker has
   // written its last events - no manual refresh.
   const playing = useRef<Set<string>>(new Set());
+  // One missed answer is a hiccup; after two the server is gone, and a bar it can no longer update or stop must go.
+  const missed = useRef(0);
+  // A hidden page does not poll, but it is still open: say so now and then, or the server closes as idle under it.
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (document.visibilityState !== "visible") get("/now-playing").catch(() => {});
+    }, 5 * 60_000);
+    return () => window.clearInterval(t);
+  }, []);
   usePoll(() => {
     get<{ active: NowPlaying[]; jobs: Job[] }>("/now-playing").then((r) => {
+      missed.current = 0;
       setItems(r.active);
       setJobs(r.jobs);
       setPlaying("player", r.active.length > 0 || r.jobs.some((j) => j.state === "resolving" || j.state === "launching"));
@@ -346,7 +356,12 @@ export function NowPlayingBar() {
         libraryChanged();
         window.setTimeout(libraryChanged, 4000);
       }
-    }).catch(() => {});
+    }).catch(() => {
+      if (++missed.current < 2) return;
+      setItems([]);
+      setJobs([]);
+      setPlaying("player", false);
+    });
   }, 2000);
   const opening = jobs.filter((j) => j.state === "resolving" || (j.state === "launching" && !items.some((n) => n.pid === j.pid)));
   const stoppable = (n: NowPlaying) => jobs.find((j) => j.kind === "anime" && j.pid != null && j.pid === n.pid &&

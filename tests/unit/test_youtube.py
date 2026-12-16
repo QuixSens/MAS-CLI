@@ -120,6 +120,28 @@ class Following(unittest.TestCase):
         self.assertEqual(run(self.y.following())["items"], [])
 
 
+class Captions(unittest.TestCase):
+    def test_kept_once_and_a_refused_track_gives_way_to_the_next(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = yt.YouTube.__new__(yt.YouTube)
+            svc.paths = mock.Mock(cache=Path(tmp))
+            subs = [{"url": "https://x/en", "lang": "en", "default": True},
+                    {"url": "https://x/hi", "lang": "hi", "default": False}]
+
+            def fetch(url):
+                if url.endswith("/en"):
+                    raise OSError("429 Too Many Requests")
+                return b"WEBVTT"
+
+            with mock.patch.object(yt, "_download", side_effect=fetch) as get:
+                got = svc._captions_here("abc", subs)
+                self.assertEqual([("hi", True)], [(s["lang"], s["default"]) for s in got])
+                self.assertEqual(b"WEBVTT", Path(got[0]["path"]).read_bytes())
+                self.assertNotIn("url", got[0])
+                svc._captions_here("abc", subs[1:])
+                self.assertEqual(2, get.call_count)          # the kept file is not fetched again
+
+
 class PhoneRequest(unittest.TestCase):
     """What the phone's player screen is given for a YouTube video."""
     UA = {"User-Agent": "Mozilla/5.0 (visionOS)"}
@@ -336,6 +358,7 @@ class AgeRestricted(unittest.TestCase):
             self.y.set_cookies(line(".youtube.com", "VISITOR_INFO1_LIVE"))
         self.assertFalse(self.y.settings()["signed_in"])
         text = "\n".join(["# Netscape HTTP Cookie File", "#HttpOnly_" + line(".youtube.com", "__Secure-3PSID"),
+                          line(".youtube.com", "LOGIN_INFO"),
                           line(".bank.example", "SID"), line(".notyoutube.com", "SID")])
         self.assertTrue(self.y.set_cookies(text)["signed_in"])
         saved = self.y.cookie_file.read_text(encoding="utf-8")
@@ -343,6 +366,16 @@ class AgeRestricted(unittest.TestCase):
         self.assertNotIn("bank", saved)
         self.assertNotIn("notyoutube", saved)
         self.assertFalse(self.y.set_cookies("")["signed_in"])
+
+    def test_a_session_youtube_has_ended_is_not_a_sign_in_and_is_never_written_over(self):
+        self.y.cookie_file.parent.mkdir(parents=True)
+        self.y.cookie_file.write_text(".youtube.com\tTRUE\t/\tTRUE\t0\t__Secure-3PSID\tv\n", encoding="utf-8")
+        self.assertFalse(self.y.signed_in())
+        jar = self.y._jar("play")
+        jar.write_text("rewritten", encoding="utf-8")
+        self.assertIn("3PSID", self.y.cookie_file.read_text(encoding="utf-8"))
+        self.y.set_cookies("")
+        self.assertFalse(jar.exists())
 
     def test_an_age_refusal_is_not_blamed_on_yt_dlp(self):
         with mock.patch.object(yt.ytdlp, "report_failure") as report:
@@ -368,11 +401,12 @@ class AgeRestricted(unittest.TestCase):
 
     def test_with_a_sign_in_the_player_opens_again_with_it(self):
         self.y.cookie_file.parent.mkdir(parents=True)
-        self.y.cookie_file.write_text("x", encoding="utf-8")
+        self.y.cookie_file.write_text(".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tv\n", encoding="utf-8")
         with mock.patch.object(self.y, "skips", return_value=[]):
             self.refused_play()
         extra = self.y.jobs.relaunch.call_args.kwargs["extra"]
-        self.assertIn(f"--ytdl-raw-options-append=cookies={self.y.cookie_file}", extra)
+        jar = self.y.cookie_file.with_name("youtube-cookies.play.txt")
+        self.assertIn(f"--ytdl-raw-options-append=cookies={jar}", extra)
         first = self.y.jobs.start_local.call_args.kwargs["extra"]
         self.assertFalse(any("cookies=" in x for x in first))
 
@@ -387,7 +421,7 @@ class StartingSooner(unittest.TestCase):
 
     def test_a_prepared_answer_is_used_until_it_is_old(self):
         self.y.info_dir.mkdir(parents=True)
-        f = self.y.info_dir / f"{A}.json"
+        f = self.y._info_file(A)
         f.write_text("{}", encoding="utf-8")
         self.assertEqual(self.y._prepared(A), f)
         old = time.time() - yt.INFO_TTL_S - 60

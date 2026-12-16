@@ -2,7 +2,7 @@ import { Component, StrictMode, useEffect, useRef, useState, type ReactNode } fr
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/instrument-sans/standard.css";
 import { APP } from "./brand";
-import { get, setSessionLostHandler, type Diagnostics } from "./api";
+import { get, post, setSessionLostHandler, type Diagnostics } from "./api";
 import { Empty } from "./components/Bits";
 import { Icon } from "./components/Icon";
 import { UpdateBar } from "./components/AppUpdate";
@@ -99,6 +99,9 @@ function App({ layout }: { layout: Layout }) {
       synced.current = d.synced_change_at ?? null;
     }).catch(() => {});
   }, 15000);
+  // What would be resumed next is made ready while the app is open. Asked often so that it happens soon after a play
+  // ends; the server does it only when there is something new to do.
+  usePoll(() => void post("/warm", {}).catch(() => {}), 20_000);
   // The old Discover address: its searches and lists are the Search, Movies and Series pages now (a TV keeps it).
   const old = !tv && route.page === "discover";
   const oldQuery = route.query.toString();

@@ -1413,6 +1413,28 @@ class VideoService:
             self._preparing = False
         return {"started": True}
 
+    async def warm_identity(self, key: str) -> None:
+        """Continue Watching's next play of this title: find the file it would choose and have its link ready."""
+        parts = parse_key(key)
+        if not self.available or parts is None or parts[0] not in PROVIDERS:
+            return
+        provider, subject, season, episode = parts
+        valid_subject(provider, subject)
+        if self.on_phone and self._saved(await self._same_episode(provider, subject, season, episode)) is not None:
+            return                                     # downloaded: nothing to fetch
+        wanted = await self._wanted(provider, subject, season, episode)
+        copies = [(wanted["provider"], wanted["subject"])] if wanted else []
+        for p, s in dict.fromkeys([*copies, (provider, subject)]):
+            res = await self.releases(p, s, season, episode)
+            if wanted:
+                hit = closest_release([(p, r) for r in res["items"]], wanted)
+                pick = hit[1] if hit else None
+            else:
+                pick = next((r for r in res["items"] if r["release_id"] == res["suggested"]), None)
+            if pick is not None:
+                await self.prepare(pick["release_id"])
+                return
+
     async def _resolve_url(self, release_token: str) -> tuple[str, list]:
         for attempt in (1, 2):
             rel = await self._bridge_release(release_token, refresh=attempt == 2)

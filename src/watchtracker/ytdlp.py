@@ -101,7 +101,12 @@ def fetch_archive(paths: Paths, version: str | None = None) -> Path:
     if version == "pinned" or not _VERSION.match(version):
         version = latest_version()
     target = home(paths) / version / "yt-dlp"
-    want = expected_sha256(version, "yt-dlp")
+    try:
+        want = expected_sha256(version, "yt-dlp")
+    except OSError:
+        if target.is_file():                 # checked when it was downloaded; it only got its name by passing
+            return target
+        raise
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == want:
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -145,12 +150,15 @@ def extract(paths: Paths, argv: list[str]) -> tuple[dict, str]:
     """`yt-dlp -J <argv>` in this process: (the info dict, the version that answered)."""
     yd, version = library(paths)
     po = yd.parse_options(argv)
-    opts = {**po.ydl_opts, "quiet": True, "no_warnings": True, "noprogress": True, "simulate": True}
+    # ignoreerrors: the command line's default would have a refused video answer None instead of saying why.
+    opts = {**po.ydl_opts, "quiet": True, "no_warnings": True, "noprogress": True, "simulate": True, "ignoreerrors": False}
     with yd.YoutubeDL(opts) as ydl:
         try:
             info = ydl.extract_info(po.urls[0], download=False)
         except yd.utils.DownloadError as e:
             raise Failed(str(e)) from None
+        if info is None:
+            raise Failed("ERROR: no answer for this address")
         return ydl.sanitize_info(info), version
 
 

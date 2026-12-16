@@ -48,7 +48,7 @@ function Picture({ a, on, priority }: { a: Act; on: boolean; priority?: boolean 
   const src = a.backdrop && a.backdrop !== dead ? a.backdrop : a.poster;
   const [loaded, setLoaded] = useState("");
   return (
-    <div className={`stage-picture ${on ? "on" : ""} ${tall || src === a.poster ? "tall" : ""} ${loaded === src ? "loaded" : ""}`}>
+    <div className={`stage-picture ${on ? "on" : ""} ${tall || src !== a.backdrop ? "tall" : ""} ${loaded === src ? "loaded" : ""}`}>
       {src && <img src={src} alt="" draggable={false} decoding="async" fetchPriority={priority ? "high" : undefined}
         onLoad={(e) => { setTall(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth); setLoaded(src); }}
         onError={() => { if (src === a.backdrop) setDead(src); }} />}

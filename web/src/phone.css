@@ -166,6 +166,7 @@ html.phone .stills { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 html.phone .still { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 13px; align-items: start; }
 html.phone .still-art .play-disc { opacity: 1; transform: none; width: 34px; height: 34px; background: rgba(11, 11, 12, 0.6); color: #fff; }
 html.phone .still-art .play-disc svg { width: 14px; height: 14px; }
+html.phone .still .art .overlay-progress { left: 7px; right: 7px; bottom: 6px; }
 html.phone .still-text b { font-size: 14.5px; }
 html.phone .search-big { gap: 12px; padding-top: 0; }
 html.phone .search-big input { font-size: 25px; }

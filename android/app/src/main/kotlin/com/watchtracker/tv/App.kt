@@ -92,6 +92,7 @@ class App : Application() {
             Log.i(TAG, "files ${t1 - t0} ms, Python.start ${t2 - t1} ms")
 
             val info = try {
+                getExternalFilesDir(null)       // exists before a computer leaves a sign-in there (Send-SignInToPhone.ps1)
                 py.getModule("watchweb.android_host")
                     .callAttr("start", filesDir.path, applicationInfo.nativeLibraryDir, BuildConfig.VERSION_NAME,
                         if (isTv) "android-tv" else "android-phone", "${Build.MANUFACTURER} ${Build.MODEL}".trim(), BuildConfig.VERSION_CODE)

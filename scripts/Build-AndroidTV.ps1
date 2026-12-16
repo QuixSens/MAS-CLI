@@ -51,6 +51,9 @@ if (-not $Device -and $abi -eq 'armeabi-v7a') { $Device = '192.168.1.8:5555' }
 $env:WT_ABIS = $abi
 $bridge = Join-Path $Root "android\app\src\main\jniLibs\$abi\libmoviebox_bridge.so"
 if (-not (Test-Path $bridge)) { throw "The MovieBox bridge for $abi is not built: .\scripts\Build-MovieBoxBridge-Android.ps1 -Abi $abi" }
+if ($Phone -and -not (Test-Path (Join-Path $Root "android\app\src\main\jniLibs\$abi\libqjs.so"))) {
+    & (Join-Path $PSScriptRoot 'Build-QuickJS-Android.ps1')      # yt-dlp's engine for age-restricted videos
+}
 
 function Sync-Dir([string]$From, [string]$To, [string[]]$ExcludeDirs = @('__pycache__')) {
     if (-not (Test-Path $From)) { throw "Missing source folder: $From" }

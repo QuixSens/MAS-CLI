@@ -55,6 +55,7 @@ class Job:
     session_id: str | None = None
     exit_code: int | None = None
     message: str | None = None
+    sign_in: bool = False                             # youtube: it failed for want of a sign-in; the page asks for one
     details: list = field(default_factory=list)       # per-source outcomes of a failed play, for the page
     _proc: object = None
     _path: str = ""
@@ -82,7 +83,8 @@ class Job:
                 "start": self.start, "created_at": int(self.created_at * 1000), "state": self.state,
                 "pid": self.pid, "session_id": self.session_id, "exit_code": self.exit_code,
                 "message": self.message, "episode": self.episode, "details": self.details,
-                "events": self.events[-40:], **({"embed": self.embed} if self.embed is not None else {})}
+                "events": self.events[-40:], **({"embed": self.embed} if self.embed is not None else {}),
+                **({"sign_in": True} if self.sign_in else {})}
 
     def emit(self, kind: str, **data) -> None:
         """A structured status event (anime jobs); the newest 200 are kept."""
@@ -119,6 +121,11 @@ class Jobs:
     def recent(self) -> list[Job]:
         with self._lock:
             return sorted(self._jobs.values(), key=lambda j: -j.created_at)[:10]
+
+    def newest(self) -> float:
+        """When the latest job was asked for (0: none)."""
+        with self._lock:
+            return max((j.created_at for j in self._jobs.values()), default=0.0)
 
     def register(self, *, kind: str, target: dict, label: str, start: float, state: str) -> Job:
         """A job driven elsewhere (anime: an asyncio task in the anime service)."""

@@ -13,7 +13,9 @@ import contextlib
 import hashlib
 import json
 import logging
+import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -22,6 +24,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from watchtracker import actions, launch, player_ctl, sync, yt_sync, ytdlp
 from watchtracker.identity import get_by_key
@@ -41,7 +45,11 @@ DEFAULT_QUALITY = 1080
 SKIPS_TTL_S = 6 * 3600
 SKIPS_WAIT_S = 1.5                     # a start waits this long for SponsorBlock, no longer
 INFO_TTL_S = 45 * 60                   # how long a prepared answer's stream addresses are trusted (they last hours)
+INFO_HELD = 4            # phone: answers kept in memory for videos about to be resumed
+AUTO_HOLD_S = 3600       # a quality the player stepped down to for a slow connection is kept this long
 INFO_KEEP = 20
+CAPTIONS_KEEP = 60                        # caption files kept on the phone
+CAPTION_TIMEOUT_S = 6                     # a start waits no longer than this for them
 SKIP_LABELS = {"sponsor": "Sponsor", "selfpromo": "Self-promotion", "interaction": "Reminder"}
 # mpv's defaults here (mpv.conf: a 512 MiB demuxer cache, no time limit) read a stream until that is full: at 1080p that
 # is ten minutes or more of video fetched in the first minute, all wasted when the viewer stops early. A YouTube video is
@@ -68,7 +76,7 @@ _AGE = re.compile(r"(?i)confirm your age|age[- ]restricted")
 _LOGIN_COOKIES = {"SID", "__Secure-3PSID", "SAPISID", "__Secure-3PAPISID"}
 AGE_NEEDS_SIGN_IN = "This video is age-restricted. To play it here, sign in a spare account: YouTube page, Manage."
 AGE_SIGN_IN_FAILED = "This video is age-restricted and the saved sign-in did not work. Please sign in again."
-AGE_ON_PHONE = "This video is age-restricted. It can be watched in the YouTube app."
+AGE_ON_PHONE = "This video is age-restricted. To play it here, sign in a spare account: YouTube page, Manage."
 CHANNEL_PAGE = 30
 
 
@@ -148,6 +156,8 @@ class YouTube:
         self.web_host = web_host           # the page's YouTube frame: the way out when our players cannot open a video
         self.in_process = sys.platform != "win32"      # Android cannot start a second Python: yt-dlp is imported
         self._checked = False
+        given = os.environ.get("WATCHWEB_HANDOFF_DIR")     # the phone: where a computer leaves a sign-in over USB
+        self.handoff = Path(given) / "youtube-cookies.txt" if given else None
         self.cookie_file = paths.data / "web" / "youtube-cookies.txt"
         self._restricted: set[str] = set(self._load().get("age_restricted") or [])   # refused without a sign-in
         self.info_dir = paths.cache / "yt-info"       # answers prepared before a video is clicked
@@ -175,6 +185,19 @@ class YouTube:
             raise Unavailable(f"yt-dlp {target}: {why[0][:300]}")
         ytdlp.report_success(self.paths, version)
         return json.loads(r.stdout.decode("utf-8", "replace"))
+
+    def take_handoff(self) -> None:
+        """A sign-in sent from the computer (scripts\\Send-SignInToPhone.ps1): kept privately, the file deleted."""
+        f = self.handoff
+        try:
+            if f is None or not f.is_file():
+                return
+            self.set_cookies(f.read_text(encoding="utf-8")[:200_000] or "none")
+            log.info("youtube: took the sign-in sent from the computer")
+        except (OSError, ValueError) as e:
+            log.warning("youtube: the sign-in that was sent cannot be used: %s", e)
+        with contextlib.suppress(OSError):
+            f.unlink()
 
     def _extract(self, argv: list[str], why: str) -> dict:
         """yt-dlp inside this process (the phone): a listing, or a video's formats."""
@@ -539,6 +562,13 @@ class YouTube:
             self.artwork.remember(f"youtube:list:{list_id}" if ep is not None else f"youtube:{video}",
                                   art or f"https://i.ytimg.com/vi/{video}/hqdefault.jpg")
         start, ident, label = await asyncio.to_thread(self._prepare, video, list_id, show, ep, from_start, media_id)
+        if not embed and video in self._restricted:
+            await asyncio.to_thread(self.take_handoff)
+            if not self.signed_in():                     # known to be refused: ask for the sign-in without trying first
+                job = self.jobs.register(kind="youtube", target={"youtube": {"video": video, "list": list_id}},
+                                         label=label, start=start, state="failed")
+                self._refuse(job, AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_NEEDS_SIGN_IN)
+                return job
         if embed and self.web_host is not None:
             return await self._start_embed(video, list_id, eps, ep, start, ident, label)
         if self.player_host is not None:
@@ -581,7 +611,7 @@ class YouTube:
                relaunched=None):
         """`relaunched(job)`: the player was opened a second time (signed in, for an age-restricted video)."""
         url = f"https://www.youtube.com/watch?v={video}"
-        signed_in = video in self._restricted and self.cookie_file.is_file()
+        signed_in = video in self._restricted and self.signed_in()
         version = ytdlp.program(self.paths)[1]
         job = self.jobs.start_local(url, start=start, label=label, target={"youtube": {"video": video, "list": list_id}},
                                     extra=self._mpv_extra(video, ident, label, signed_in))
@@ -599,7 +629,7 @@ class YouTube:
                 job.embed = {"fallback": True}
 
         def refused(message):                  # age-restricted: YouTube's frame cannot play it either
-            job.state, job.message = "failed", message
+            self._refuse(job, message)
 
         def signed_in_failed(code):
             if self.age_restricted(video, signed_in=True):
@@ -612,8 +642,8 @@ class YouTube:
                 give_up(code)
                 return
             self._remember_restricted(video)
-            if not self.cookie_file.is_file():
-                refused(AGE_NEEDS_SIGN_IN)
+            if not self.signed_in():
+                refused(AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_NEEDS_SIGN_IN)
                 return
             log.info("job %s: YouTube video %s is age-restricted; opening it signed in", job.id, video)
             job._on_open_failed = signed_in_failed
@@ -624,6 +654,10 @@ class YouTube:
             threading.Thread(target=diagnose, args=(code,), name="youtube-diagnose", daemon=True).start()
         job._on_playing, job._on_open_failed = worked, signed_in_failed if signed_in else failed
         return job
+
+    @staticmethod
+    def _refuse(job, message: str) -> None:
+        job.state, job.message, job.sign_in = "failed", message, True
 
     def _mpv_extra(self, video: str, ident: dict, label: str, signed_in: bool) -> list[str]:
         # Signed in, yt-dlp needs the JavaScript engine from the start.
@@ -638,11 +672,10 @@ class YouTube:
                  *BUFFER_ARGS,
                  f"--script-opts-append=watchtracker-identity={launch.encode_identity(ident)}"]
         if signed_in:
-            extra.append(f"--ytdl-raw-options-append=cookies={self.cookie_file}")
-        if not signed_in:
-            info = self._prepared(video)
-            if info is not None:
-                extra.append(f"--script-opts-append=wt-info={info}")
+            extra.append(f"--ytdl-raw-options-append=cookies={self._jar('play')}")
+        info = self._prepared(video)
+        if info is not None:
+            extra.append(f"--script-opts-append=wt-info={info}")
         skips = self._skips_soon(video)
         if skips:                          # wt-player skips them: "start/end/label;..."
             extra.append("--script-opts-append=wt-skips=" + ";".join(f"{k['start']:g}/{k['end']:g}/{k['label']}" for k in skips))
@@ -652,8 +685,9 @@ class YouTube:
 
     def start_sign_in(self) -> dict:
         """Opens the sign-in window (yt_signin); settings() says when it is over and how it went."""
+        screen = getattr(self.player_host, "sign_in", None) if self.in_process else None
         edge = None if self.in_process else launcher.find_edge()
-        if edge is None:
+        if screen is None and edge is None:
             raise ValueError("Signing in needs Microsoft Edge on this computer.")
         with self._lock:
             if self._signing_in:
@@ -662,9 +696,12 @@ class YouTube:
 
         def run():
             try:
-                self.set_cookies(yt_signin.sign_in(edge, self.paths.data / "web" / "youtube-signin") or "none")
+                if screen is not None:
+                    self.set_cookies(self._sign_in_on_phone(screen) or "none")
+                else:
+                    self.set_cookies(yt_signin.sign_in(edge, self.paths.data / "web" / "youtube-signin") or "none")
             except ValueError:
-                self._sign_in_error = "The window was closed before signing in to YouTube."
+                self._sign_in_error = "Sign-in was not finished."
             except Exception:  # noqa: BLE001 - said on the page, logged here
                 log.exception("youtube sign-in")
                 self._sign_in_error = "Could not finish signing in. Please try again."
@@ -672,6 +709,21 @@ class YouTube:
                 self._signing_in = False
         threading.Thread(target=run, name="youtube-signin", daemon=True).start()
         return self.settings()
+
+    def _sign_in_on_phone(self, screen) -> str:
+        """The app's sign-in screen writes what it got (nothing, when closed unsigned) into a private file."""
+        out = self.cookie_file.with_name("youtube-cookies.new.txt")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.unlink(missing_ok=True)
+        screen(str(out))
+        deadline = time.time() + yt_signin.SIGN_IN_WAIT_S
+        while not out.is_file():
+            if time.time() > deadline:
+                raise ValueError("the sign-in screen did not answer")
+            time.sleep(0.5)
+        text = out.read_text(encoding="utf-8")
+        out.unlink(missing_ok=True)
+        return text
 
     def _remember_restricted(self, video: str) -> None:
         """So that the next start of it is signed in at once, without a failed try first."""
@@ -688,8 +740,10 @@ class YouTube:
         if self.in_process:
             return self._prefetch_here(video)
         cmd = ytdlp.command(self.paths)
+        restricted = video in self._restricted
         with self._lock:
-            if cmd is None or video in self._restricted or self._preparing or self._prepared_file(video) is not None:
+            if (cmd is None or (restricted and not self.signed_in()) or self._preparing
+                    or self._prepared_file(video) is not None):
                 return {"started": False}
             done = self._preparing[video] = threading.Event()
 
@@ -697,8 +751,12 @@ class YouTube:
             try:
                 self.skips(video)
                 flags = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+                sign = []
+                if restricted:
+                    rt = ytdlp.js_runtime(self.paths)
+                    sign = ["--cookies", str(self._jar("ahead")), *(["--js-runtimes", rt] if rt else [])]
                 r = subprocess.run(
-                    [*cmd, "-J", "--no-warnings", "--ignore-config", "--force-ipv4", "--no-playlist", "--no-js-runtimes",
+                    [*cmd, "-J", "--no-warnings", "--ignore-config", "--force-ipv4", "--no-playlist", "--no-js-runtimes", *sign,
                      "--cache-dir", str(self.paths.cache / "yt-dlp"), "-f", format_for(self._quality()),
                      "--write-subs", "--write-auto-subs", "--sub-langs", f"{CAPTIONS},-live_chat",
                      "--sub-format", "ass/srt/vtt/best", f"https://www.youtube.com/watch?v={video}"],
@@ -707,7 +765,7 @@ class YouTube:
                     self.info_dir.mkdir(parents=True, exist_ok=True)
                     tmp = self.info_dir / f"{video}.tmp"
                     tmp.write_bytes(r.stdout)
-                    tmp.replace(self.info_dir / f"{video}.json")
+                    tmp.replace(self._info_file(video))
                     for old in sorted(self.info_dir.glob("*.json"), key=lambda p: p.stat().st_mtime)[:-INFO_KEEP]:
                         old.unlink(missing_ok=True)
             except (OSError, subprocess.TimeoutExpired) as e:
@@ -719,20 +777,47 @@ class YouTube:
         threading.Thread(target=run, name="youtube-prefetch", daemon=True).start()
         return {"started": True}
 
-    def _phone_argv(self, video: str) -> list[str]:
-        return ["--no-js-runtimes", "--force-ipv4", "--ignore-config", "--no-playlist", f"https://www.youtube.com/watch?v={video}"]
+    def _phone_argv(self, video: str, signed_in: bool = False) -> list[str]:
+        sign = []
+        if signed_in:                        # signed in, YouTube's puzzles must be solved: the app's QuickJS
+            rt = ytdlp.js_runtime(self.paths)
+            sign = ["--cookies", str(self._jar("phone")), *(["--js-runtimes", rt] if rt else [])]
+        # yt-dlp's cache (YouTube's player code, solved puzzles): without it every signed-in start solves them again.
+        return ["--no-js-runtimes", *sign, "--cache-dir", str(self.paths.cache / "yt-dlp"), "--force-ipv4", "--ignore-config", "--no-playlist",
+                f"https://www.youtube.com/watch?v={video}"]
+
+    def _phone_extract(self, video: str) -> dict:
+        """The video's formats; one refused for its age is asked for again with the sign-in, when there is one."""
+        self.take_handoff()
+        signed_in = video in self._restricted and self.signed_in()
+        try:
+            return self._extract(self._phone_argv(video, signed_in), "play")
+        except Unavailable as e:
+            if signed_in or not _AGE.search(str(e)) or not self.signed_in():
+                raise
+        self._remember_restricted(video)
+        return self._extract(self._phone_argv(video, True), "play")
+
+    def make_ready(self, video: str) -> None:
+        """prefetch, and wait for it: for preparing several videos one after another."""
+        self.prefetch(video)
+        with self._lock:
+            busy = self._preparing.get(video)
+        if busy is not None:
+            busy.wait(LIST_TIMEOUT_S)
 
     def _prefetch_here(self, video: str) -> dict:
         """The phone: the same head start, with yt-dlp inside the app."""
         with self._lock:
-            if video in self._restricted or self._preparing or self._held(video) is not None:
+            if self._preparing or self._held(video) is not None:
                 return {"started": False}
             done = self._preparing[video] = threading.Event()
 
         def run():
             try:
                 self.skips(video)
-                self._infos = {video: (time.time(), self._extract(self._phone_argv(video), "play"))}
+                kept = list(self._infos.items())[-(INFO_HELD - 1):]
+                self._infos = {**dict(kept), video: (time.time(), self._phone_extract(video))}
             except Unavailable as e:
                 log.info("youtube prefetch %s: %s", video, e)
             finally:
@@ -753,10 +838,43 @@ class YouTube:
             busy.wait(LIST_TIMEOUT_S)
         info = self._held(video)
         self._infos.pop(video, None)          # used once: a second try asks afresh
-        return info if info is not None else self._extract(self._phone_argv(video), "play")
+        return info if info is not None else self._phone_extract(video)
+
+    def _captions_here(self, video: str, subs: list[dict]) -> list[dict]:
+        """The caption files, each fetched once and kept: YouTube soon refuses these addresses (its translations above
+        all, "too many requests"), and a player given them asks again at every open. One it refuses is left out, so
+        the next language is the one shown."""
+        folder = self.paths.cache / "captions"
+
+        def fetch(s: dict) -> dict | None:
+            f = folder / f"{video}.{s['lang']}.vtt"
+            if not f.is_file():
+                try:
+                    data = _download(s["url"])
+                    folder.mkdir(parents=True, exist_ok=True)
+                    tmp = f.with_suffix(".tmp")
+                    tmp.write_bytes(data)
+                    tmp.replace(f)
+                except OSError as e:
+                    log.info("youtube captions %s %s: %s", video, s["lang"], e)
+                    return None
+            return {**{k: v for k, v in s.items() if k != "url"}, "path": str(f)}
+
+        with ThreadPoolExecutor(max_workers=max(1, len(subs))) as pool:
+            got = [s for s in pool.map(fetch, subs) if s is not None]
+        for i, s in enumerate(got):
+            s["default"] = i == 0
+        with contextlib.suppress(OSError):
+            for old in sorted(folder.glob("*.vtt"), key=lambda p: p.stat().st_mtime)[:-CAPTIONS_KEEP]:
+                old.unlink(missing_ok=True)
+        return got
+
+    def _info_file(self, video: str) -> Path:
+        # An answer names its streams: one made for another quality must not be used.
+        return self.info_dir / f"{video}.{self._quality()}.json"
 
     def _prepared_file(self, video: str):
-        f = self.info_dir / f"{video}.json"
+        f = self._info_file(video)
         try:
             return f if time.time() - f.stat().st_mtime < INFO_TTL_S else None
         except OSError:
@@ -785,7 +903,7 @@ class YouTube:
         extra = []
         if signed_in:
             rt = ytdlp.js_runtime(self.paths)
-            extra = ["--cookies", str(self.cookie_file), *(["--js-runtimes", rt] if rt else [])]
+            extra = ["--cookies", str(self._jar("ask")), *(["--js-runtimes", rt] if rt else [])]
         flags = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
         try:
             r = subprocess.run([*cmd, "--simulate", "--ignore-config", "--force-ipv4", "--no-playlist", *extra,
@@ -797,12 +915,31 @@ class YouTube:
         return r.returncode != 0 and any(_AGE.search(x) for x in errors)
 
     # ------------------------------------------------------------------ the sign-in for age-restricted videos
+    def signed_in(self) -> bool:
+        """A saved sign-in that still is one: YouTube takes LOGIN_INFO away from a session it has ended."""
+        try:
+            text = self.cookie_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return False
+        return any(line.split("\t")[5:6] == ["LOGIN_INFO"] for line in text.splitlines())
+
+    def _jar(self, use: str) -> Path:
+        """A copy of the sign-in for one kind of use. yt-dlp writes what YouTube answers back into the file it is
+        given, so one bad answer would otherwise sign the saved file out for good."""
+        jar = self.cookie_file.with_name(f"youtube-cookies.{use}.txt")
+        try:
+            shutil.copyfile(self.cookie_file, jar)
+        except OSError as e:
+            log.warning("youtube: could not copy the sign-in: %s", e)
+        return jar
+
     def set_cookies(self, text: str) -> dict:
         """A cookies.txt (Netscape format) exported from a signed-in browser; "" forgets it. Only YouTube's own lines
         are kept."""
         if not text.strip():
-            self.cookie_file.unlink(missing_ok=True)
-            return self.settings()
+            for f in (self.cookie_file, *self.cookie_file.parent.glob("youtube-cookies.*.txt")):
+                f.unlink(missing_ok=True)
+            return self._settings_now()
         lines, names = [], set()
         for line in text.splitlines():
             cells = line.split("\t")
@@ -810,13 +947,13 @@ class YouTube:
             if len(cells) == 7 and (domain == "youtube.com" or domain.endswith(".youtube.com")):
                 lines.append(line)
                 names.add(cells[5])
-        if not names & _LOGIN_COOKIES:
+        if "LOGIN_INFO" not in names or not names & _LOGIN_COOKIES:
             raise ValueError("That file has no YouTube sign-in in it. Export it while signed in to YouTube.")
         self.cookie_file.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.cookie_file.with_suffix(".tmp")
         tmp.write_text("# Netscape HTTP Cookie File\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         tmp.replace(self.cookie_file)
-        return self.settings()
+        return self._settings_now()
 
     # ------------------------------------------------------------------ the phone's player screen
     async def _start_native(self, video: str, list_id: str | None, eps: list[dict], ep: dict | None, start: float,
@@ -835,14 +972,19 @@ class YouTube:
             try:
                 info = await asyncio.to_thread(self._info_for_phone, video)
                 req = native_request(info, label, at, f"youtube:{list_id or video}", nxt is not None, skips)
+                req["subtitles"] = await asyncio.to_thread(self._captions_here, video, req["subtitles"])
             except (Unavailable, LookupError) as e:
                 log.info("job %s: YouTube video %s: %s", job.id, video, e)
                 if _AGE.search(str(e)):
-                    job.state, job.message = "failed", AGE_ON_PHONE
+                    self._refuse(job, AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_ON_PHONE)
                     return False
                 job.state, job.message = "failed", "This video could not be opened. Please try again in a moment."
                 if self.web_host is not None:
                     job.embed = {"fallback": True}
+                return False
+            except Exception:  # noqa: BLE001 - whatever went wrong, the page must not wait on "Opening" for good
+                log.exception("job %s: YouTube video %s", job.id, video)
+                job.state, job.message = "failed", "This video could not be opened. Please try again in a moment."
                 return False
             handle = self.player_host.open(req, {"identity": ident})
             handle.discard_events()
@@ -934,8 +1076,12 @@ class YouTube:
 
     # ------------------------------------------------------------------ SponsorBlock
     def settings(self) -> dict:
-        return {"skip_sponsors": self._load().get("skip_sponsors", True), "signed_in": self.cookie_file.is_file(),
-                "can_sign_in": not self.in_process,
+        self.take_handoff()
+        return self._settings_now()
+
+    def _settings_now(self) -> dict:
+        return {"skip_sponsors": self._load().get("skip_sponsors", True), "signed_in": self.signed_in(),
+                "can_sign_in": True,
                 "signing_in": self._signing_in, "sign_in_error": self._sign_in_error}
 
     def set_settings(self, skip_sponsors: bool) -> dict:
@@ -977,11 +1123,16 @@ class YouTube:
             await self.play(nxt["id"], list_id)
 
     def _quality(self) -> int:
+        """The height to open at: the player's last choice, lowered while the connection was lately too slow for it."""
         try:
-            q = json.loads((self.paths.data / "mpv" / "wt-player.json").read_text(encoding="utf-8")).get("yt_quality")
+            saved = json.loads((self.paths.data / "mpv" / "wt-player.json").read_text(encoding="utf-8"))
+            q, auto = saved.get("yt_quality"), saved.get("yt_auto")
         except (OSError, ValueError, AttributeError):
             return DEFAULT_QUALITY
-        return int(q) if isinstance(q, (int, float)) and 144 <= q <= 4320 else DEFAULT_QUALITY
+        q = int(q) if isinstance(q, (int, float)) and 144 <= q <= 4320 else DEFAULT_QUALITY
+        if isinstance(auto, dict) and time.time() - (auto.get("t") or 0) < AUTO_HOLD_S and isinstance(auto.get("h"), int):
+            q = min(q, max(auto["h"], 144))
+        return q
 
     async def _episodes(self, job, show: str, list_id: str, eps: list[dict], ep: dict) -> None:
         """The player's Next / Previous / Episodes menu and Up next, and playing on at the end of an episode."""
@@ -1030,13 +1181,21 @@ class YouTube:
             await self.play(eps[cur + 1]["id"], list_id)
 
 
+def _download(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=CAPTION_TIMEOUT_S) as r:      # noqa: S310 - YouTube's own https address
+        return r.read()
+
+
 def native_request(info: dict, title: str, start: float, show: str, may_continue: bool, skips: list | None = None) -> dict:
     """What the phone's player screen opens: YouTube's HLS playlist (every quality), with the headers yt-dlp asked
     with, and YouTube's captions in the CAPTIONS languages (its own before automatic ones). LookupError: no playlist."""
     fmts = info.get("formats") or []
     hls = [f for f in fmts if f.get("protocol") == "m3u8_native" and f.get("manifest_url")]
+    audio = None
     if hls:
         url, headers, mime = hls[0]["manifest_url"], hls[0].get("http_headers") or {}, "application/x-mpegURL"
+    elif (pair := _separate(fmts)):         # signed in there is no playlist, and one file means 360p at most
+        url, audio, headers, mime = pair[0]["url"], pair[1]["url"], pair[0].get("http_headers") or {}, None
     else:                                   # no playlist: the best file with sound and picture together
         both = [f for f in fmts if f.get("protocol") == "https" and f.get("vcodec") not in (None, "none")
                 and f.get("acodec") not in (None, "none")]
@@ -1054,7 +1213,19 @@ def native_request(info: dict, title: str, start: float, show: str, may_continue
                 break
     return {"url": url, "headers": {str(k): str(v) for k, v in headers.items()}, "title": title, "start_s": float(start),
             "subtitles": subs, "audio_lang": None, "show": show, "mime": mime, "may_continue": may_continue,
-            "skips": list(skips or [])}
+            "skips": list(skips or []), **({"audio_url": audio} if audio else {})}
+
+
+def _separate(fmts: list) -> tuple[dict, dict] | None:
+    """(picture, sound) as two files the phone joins: up to 1080p, H.264 before VP9 (its decoder is everywhere)."""
+    direct = [f for f in fmts if f.get("protocol") == "https" and f.get("url")]
+    pictures = [f for f in direct if f.get("vcodec") not in (None, "none") and f.get("acodec") == "none"
+                and not str(f.get("vcodec")).startswith("av01") and 0 < (f.get("height") or 0) <= 1080]
+    sounds = [f for f in direct if f.get("acodec") not in (None, "none") and f.get("vcodec") == "none"]
+    if not pictures or not sounds:
+        return None
+    return (max(pictures, key=lambda f: (f.get("height") or 0, str(f.get("vcodec")).startswith("avc1"), f.get("tbr") or 0)),
+            max(sounds, key=lambda f: (f.get("language_preference") or 0, f.get("ext") == "m4a", f.get("abr") or f.get("tbr") or 0)))
 
 
 def parse_skips(rows, video: str) -> list[dict]:

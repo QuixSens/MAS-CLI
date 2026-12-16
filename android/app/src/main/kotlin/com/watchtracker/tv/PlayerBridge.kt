@@ -13,7 +13,7 @@ object PlayerBridge {
     @JvmStatic
     fun open(json: String) {
         val req = JSONObject(json)
-        Log.i(TAG, "open item=${req.optString("item_id")} url=${req.optString("url").take(120)}")
+        Log.i(TAG, "open item=${req.optString("item_id")} start=${req.optDouble("start_s", 0.0).toInt()}s url=${req.optString("url").take(120)}")
         val a = PlayerActivity.current
         if (a != null) {
             a.runOnUiThread { a.replace(json) }
@@ -24,6 +24,17 @@ object PlayerBridge {
             Intent(app, PlayerActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(PlayerActivity.EXTRA_REQ, json)
+        )
+    }
+
+    /** YouTube's sign-in page; what it gives is written to `out` (SignInActivity). */
+    @JvmStatic
+    fun signIn(out: String) {
+        val app = App.instance
+        app.startActivity(
+            Intent(app, SignInActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(SignInActivity.EXTRA_OUT, out)
         )
     }
 

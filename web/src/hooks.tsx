@@ -324,20 +324,43 @@ export function usePlay(onDone?: () => void) {
       setFailure(null);
       const tid = push({ kind: "info", title: PLAYER().opening, body: label }, 0);
       try {
-        let job = await post<Job>("/play", { ...target, from_start: !!opts.fromStart });
+        const start = () => post<Job>("/play", { ...target, from_start: !!opts.fromStart });
+        let job = await start();
         // Anime: anime-sh searches providers and resolves hosts first (several seconds).
-        const slow = "anime" in target || "video" in target || job.kind === "anime" || job.kind === "video";
-        const deadline = Date.now() + (slow ? 120000 : 25000);
-        while (WAITING.has(job.state) && Date.now() < deadline && !(job.embed && "item_id" in job.embed)) {
-          await new Promise((r) => setTimeout(r, 600));
-          job = await get<Job>(`/jobs/${job.id}`);
-          const line = jobStatus(job);
-          if (WAITING.has(job.state)) update(tid, { kind: "info", title: PLAYER().opening, body: line ? `${label} · ${line}` : label }, 0);
+        // YouTube too: a video that is refused is asked about and opened again, which takes longer than a plain start.
+        const slow = "anime" in target || "video" in target || job.kind !== "local";
+        const follow = async () => {
+          const deadline = Date.now() + (slow ? 120000 : 25000);
+          while (WAITING.has(job.state) && Date.now() < deadline && !(job.embed && "item_id" in job.embed)) {
+            await new Promise((r) => setTimeout(r, 600));
+            job = await get<Job>(`/jobs/${job.id}`);
+            const line = jobStatus(job);
+            if (WAITING.has(job.state)) update(tid, { kind: "info", title: PLAYER().opening, body: line ? `${label} · ${line}` : label }, 0);
+          }
+        };
+        await follow();
+        // Age-restricted and not signed in: the sign-in opens by itself, and the video starts once it is done.
+        if (job.state === "failed" && job.sign_in) {
+          update(tid, { kind: "info", title: "Sign in to watch this", body: "It is age-restricted: use a spare account." }, 0);
+          await post("/youtube/signin", {});
+          let s: { signed_in: boolean; signing_in: boolean; sign_in_error: string | null };
+          do {
+            await new Promise((r) => setTimeout(r, 1500));
+            s = await get("/youtube/settings");
+          } while (s.signing_in);
+          if (s.signed_in && !s.sign_in_error) {
+            update(tid, { kind: "info", title: PLAYER().opening, body: label }, 0);
+            job = await start();
+            await follow();
+          } else job = { ...job, message: s.sign_in_error ?? job.message };
         }
         // Our player could not open a YouTube video: YouTube's own player in the page takes over (tracked the same).
-        if (job.state === "failed" && job.embed && "fallback" in job.embed && "youtube" in target) {
+        // The job names the video, so this works for a resume from History / Continue too.
+        const yt = (job.target as { youtube?: { video: string; list?: string | null } }).youtube;
+        if (job.state === "failed" && job.embed && "fallback" in job.embed && yt) {
           update(tid, { kind: "info", title: PLAYER().opening, body: `${label} · Opening in YouTube's player…` }, 0);
-          job = await post<Job>("/play", { youtube: { ...target.youtube, embed: true }, from_start: !!opts.fromStart });
+          job = await post<Job>("/play", { youtube: { video: yt.video, ...(yt.list ? { list: yt.list } : {}), embed: true },
+                                           from_start: !!opts.fromStart });
         }
         if (job.embed && "item_id" in job.embed) {
           setYouTubeScreen(job.embed);
@@ -346,7 +369,7 @@ export function usePlay(onDone?: () => void) {
           const why = friendly(job.message, null);
           console.warn("could not play:", job.message, job.details);
           // The YouTube pages show only this note: it carries the reason.
-          update(tid, { kind: "error", title: "Can't play this right now", body: "youtube" in target ? why : label }, 10000);
+          update(tid, { kind: "error", title: "Can't play this right now", body: job.kind === "youtube" ? why : label }, 10000);
           setFailure({ message: why, details: job.details ?? [] });
         } else if (job.state === "ended" || job.state === "cancelled") {
           update(tid, { kind: "info", title: PLAYER().closed, body: label }, 6000);

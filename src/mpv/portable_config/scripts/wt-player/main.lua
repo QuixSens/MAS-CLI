@@ -77,7 +77,7 @@ local function load_prefs()
     fh:close()
     local t = utils.parse_json(txt or "")
     if type(t) ~= "table" then return end
-    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep", "graphics", "yt_quality" }) do
+    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep", "graphics", "yt_quality", "yt_auto" }) do
         if t[k] ~= nil then prefs[k] = t[k] end
     end
     if type(t.series) == "table" then prefs.series = t.series end
@@ -778,6 +778,7 @@ local function toggle_help_page() S.help = true end
 -- mpv keeps yt-dlp's answer for the open video: its formats give the qualities and audio languages to offer, like
 -- YouTube's own settings. A choice opens the video again at the same moment with exactly that format.
 local yt_cache = { path = nil }
+local yt_manual = {}          -- videos whose quality the viewer picked: not stepped down for a slow connection
 local CODEC_RANK = { vp09 = 3, vp9 = 3, avc1 = 2, av01 = 1 }
 
 local function youtube_info()
@@ -811,7 +812,7 @@ local function youtube_info()
                 info.langs[f.language] = true
             end
         end
-        for h, b in pairs(best) do info.qualities[#info.qualities + 1] = { h = h, id = b.id, label = b.label } end
+        for h, b in pairs(best) do info.qualities[#info.qualities + 1] = { h = h, id = b.id, label = b.label, tbr = b.tbr } end
         table.sort(info.qualities, function(a, b) return a.h > b.h end)
         local req = type(j.requested_formats) == "table" and j.requested_formats or { j }
         for _, f in ipairs(req) do
@@ -845,7 +846,8 @@ local function menu_quality()
     for _, q in ipairs(yt and yt.qualities or {}) do
         local label, hint = quality_name(q)
         items[#items + 1] = { t = "item", label = label, hint = hint, sel = yt.height == q.h, close = true, fn = function()
-            prefs.yt_quality = q.h
+            prefs.yt_quality, prefs.yt_auto = q.h, nil
+            yt_manual[prop("path") or ""] = true
             save_soon()
             if yt.height ~= q.h then yt_open(q.id, yt.lang_count > 1 and yt.lang or nil) toast(label, { dur = 1.2 }) end
         end }
@@ -2236,6 +2238,41 @@ mp.add_hook("on_after_end_file", 50, function()
     if js and js ~= "" then mp.commandv("change-list", "ytdl-raw-options", "append", "js-runtimes=" .. js) end
     msg.info("YouTube video did not open; asking again at " .. string.format("%.1f", yt_again.pos))
     mp.commandv("loadfile", path, "replace", "-1", string.format("start=%.2f", yt_again.pos))
+end)
+
+-- A connection too slow for the quality: like YouTube's "Auto", go down to one it can keep up with. Judged by one long
+-- wait for data or several short ones; a wait right after a seek is expected and does not count.
+local yt_slow = { stalls = {}, seeked = 0, stepped = 0, timer = nil }
+local function yt_step_down()
+    local path = mp.get_property("path") or ""
+    local yt = youtube_info()
+    if not yt or not yt.height or yt_manual[path] or now() - yt_slow.stepped < 20 then return end
+    local speed = mp.get_property_number("cache-speed", 0)      -- bytes a second, while it fills as fast as it can
+    local pick
+    for _, q in ipairs(yt.qualities) do                          -- best first
+        if q.h < yt.height and q.h >= 360 then
+            pick = q                                             -- the lowest allowed, unless one fits
+            if q.tbr > 0 and q.tbr * 125 <= speed * 0.7 then break end
+        end
+    end
+    if not pick then return end
+    yt_slow.stepped, yt_slow.stalls = now(), {}
+    prefs.yt_auto = { h = pick.h, t = os.time() }
+    save_soon()
+    msg.info(string.format("slow connection (%d KB/s): %dp -> %dp", speed / 1024, yt.height, pick.h))
+    yt_open(pick.id, yt.lang_count > 1 and yt.lang or nil)
+    toast("Slow connection: now " .. pick.h .. "p", { dur = 2.5 })
+end
+mp.register_event("seek", function() yt_slow.seeked = now() end)
+mp.observe_property("paused-for-cache", "bool", function(_, waiting)
+    if yt_slow.timer then yt_slow.timer:kill() yt_slow.timer = nil end
+    if not waiting or not (mp.get_property("path") or ""):match("^https://www%.youtube%.com/") then return end
+    yt_slow.timer = mp.add_timeout(6, diag.guard("slow", yt_step_down))
+    if now() - yt_slow.seeked < 4 then return end
+    local recent = { now() }
+    for _, t in ipairs(yt_slow.stalls) do if now() - t < 60 then recent[#recent + 1] = t end end
+    yt_slow.stalls = recent
+    if #recent >= 3 then yt_step_down() end
 end)
 
 -- SponsorBlock: parts of a YouTube video to pass over (sponsor messages, self-promotion, "subscribe" reminders), from

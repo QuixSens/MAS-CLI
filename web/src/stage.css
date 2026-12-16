@@ -161,7 +161,9 @@ html:not(.tv) .section:hover .rail-btn:disabled { opacity: 0.3; }
 .art-badge.seen { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 html:not(.tv) .card .art.poster::after, html:not(.tv) .anime-card .art::after { background: none; }
 .card .wide-art .overlay-progress { left: 12px; right: 12px; bottom: 11px; z-index: 4; }
-.card .wide-art .overlay-progress .progress { border-radius: 4px; background: rgba(255, 255, 255, 0.28); }
+/* video thumbnails (YouTube and the other .still lists) carry the same bar as the Continue watching cards */
+.still .art .overlay-progress { position: absolute; left: 10px; right: 10px; bottom: 9px; z-index: 4; }
+.card .wide-art .overlay-progress .progress, .still .art .overlay-progress .progress { border-radius: 4px; background: rgba(255, 255, 255, 0.28); }
 .card .wide-art .wide-name { padding-bottom: 24px; }
 .continue-meta .btn { width: 30px; padding: 0; margin: -4px 0; }
 

@@ -257,7 +257,7 @@ function AgeSignIn() {
   if (!settings.data?.can_sign_in) return null;
   const { signed_in: on, sign_in_error: error } = settings.data;
   return (
-    <p className="faint">Age-restricted videos: {waiting ? "sign in to YouTube in the window that opened, then close it."
+    <p className="faint">Age-restricted videos: {waiting ? "sign in to YouTube on the page that opened (on a computer, close that window when done)."
       : on ? "a sign-in is saved, used only for them." : "sign in with a spare adult account (not your main one: YouTube may block it)."}
       {!waiting && error && ` ${error}`}
       {" "}<button className="btn ghost small" disabled={waiting} onClick={() => void send("/youtube/signin", {})}>{on ? "Sign in again" : "Sign in"}</button>

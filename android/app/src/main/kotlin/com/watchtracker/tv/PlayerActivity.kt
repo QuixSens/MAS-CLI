@@ -50,6 +50,8 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
@@ -102,6 +104,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var btnSettings: IconButton
     private var centerBar: LinearLayout? = null      // phone: transport buttons in the middle of the picture
     private lateinit var hint: TextView              // phone: brightness / volume while swiping
+    private lateinit var speedPill: TextView         // phone: double speed (held or being locked), high above the picture
     private lateinit var pulse: SeekPulse            // the answer to a skip
     private lateinit var loading: LinearLayout
     private lateinit var loadingText: TextView
@@ -162,6 +165,15 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private class DataSourceFactoryHolder(val factory: DefaultDataSource.Factory)
+
+    /** The usual sources; an item tagged with a sound address is played as that sound joined to its picture. */
+    private class JoiningSources(private val usual: DefaultMediaSourceFactory) : MediaSource.Factory by usual {
+        override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+            val picture = usual.createMediaSource(mediaItem)
+            val sound = mediaItem.localConfiguration?.tag as? String ?: return picture
+            return MergingMediaSource(picture, usual.createMediaSource(MediaItem.fromUri(sound)))
+        }
+    }
 
     // ------------------------------------------------------------------------------------------------ ticks
     private val tick = object : Runnable {
@@ -319,6 +331,11 @@ class PlayerActivity : AppCompatActivity() {
         }
         root.addView(hint, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(72f) })
 
+        speedPill = label(13f, Ui.TEXT, true).apply {
+            background = Ui.round(Ui.SCRIM, dp(16f).toFloat()); setPadding(dp(14f), dp(6f), dp(14f), dp(6f)); visibility = View.GONE; alpha = 0f
+        }
+        root.addView(speedPill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(14f) })
+
         // loading
         loading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.VISIBLE }
         loading.addView(ProgressBar(this).apply { isIndeterminate = true; indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT) }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
@@ -356,10 +373,15 @@ class PlayerActivity : AppCompatActivity() {
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     private fun touchControls() {
         val g = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent): Boolean { swipe = 0; return true }
+            override fun onDown(e: MotionEvent): Boolean { swipe = 0; pressed = false; downX = e.x; downY = e.y; return true }
             /** Up / down: brightness on the left half, volume on the right. Not from the edges: those are Android's. */
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
                 if (e1 == null || panelOpen || cardKind.isNotEmpty() || e2.pointerCount > 1) return true
+                if (swipe == 0 && locked && e2.y > e1.y) swipe = 4      // locked at double speed: a swipe down lets go
+                if (swipe == 4) {
+                    if (pulledDown(e2)) { unlockSpeed(); swipe = 3 }
+                    return true
+                }
                 if (swipe == 0) {
                     val steep = kotlin.math.abs(e2.y - e1.y) > 1.5f * kotlin.math.abs(e2.x - e1.x)
                     swipe = if (!steep || e1.y < dp(48f) || e1.y > root.height - dp(48f)) 3 else if (e1.x < root.width / 2f) 1 else 2
@@ -374,7 +396,7 @@ class PlayerActivity : AppCompatActivity() {
                 ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 700)
                 return true
             }
-            override fun onLongPress(e: MotionEvent) = hold(true)
+            override fun onLongPress(e: MotionEvent) { pressed = true; hold(true) }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (panelOpen) closePanel(restoreFocus = false) else if (cardKind.isEmpty()) setControls(!controlsVisible)
                 return true
@@ -400,6 +422,13 @@ class PlayerActivity : AppCompatActivity() {
         root.setOnTouchListener { _, e ->
             pinch.onTouchEvent(e)
             g.onTouchEvent(e)
+            // After a long press the detector reports no movement: the pull down that locks (or unlocks) is read here.
+            if (e.actionMasked == MotionEvent.ACTION_MOVE && pressed && e.pointerCount == 1) {
+                if (holding) {
+                    speedPill.translationY = ((e.y - downY) * 0.25f).coerceIn(0f, dp(14f).toFloat())     // follows the finger
+                    if (pulledDown(e)) { lockSpeed(); pressed = false }
+                } else if (locked && pulledDown(e)) { unlockSpeed(); pressed = false }
+            }
             if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) hold(false)
             true
         }
@@ -421,21 +450,61 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    /** Held on the picture: double speed until the finger is lifted. */
+    /** Held on the picture: double speed until the finger is lifted. Pulled down while held, it stays (as in Shorts and
+     * Reels) with nothing over the picture, until the next swipe down. */
     private var speed = 1f                          // the viewer's chosen speed, which holding does not change
     private var holding = false
+    private var locked = false
+    private var pressed = false                     // this finger is down since a long press
+    private var downX = 0f
+    private var downY = 0f
+    private fun fast() = maxOf(2f, speed * 1.5f).coerceAtMost(3f)
+    private fun pulledDown(e: MotionEvent) = e.y - downY > dp(56f) && e.y - downY > 1.5f * kotlin.math.abs(e.x - downX)
+
     private fun hold(on: Boolean) {
-        if (on == holding) return
+        if (on == holding || (on && locked)) return
         val p = player ?: return
         if (on && (!p.isPlaying || panelOpen || cardKind.isNotEmpty())) return
         holding = on
-        p.setPlaybackSpeed(if (on) maxOf(2f, speed * 1.5f).coerceAtMost(3f) else speed)
-        ui.removeCallbacks(hideHint)
+        p.setPlaybackSpeed(if (on) fast() else speed)
         if (on) {
             root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             setControls(false)
-            showHint("${speedName(p.playbackParameters.speed)} speed")
-        } else hideHint.run()
+            showSpeed("${speedName(fast())}  \u25B6\u25B6   Swipe down to lock")
+        } else hideSpeed.run()
+    }
+
+    private fun lockSpeed() {
+        holding = false; locked = true
+        root.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+        showSpeed("Locked at ${speedName(fast())}   Swipe down to unlock")
+        ui.postDelayed(hideSpeed, 1200)                  // said once, then the picture is left alone
+    }
+
+    private fun unlockSpeed() {
+        locked = false
+        player?.setPlaybackSpeed(speed)
+        root.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+        showSpeed(if (speed == 1f) "Normal speed" else speedName(speed))
+        ui.postDelayed(hideSpeed, 800)
+    }
+
+    private fun showSpeed(text: String) {
+        ui.removeCallbacks(hideSpeed)
+        speedPill.text = text
+        speedPill.animate().cancel()
+        if (speedPill.visibility != View.VISIBLE) {
+            speedPill.visibility = View.VISIBLE; speedPill.alpha = 0f; speedPill.translationY = -dp(10f).toFloat()
+            speedPill.scaleX = 0.92f; speedPill.scaleY = 0.92f
+        }
+        speedPill.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(180)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    }
+
+    private val hideSpeed: Runnable = Runnable {
+        speedPill.animate().cancel()
+        speedPill.animate().alpha(0f).translationY(-dp(10f).toFloat()).scaleX(0.92f).scaleY(0.92f).setDuration(200)
+            .withEndAction { speedPill.visibility = View.GONE }.start()
     }
 
     /** Double tap: skips without bringing every control over the picture. */
@@ -532,6 +601,7 @@ class PlayerActivity : AppCompatActivity() {
                     ?.takeIf { k -> !k.start.isNaN() && !k.end.isNaN() && k.end > k.start }
             }
         }
+        if (locked) { locked = false; player?.setPlaybackSpeed(speed) }
         lastPos = 0.0; lastDur = null; pendingSeekFrom = -1.0; retries = 0; failedAt = -1.0; retryScheduled = false; relinkAsked = 0L
         stallS = 0; bufferingSince = 0; scrubTarget = -1; forcePassthrough = false
         closePanel(restoreFocus = false); hideCard()
@@ -564,6 +634,8 @@ class PlayerActivity : AppCompatActivity() {
             }
             mi.setSubtitleConfigurations(list)
         }
+        // Picture and sound as two files (a signed-in YouTube video): the source factory joins them.
+        req.optString("audio_url").takeIf { it.isNotEmpty() && it != "null" }?.let { mi.setTag(it) }
         mediaItem = mi.build()
 
         // the launcher's choice (anime: the dub picked for the show) wins; otherwise what the viewer picked last time
@@ -650,15 +722,16 @@ class PlayerActivity : AppCompatActivity() {
         }.setPrioritizeTimeOverSizeThresholds(false).build()
         val p = ExoPlayer.Builder(this)
             .setRenderersFactory(renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(MkvIndexDataSource.Factory(httpFactory!!.factory)))
+            .setMediaSourceFactory(JoiningSources(DefaultMediaSourceFactory(MkvIndexDataSource.Factory(httpFactory!!.factory))))
             .setLoadControl(load)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .setHandleAudioBecomingNoisy(!isTv)              // headphones unplugged: pause, not the loudspeaker
             .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
             .build()
         if (carry != null) p.trackSelectionParameters = carry.trackSelectionParameters
-        holding = false; hint.visibility = View.GONE
-        if (speed != 1f) p.setPlaybackSpeed(speed)          // also after a reconnect, and for the next episode
+        holding = false; hint.visibility = View.GONE; speedPill.visibility = View.GONE
+        if (locked) p.setPlaybackSpeed(fast())
+        else if (speed != 1f) p.setPlaybackSpeed(speed)     // also after a reconnect, and for the next episode
         setup?.invoke(p)
         p.addListener(listener)
         p.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
@@ -1258,6 +1331,13 @@ class PlayerActivity : AppCompatActivity() {
     private fun showCues(group: CueGroup) {
         val out = ArrayList<Cue>(group.cues.size)
         if (BuildConfig.DEBUG) for (c in group.cues) Log.d(TAG, "cue '${c.text?.toString()?.take(40)}' line=${c.line} lineType=${c.lineType} lineAnchor=${c.lineAnchor} pos=${c.position} anchor=${c.positionAnchor} size=${c.size} spans=${(c.text as? android.text.Spanned)?.getSpans(0, c.text!!.length, Any::class.java)?.joinToString { it.javaClass.simpleName }}")
+        // YouTube's caption files put every line at the left edge and move it about: centred at the bottom instead, as
+        // the YouTube app shows them, whatever "keep file styling" says.
+        if (item?.show?.startsWith("youtube:") == true) {
+            val text = group.cues.mapNotNull { it.text?.toString()?.trim() }.filter { it.isNotEmpty() }.distinct()
+            subView.setCues(if (text.isEmpty()) emptyList() else listOf(Cue.Builder().setText(text.joinToString("\n")).build()))
+            return
+        }
         for (c in group.cues) {
             val t = c.text
             if (t == null) { out.add(c); continue }                    // bitmap subtitle (PGS/DVB): untouched
@@ -1470,7 +1550,7 @@ class PlayerActivity : AppCompatActivity() {
         val rows = ArrayList<MenuRow>()
         for (s in floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)) {
             lateinit var r: MenuRow
-            r = row(speedName(s), selected = p.playbackParameters.speed == s) { speed = s; p.setPlaybackSpeed(s); pick(rows, r) }
+            r = row(speedName(s), selected = p.playbackParameters.speed == s) { speed = s; locked = false; p.setPlaybackSpeed(s); pick(rows, r) }
             rows.add(r)
         }
         page("speed", "Playback speed", "", focus, { pageSpeed(root) }, rows)

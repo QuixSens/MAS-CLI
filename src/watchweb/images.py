@@ -53,6 +53,7 @@ UA = "WatchTrackerLocal/1.0 (personal, non-commercial film tracker running on on
 THUMB, POSTER, WIDE = 185, 342, 780
 _TMDB_WIDTHS = (92, 154, 185, 342, 500, 780)
 _TMDB_PATH = re.compile(r"^/t/p/(?:w\d+|original)/")
+_YT_STILL = re.compile(r"^/vi(?:_webp)?/([\w-]{11})/\w+\.(?:jpg|webp)$")
 _IMDB_SIZE = re.compile(r"\._V1_[^/]*\.(jpg|png)$")
 
 
@@ -83,6 +84,9 @@ def sized(url: str, width: int | None) -> str:
         q = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if k != "x-oss-process"]
         q.append(("x-oss-process", f"image/resize,w_{int(width)}"))
         return urlunsplit(u._replace(query=urlencode(q, safe="/,")))
+    if host == "i.ytimg.com" and width >= WIDE and (m := _YT_STILL.match(u.path)):
+        # The full 16:9 picture: the listed one is small and has black bars above and below.
+        return f"https://i.ytimg.com/vi/{m.group(1)}/maxresdefault.jpg"
     return url
 
 
@@ -179,6 +183,9 @@ class Images:
                     except ValueError:
                         wait = 0
                     await asyncio.sleep(min(max(wait, 0.4 if r is None or r.status_code != 429 else 1.5), 3))
+            if r is not None and r.status_code == 404 and url.endswith("/maxresdefault.jpg"):
+                with contextlib.suppress(httpx.HTTPError):       # a video without the large one has this
+                    r = await self._client.get(url.replace("/maxresdefault.jpg", "/hqdefault.jpg"))
         if r is None or r.status_code >= 500 or r.status_code == 429:
             return None                               # transient: the next request tries again
         ctype = r.headers.get("content-type", "").split(";")[0].strip().lower()
