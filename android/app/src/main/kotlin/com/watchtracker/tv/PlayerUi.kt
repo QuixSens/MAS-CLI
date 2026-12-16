@@ -50,6 +50,20 @@ class IconButton(ctx: Context, var icon: Icon, val label: String, private val bi
         setOnFocusChangeListener { _, f -> animate().scaleX(if (f) 1.12f else 1f).scaleY(if (f) 1.12f else 1f).setDuration(120).start(); invalidate() }
     }
 
+    /** A short turn in the arrow's direction and back (the skip buttons), or a soft press for the others. */
+    fun nudge() {
+        val turn = when (icon) { Icon.BACK10 -> -38f; Icon.FWD10 -> 38f; else -> 0f }
+        animate().cancel()
+        if (turn != 0f) {
+            rotation = 0f
+            animate().rotation(turn).setDuration(110).setInterpolator(android.view.animation.DecelerateInterpolator())
+                .withEndAction { animate().rotation(0f).setDuration(260).setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start() }.start()
+        } else {
+            animate().scaleX(0.88f).scaleY(0.88f).setDuration(80)
+                .withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(android.view.animation.OvershootInterpolator(2.5f)).start() }.start()
+        }
+    }
+
     override fun onMeasure(w: Int, h: Int) {
         val s = Ui.dpi(context, sizeDp)
         setMeasuredDimension(s, s)
@@ -61,7 +75,7 @@ class IconButton(ctx: Context, var icon: Icon, val label: String, private val bi
         disc.color = if (on) Ui.FOCUS_BG else idle
         c.drawCircle(cx, cy, r, disc)
         val fg = if (on) Ui.FOCUS_FG else Ui.TEXT
-        p.color = fg; p.style = Paint.Style.FILL; p.strokeWidth = r * 0.12f; p.strokeCap = Paint.Cap.ROUND
+        p.color = fg; p.style = Paint.Style.FILL; p.strokeWidth = r * 0.12f; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.MITER
         val u = r * 0.5f   // glyph half-size
         path.reset()
         when (icon) {
@@ -72,17 +86,21 @@ class IconButton(ctx: Context, var icon: Icon, val label: String, private val bi
                 c.drawRoundRect(cx + u * 0.6f, cy - u, cx + u, cy + u, 3f, 3f, p)
             }
             Icon.BACK10, Icon.FWD10 -> {
+                // a thin circular arrow, open at the top, with a small chevron head and "10" inside
                 val dir = if (icon == Icon.BACK10) -1f else 1f
-                p.style = Paint.Style.STROKE
-                val rect = RectF(cx - u * 1.1f, cy - u * 1.1f, cx + u * 1.1f, cy + u * 1.1f)
-                c.drawArc(rect, if (dir < 0) -60f else 240f, if (dir < 0) -290f else 290f, false, p)
-                // arrow head at the open end (top)
-                p.style = Paint.Style.FILL
-                val hx = cx + dir * u * 0.0f; val hy = cy - u * 1.1f
-                path.moveTo(hx, hy - u * 0.45f); path.lineTo(hx + dir * u * 0.55f, hy); path.lineTo(hx, hy + u * 0.45f); path.close()
+                val rr = u * 1.15f
+                p.style = Paint.Style.STROKE; p.strokeWidth = max(Ui.dp(context, 1.6f), r * 0.075f); p.strokeJoin = Paint.Join.ROUND
+                val rect = RectF(cx - rr, cy - rr, cx + rr, cy + rr)
+                // 0 deg = 3 o'clock, positive = clockwise on screen. Forward: from the gap at the top right, round
+                // the bottom, up the left, ending just left of 12 o'clock where the head points right. Back: mirrored.
+                if (dir > 0) c.drawArc(rect, -40f, 300f, false, p) else c.drawArc(rect, -140f, -300f, false, p)
+                val hx = cx - dir * rr * 0.17f; val hy = cy - rr * 0.985f      // the arc's end
+                val k = u * 0.34f
+                path.moveTo(hx - dir * k * 0.9f, hy - k); path.lineTo(hx + dir * k * 0.15f, hy); path.lineTo(hx - dir * k * 0.9f, hy + k)
                 c.drawPath(path, p)
-                p.textSize = u * 1.0f; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
-                c.drawText("10", cx, cy + u * 0.38f, p)
+                p.style = Paint.Style.FILL
+                p.textSize = u * 0.82f; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                c.drawText("10", cx, cy + u * 0.3f, p)
             }
             Icon.SUBS -> {
                 p.style = Paint.Style.STROKE
@@ -186,10 +204,41 @@ fun fmtTime(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
 
-/** One selectable line of the settings panel. Focus = light bar with dark text. */
+/** The mark beside a choice: a ring, filled with an animated dot when it is the one in use. */
+class ChoiceMark(ctx: Context) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var fill = 0f
+    var color = Ui.ACCENT; set(v) { field = v; invalidate() }
+    var hollow = Color.parseColor("#66F5F3EF"); set(v) { field = v; invalidate() }
+    var checked = false
+        private set
+
+    fun set(on: Boolean, animate: Boolean) {
+        if (on == checked && (fill == (if (on) 1f else 0f))) return
+        checked = on
+        if (!animate) { fill = if (on) 1f else 0f; invalidate(); return }
+        android.animation.ValueAnimator.ofFloat(fill, if (on) 1f else 0f).apply {
+            duration = if (on) 240 else 140
+            interpolator = if (on) android.view.animation.OvershootInterpolator(2f) else android.view.animation.AccelerateInterpolator()
+            addUpdateListener { fill = it.animatedValue as Float; invalidate() }
+        }.start()
+    }
+
+    override fun onMeasure(w: Int, h: Int) { val s = Ui.dpi(context, 18f); setMeasuredDimension(s, s) }
+
+    override fun onDraw(c: Canvas) {
+        val cx = width / 2f; val cy = height / 2f; val r = min(width, height) / 2f - Ui.dp(context, 1.5f)
+        p.style = Paint.Style.STROKE; p.strokeWidth = Ui.dp(context, 1.6f)
+        p.color = if (checked) color else hollow
+        c.drawCircle(cx, cy, r, p)
+        if (fill > 0.01f) { p.style = Paint.Style.FILL; p.color = color; c.drawCircle(cx, cy, r * 0.52f * fill, p) }
+    }
+}
+
+/** One selectable line of the settings panel. Focus = light bar with dark text; the one in use has a filled mark. */
 class MenuRow(ctx: Context, val title: String, var value: String? = null, var checked: Boolean = false,
-              var chevron: Boolean = false, var active: Boolean = true) : LinearLayout(ctx) {
-    private val check = TextView(ctx)
+              var chevron: Boolean = false, var active: Boolean = true, private val choice: Boolean = false) : LinearLayout(ctx) {
+    private val mark = ChoiceMark(ctx)
     private val t = TextView(ctx)
     private val v = TextView(ctx)
     var onLeftRight: ((Int) -> Boolean)? = null     // adjustable rows (-1 / +1)
@@ -198,31 +247,124 @@ class MenuRow(ctx: Context, val title: String, var value: String? = null, var ch
         orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         isFocusable = active; isClickable = active
         val pad = Ui.dpi(ctx, 14f)
-        setPadding(pad, Ui.dpi(ctx, 9f), pad, Ui.dpi(ctx, 9f))
-        check.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); width = Ui.dpi(ctx, 22f); text = if (checked) "✓" else "" }
+        setPadding(pad, Ui.dpi(ctx, 10f), pad, Ui.dpi(ctx, 10f))
         t.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); text = title; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
         v.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = Ui.dpi(ctx, 120f); gravity = Gravity.END; setPadding(Ui.dpi(ctx, 10f), 0, 0, 0) }
-        addView(check); addView(t, LayoutParams(0, -2, 1f)); addView(v, LayoutParams(-2, -2))
+        // a choice (one of several) has a mark; plain rows and headings line up with its text
+        if (choice || checked) addView(mark, LayoutParams(-2, -2).apply { rightMargin = Ui.dpi(ctx, 12f) })
+        addView(t, LayoutParams(0, -2, 1f)); addView(v, LayoutParams(-2, -2))
+        mark.set(checked, animate = false)
         setOnFocusChangeListener { _, _ -> paint() }
         setOnKeyListener { _, k, e ->
             if (e.action == KeyEvent.ACTION_DOWN && (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT))
                 onLeftRight?.invoke(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1) ?: false
             else false
         }
+        if (!active && !choice && title == title.uppercase()) {          // a heading ("AUDIO"); "No subtitles available" is not one
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); t.letterSpacing = 0.12f
+            setPadding(pad, Ui.dpi(ctx, 14f), pad, Ui.dpi(ctx, 4f))
+        }
         refresh()
     }
 
+    /** The one in use changed while the page is open: move the mark without rebuilding the page. */
+    fun mark(on: Boolean) { if (on != checked) { checked = on; mark.set(on, animate = true); paint() } }
+
     fun refresh() {
-        check.text = if (checked) "✓" else ""
+        mark.set(checked, animate = false)
         v.text = (value ?: "") + if (chevron) "  ›" else ""
         paint()
     }
 
     private fun paint() {
         val f = isFocused
-        background = if (f) Ui.round(Ui.FOCUS_BG, Ui.dp(context, 10f)) else null
+        background = when {
+            f -> Ui.round(Ui.FOCUS_BG, Ui.dp(context, 10f))
+            checked && choice -> Ui.round(Color.parseColor("#1AF5F3EF"), Ui.dp(context, 10f))
+            else -> null
+        }
         val fg = when { f -> Ui.FOCUS_FG; !active -> Ui.DIM; else -> Ui.TEXT }
-        check.setTextColor(if (f) Ui.FOCUS_FG else Ui.ACCENT); t.setTextColor(fg); v.setTextColor(if (f) Ui.FOCUS_FG else Ui.DIM)
+        mark.color = if (f) Ui.FOCUS_FG else Ui.ACCENT
+        mark.hollow = if (f) Color.parseColor("#660B0B0C") else Color.parseColor("#66F5F3EF")
+        t.setTextColor(fg); v.setTextColor(if (f) Ui.FOCUS_FG else Ui.DIM)
+        t.typeface = if (checked && choice) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
         alpha = if (active) 1f else 0.6f
+    }
+}
+
+/**
+ * The answer to a skip by double tap or button: a soft half-disc on that side of the picture, three chevrons
+ * that light up one after the other, and the total ("10 seconds", "20 seconds", ...). Fades in and out.
+ */
+class SeekPulse(ctx: Context) : View(ctx) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Ui.TEXT; textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setShadowLayer(8f, 0f, 1f, Color.parseColor("#99000000"))
+    }
+    private val chevron = Path()
+    private var forward = true
+    private var label = ""
+    private var phase = 0f                    // 0..1, loops while shown: which chevron is lit
+    private var wave = 0f                     // 0..1: the ripple from the tap
+    private val loop = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 720; repeatCount = android.animation.ValueAnimator.INFINITE
+        addUpdateListener { phase = it.animatedValue as Float; invalidate() }
+    }
+    private var ripple: android.animation.ValueAnimator? = null
+    private val hide = Runnable { animate().alpha(0f).setDuration(260).withEndAction { visibility = GONE; loop.cancel() }.start() }
+
+    init { visibility = GONE; alpha = 0f; isClickable = false; isFocusable = false }
+
+    fun show(forward: Boolean, seconds: Long) {
+        val sideChanged = forward != this.forward
+        this.forward = forward
+        label = "$seconds seconds"
+        removeCallbacks(hide)
+        if (visibility != VISIBLE || sideChanged) { visibility = VISIBLE; alpha = 0f }
+        animate().cancel(); animate().alpha(1f).setDuration(140).start()
+        if (!loop.isStarted) loop.start()
+        ripple?.cancel()
+        ripple = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 420; interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { wave = it.animatedValue as Float; invalidate() }
+            start()
+        }
+        postDelayed(hide, 650)
+    }
+
+    override fun onDetachedFromWindow() { loop.cancel(); ripple?.cancel(); super.onDetachedFromWindow() }
+
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val side = w * 0.36f
+        // the half-disc: centre off screen, so its edge is a gentle curve
+        val ccx = if (forward) w + h * 0.55f - side else side - h * 0.55f
+        val rad = h * 0.55f + side * 0.2f
+        p.style = Paint.Style.FILL
+        p.color = Color.parseColor("#1FFFFFFF"); c.drawCircle(ccx, h / 2, rad, p)
+        if (wave in 0.01f..0.99f) {                      // ripple
+            p.color = Color.argb((60 * (1 - wave)).toInt(), 255, 255, 255)
+            c.drawCircle(ccx, h / 2, rad * (0.55f + 0.45f * wave), p)
+        }
+        // chevrons + label, centred in the visible part
+        val mid = if (forward) w - side * 0.5f else side * 0.5f
+        val s = Ui.dp(context, 9f); val gap = Ui.dp(context, 13f)
+        p.style = Paint.Style.STROKE; p.strokeWidth = Ui.dp(context, 2.2f); p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
+        for (i in 0..2) {
+            val lit = ((if (forward) i else 2 - i) / 3f)
+            val d = ((phase - lit + 1f) % 1f)
+            val a = (255 * (0.3f + 0.7f * (1f - (d * 3f).coerceAtMost(1f)))).toInt()
+            p.color = Color.argb(a, 245, 243, 239)
+            val x = mid + (i - 1) * gap
+            val dir = if (forward) 1f else -1f
+            chevron.reset()
+            chevron.moveTo(x - dir * s * 0.45f, h / 2 - s * 0.8f - Ui.dp(context, 10f))
+            chevron.lineTo(x + dir * s * 0.45f, h / 2 - Ui.dp(context, 10f))
+            chevron.lineTo(x - dir * s * 0.45f, h / 2 + s * 0.8f - Ui.dp(context, 10f))
+            c.drawPath(chevron, p)
+        }
+        text.textSize = Ui.dp(context, 13f)
+        c.drawText(label, mid, h / 2 + Ui.dp(context, 22f), text)
     }
 }

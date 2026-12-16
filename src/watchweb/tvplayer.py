@@ -96,6 +96,7 @@ class PlayerHandle:
         self._timer = None
         self.relinked_at: float | None = None      # the position at the last renewal
         self.relinker = None               # async () -> {"url", "headers"} or None: a fresh address for this very item
+        self.missing_since: float | None = None     # host.reap(): when the screen first said it no longer has it
 
     # -- state the callers read
     @property
@@ -330,6 +331,30 @@ class BasePlayerHost:
     def current(self) -> PlayerHandle | None:
         return self._current
 
+    def reap(self) -> None:
+        """An item the screen no longer holds (it was closed by Android without telling us) ends now, so it
+        does not stay "Now playing". Asked twice, 15 s apart, before it counts: an item being replaced or a
+        screen being re-created answers "no" for a moment."""
+        cur = self._current
+        if cur is None or not cur.alive or not cur.opened:
+            return
+        try:
+            gone = not self._native_is_open(cur.item_id)
+        except Exception:  # noqa: BLE001 - an older app cannot say: assume it is open
+            gone = False
+        now = time.monotonic()
+        if not gone:
+            cur.missing_since = None
+        elif cur.missing_since is None:
+            cur.missing_since = now
+        elif now - cur.missing_since >= 15:
+            log.info("item %s is no longer on the screen; closing it", cur.item_id)
+            cur._post({"ev": "closed", "item_id": cur.item_id, "reason": "quit", "position_s": cur.position_s,
+                       "duration_s": cur.duration_s, "synthetic": True})
+
+    def _native_is_open(self, item_id: str) -> bool:
+        return True
+
     async def aclose(self) -> None:
         """The app is shutting down: every open item ends with `quit`, then the instance says `bye`."""
         with self._lock:
@@ -387,9 +412,83 @@ class AndroidPlayerHost(BasePlayerHost):
     def _native_relink(self, answer: dict) -> None:
         self._bridge().relink(json.dumps(answer, ensure_ascii=False))
 
+    def _native_is_open(self, item_id: str) -> bool:
+        return bool(self._bridge().isOpen(item_id))
+
     def downloads_active(self, items: list) -> None:
         """What is being downloaded now: the app keeps running for it and shows it (DownloadService)."""
         self._bridge().downloads(json.dumps(items, ensure_ascii=False))
+
+
+class WebPlayerHost(BasePlayerHost):
+    """The page itself as the screen: YouTube's embedded player when our own players cannot open a video.
+
+    The page learns what to open from the job (`job.embed`), sends the C1 events itself (`event()`), and gets this
+    side's commands (stop, seek) back in the answer to each one. A page that stops talking (closed tab, sleeping
+    phone) counts as closed: `reap()` asks `_native_is_open`, which is "heard from in the last SILENT_S"."""
+
+    name = "web"
+    SILENT_S = 20.0
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self._cmds: dict[str, list] = {}
+        self._seen: dict[str, float] = {}
+
+    def event(self, ev: dict) -> dict:
+        """One event from the page; the answer carries what the page should do now."""
+        item = ev.get("item_id")
+        with self._lock:
+            known = item in self._cmds
+            if known:
+                self._seen[item] = time.monotonic()
+                cmds, self._cmds[item] = self._cmds[item], []
+        if not known:
+            return {"alive": False, "cmds": [{"cmd": "stop"}]}
+        on_player_event(json.dumps(ev))
+        return {"alive": True, "cmds": cmds}
+
+    def _queue(self, item_id: str, cmd: dict) -> None:
+        with self._lock:
+            if item_id in self._cmds:
+                self._cmds[item_id].append(cmd)
+
+    def _forget(self, handle: PlayerHandle) -> None:
+        super()._forget(handle)
+        with self._lock:
+            self._cmds.pop(handle.item_id, None)
+            self._seen.pop(handle.item_id, None)
+
+    def _native_open(self, req: dict) -> None:
+        with self._lock:
+            self._cmds[req["item_id"]] = []
+            self._seen[req["item_id"]] = time.monotonic()
+
+    def _native_seek(self, item_id: str, seconds: float) -> None:
+        self._queue(item_id, {"cmd": "seek", "s": seconds})
+
+    def _native_stop(self, item_id: str) -> None:
+        self._queue(item_id, {"cmd": "stop"})
+
+    def _native_offer_next(self, item_id: str, label: str) -> None:
+        self._queue(item_id, {"cmd": "next", "label": label})
+
+    def _native_relink(self, answer: dict) -> None:
+        pass
+
+    def _native_is_open(self, item_id: str) -> bool:
+        with self._lock:
+            seen = self._seen.get(item_id)
+        return seen is not None and time.monotonic() - seen < self.SILENT_S
+
+    def reap(self) -> None:
+        """Like the base, but an item the page never opened ends too (the page went away before it began)."""
+        cur = self._current
+        if cur is not None and cur.alive and not cur.opened and not self._native_is_open(cur.item_id):
+            cur._post({"ev": "closed", "item_id": cur.item_id, "reason": "quit", "position_s": cur.position_s,
+                       "synthetic": True})
+            return
+        super().reap()
 
 
 # ---------------------------------------------------------------------------- fake player (tests)
@@ -731,6 +830,9 @@ class TvAnimePlayer:
             "mime": _MIME.get(str(kind)),
             "may_continue": True,        # anime-sh opens the next episode after `ended`: the screen offers a countdown
         }
+        anilist = getattr(getattr(context, "anime_id", None), "anilist", None) if context is not None else None
+        if anilist is not None:
+            req["show"] = f"anilist:{anilist}"     # the screen remembers audio / subtitle choices per show
         tracking = None
         if context is not None:
             # The very token MpvPlayer gives mpv: --script-opts-append=watchtracker-identity=<token>.

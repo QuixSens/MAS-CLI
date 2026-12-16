@@ -42,6 +42,12 @@ use serde_json::{Value, json};
 
 const MAX_LINE: usize = 1 << 20;
 const MAX_STORED: usize = 5000;
+/// How long a link found ahead of Play is trusted, and how many are held.
+const PREPARED_TTL: Duration = Duration::from_secs(10 * 60);
+const MAX_PREPARED: usize = 32;
+
+/// One release's link, found ahead of Play. Locked while it is being found, so a Play that comes meanwhile waits for it.
+type Prepared = Arc<tokio::sync::Mutex<Option<(std::time::Instant, PlaybackSource)>>>;
 
 struct StoredRelease {
     provider: ProviderKind,
@@ -67,6 +73,7 @@ struct Bridge {
     /// Streams resolved by the `stream` op (Android TV: the app's own player plays them):
     /// stream id -> the DASH sidecar and the downloaded subtitle that `stream_close` cleans up.
     streams: Mutex<HashMap<String, StreamHandle>>,
+    prepared: Mutex<HashMap<String, Prepared>>,
 }
 
 struct StreamHandle {
@@ -203,6 +210,7 @@ impl Bridge {
             "stream" => self.stream(req).await,
             "stream_close" => self.stream_close(req),
             "resolve" => self.resolve(req).await,
+            "prepare" => self.prepare(req).await,
             "play_file" => self.play_file(req).await,
             "test_play_url" if self.test_ops => self.test_play_url(req).await,
             "tui_history" if self.test_ops => Ok(serde_json::to_value(&HistoryManager::new().recent).unwrap_or(Value::Null)),
@@ -398,6 +406,36 @@ impl Bridge {
         }
     }
 
+    /// The title page is open: find the chosen release's link now, so that Play starts without waiting for it.
+    async fn prepare(&self, req: &Value) -> OpResult {
+        let id = arg_str(req, "release_id")?;
+        let s = self.stored(id)?;
+        let slot = {
+            let mut all = self.prepared.lock().unwrap();
+            if all.len() >= MAX_PREPARED {
+                all.clear();
+            }
+            all.entry(id.to_string()).or_default().clone()
+        };
+        let mut held = slot.lock().await;
+        if held.as_ref().is_none_or(|(at, _)| at.elapsed() >= PREPARED_TTL) {
+            *held = Some((std::time::Instant::now(), self.playback_source(&s).await?));
+        }
+        Ok(json!({"prepared": true}))
+    }
+
+    /// The link for Play: the one found ahead (used once: a second try asks again), else found now.
+    async fn source_for_play(&self, id: &str, s: &StoredRelease) -> Result<PlaybackSource, OpError> {
+        let slot = self.prepared.lock().unwrap().remove(id);
+        if let Some(slot) = slot
+            && let Some((at, source)) = slot.lock().await.take()
+            && at.elapsed() < PREPARED_TTL
+        {
+            return Ok(source);
+        }
+        self.playback_source(s).await
+    }
+
     /// A downloaded copy of a title (the website's downloads), played under the title's own identity so
     /// its progress is shared with the streamed copies. `growing`: still being downloaded, so mpv reads it
     /// through `appending://` and waits for data instead of stopping at the current end of the file.
@@ -445,7 +483,7 @@ impl Bridge {
             None => None,
         };
         let details = self.details_cached(s.provider, &s.subject_id).await?;
-        let source = self.playback_source(&s).await?;
+        let source = self.source_for_play(arg_str(req, "release_id")?, &s).await?;
         // Resuming needs a seekable file: from one that is not, the player would silently start at the beginning.
         if resume.is_some()
             && req.get("need_seek").and_then(Value::as_bool).unwrap_or(false)
@@ -472,7 +510,7 @@ impl Bridge {
             None => None,
         };
         let details = self.details_cached(s.provider, &s.subject_id).await?;
-        let source = self.playback_source(&s).await?;
+        let source = self.source_for_play(arg_str(req, "release_id")?, &s).await?;
         if !source.url.starts_with("http://") && !source.url.starts_with("https://") {
             return Err(err("no_stream", "Only HTTP/HTTPS streams supported."));
         }
@@ -721,6 +759,7 @@ async fn main() {
         test_ops,
         catalog,
         streams: Mutex::new(HashMap::new()),
+        prepared: Mutex::new(HashMap::new()),
     });
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();

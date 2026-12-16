@@ -1,8 +1,10 @@
 // Trailers: silently behind a title's hero, or on their own in the theatre.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Trailer } from "../api";
-import { isPhone, isTv } from "../tv/tv";
-import { setPlaying, usePlaying } from "../player";
+import { isTv } from "../tv/tv";
+import { post } from "../api";
+import { usePlay } from "../hooks";
+import { setPlaying, setYouTubeScreen, usePlaying, useYouTubeScreen } from "../player";
 import { Art } from "./Art";
 import { Icon } from "./Icon";
 
@@ -30,10 +32,11 @@ const embed = (key: string, p: Record<string, string | number>) =>
 type Say = (func: string, ...args: unknown[]) => void;
 
 /** What the embedded player reports, and a way to tell it things. */
-function usePlayer(onState: (state: number) => void, onTime: (at: number, total: number) => void, onError: () => void) {
+function usePlayer(onState: (state: number) => void, onTime: (at: number, total: number) => void, onError: (code?: unknown) => void,
+  onRate?: (rate: number) => void) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const cb = useRef({ onState, onTime, onError });
-  cb.current = { onState, onTime, onError };
+  const cb = useRef({ onState, onTime, onError, onRate });
+  cb.current = { onState, onTime, onError, onRate };
   const total = useRef(0);
   const heard = useRef(true);                                    // nothing to say before the frame is there
   const send = useCallback((o: object) => frame.current?.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: "widget", ...o }), HOST), []);
@@ -43,12 +46,13 @@ function usePlayer(onState: (state: number) => void, onTime: (at: number, total:
       let m: { event?: string; info?: unknown };
       try { m = JSON.parse(e.data); } catch { return; }
       heard.current = true;
-      if (m.event === "onError") return cb.current.onError();
+      if (m.event === "onError") return cb.current.onError(m.info);
       const info = (m.event === "onStateChange" ? { playerState: m.info } : m.info) as
-        { playerState?: number; currentTime?: number; duration?: number; videoData?: { errorCode?: unknown } } | null;
+        { playerState?: number; currentTime?: number; duration?: number; playbackRate?: number; videoData?: { errorCode?: unknown } } | null;
       if (!info || typeof info !== "object") return;
-      if (info.videoData?.errorCode) cb.current.onError();
+      if (info.videoData?.errorCode) cb.current.onError(Number(info.videoData.errorCode) || info.videoData.errorCode);
       if (typeof info.duration === "number" && info.duration > 0) total.current = info.duration;
+      if (typeof info.playbackRate === "number" && info.playbackRate > 0) cb.current.onRate?.(info.playbackRate);
       if (typeof info.playerState === "number") cb.current.onState(info.playerState);
       if (typeof info.currentTime === "number") cb.current.onTime(info.currentTime, total.current);
     };
@@ -172,7 +176,7 @@ export function Theatre() {
         <button className="round" onClick={close} aria-label="Close" autoFocus><Icon name="x" size={18} /></button>
       </header>
       <div className="theatre-screen">
-        <iframe key={t.key} title={t.name} src={embed(t.key, { autoplay: 1, fs: isPhone() ? 0 : 1, color: "white" })}
+        <iframe key={t.key} title={t.name} src={embed(t.key, { autoplay: 1, fs: 1, color: "white" })}
           allow="autoplay; fullscreen; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       </div>
       {s.trailers.length > 1 && (
@@ -185,6 +189,157 @@ export function Theatre() {
           ))}
         </div>
       )}
+    </dialog>
+  );
+}
+
+// ------------------------------------------------------------------ YouTube's own player as a tracked screen
+
+type Cmd = { cmd: string; s?: number };
+const YT = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
+
+/** A YouTube video our players could not open, played in YouTube's frame. The page is the screen: it tells the
+ * website what plays (opened / tick / pause / resume / seek / ended / closed, as the phone's player does), so it lands
+ * in history and Continue like any other play, and it passes over the parts SponsorBlock lists. */
+export function YouTubeScreen() {
+  const s = useYouTubeScreen();
+  const ref = useRef<HTMLDialogElement>(null);
+  const { play } = usePlay();
+  const [note, setNote] = useState<string | null>(null);
+  const [upNext, setUpNext] = useState(false);
+  const st = useRef({ opened: false, closed: false, state: -1, pos: 0, dur: 0, rate: 1, at: 0, done: new Set<number>() });
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const item = useRef(s);
+  item.current = s;
+
+  const finish = useCallback((reason: string) => {
+    const x = st.current;
+    if (!x.closed && item.current) {
+      x.closed = true;
+      const id = item.current.item_id;
+      chain.current = chain.current.then(() => post("/youtube/embed/event",
+        { ev: "closed", item_id: id, reason, position_s: x.pos, duration_s: x.dur || undefined }).catch(() => {}));
+    }
+  }, []);
+  const close = useCallback(() => {
+    finish("quit");
+    if (history.state?.ytscreen) history.back(); else setYouTubeScreen(null);
+  }, [finish]);
+
+  const { frame, say, loaded } = usePlayer(
+    (state) => {
+      const x = st.current, was = x.state;
+      x.state = state;
+      if (state === YT.PLAYING && !x.opened) { x.opened = true; send("opened", { position_s: x.pos, duration_s: x.dur || undefined }); }
+      else if (state === YT.PLAYING && was === YT.PAUSED) send("resume", { position_s: x.pos });
+      else if (state === YT.PAUSED && x.opened) send("pause", { position_s: x.pos });
+      else if (state === YT.ENDED && x.opened && !x.closed) {
+        send("ended", { position_s: x.dur || x.pos, duration_s: x.dur || undefined });
+        x.closed = true;
+        if (item.current?.next) setUpNext(true); else window.setTimeout(close, 1500);
+      }
+      x.at = performance.now();
+    },
+    (at, total) => {
+      const x = st.current, now = performance.now();
+      if (total > 0) x.dur = total;
+      // A jump the viewer made (YouTube says nothing of seeks): far from where playing on would be by now.
+      const expected = x.pos + (x.state === YT.PLAYING ? ((now - x.at) / 1000) * x.rate : 0);
+      if (x.opened && !x.closed && Math.abs(at - expected) > 3) send("seek", { from_s: x.pos, to_s: at });
+      x.pos = at; x.at = now;
+      const k = item.current?.skips.findIndex((k, i) => !x.done.has(i) && at >= k.start && at < k.end - 1) ?? -1;
+      if (k >= 0 && x.state === YT.PLAYING) {
+        const sk = item.current!.skips[k];
+        x.done.add(k);
+        say("seekTo", sk.end, true);
+        setNote(`${sk.label} skipped`);
+        window.setTimeout(() => setNote(null), 2000);
+      }
+    },
+    (code) => {
+      const x = st.current;
+      if (x.closed) return;
+      // 101 / 150: the channel keeps this video on YouTube itself; others (2, 5, 100): not playable at all just now.
+      const kept = Number(code) === 101 || Number(code) === 150;
+      send("error", { code: `embed_${String(code ?? "")}`, message: kept ? "not allowed outside YouTube" : "YouTube's player could not play it",
+        position_s: x.pos });
+      finish("error");
+      setNote(kept ? "Its channel only lets it play on YouTube itself." : "This video can't be played right now.");
+    },
+    (rate) => {
+      const x = st.current;
+      if (rate !== x.rate) { x.rate = rate; if (x.opened) send("speed", { speed: rate, position_s: x.pos }); }
+    },
+  );
+
+  function send(ev: string, extra: Record<string, unknown> = {}) {
+    const it = item.current;
+    if (!it) return;
+    chain.current = chain.current.then(async () => {
+      const r = await post<{ alive: boolean; cmds: Cmd[] }>("/youtube/embed/event", { ev, item_id: it.item_id, ...extra }).catch(() => null);
+      for (const c of r?.cmds ?? []) {
+        if (c.cmd === "stop" && item.current === it) { st.current.closed = true; close(); }
+        else if (c.cmd === "seek" && typeof c.s === "number") say("seekTo", c.s, true);
+      }
+    });
+  }
+
+  // A new item: fresh state, and the dialog shown.
+  useEffect(() => {
+    st.current = { opened: false, closed: false, state: -1, pos: s?.start ?? 0, dur: 0, rate: 1, at: performance.now(), done: new Set() };
+    setUpNext(false); setNote(null);
+    const d = ref.current;
+    if (s && d && !d.open) d.showModal();
+  }, [s]);
+  // Every second, where it is (the tracker counts what was watched from these).
+  useEffect(() => {
+    if (!s) return;
+    const t = window.setInterval(() => {
+      const x = st.current;
+      if (x.opened && !x.closed) send("tick", { position_s: x.pos, duration_s: x.dur || undefined, paused: x.state === YT.PAUSED,
+        buffering: x.state === YT.BUFFERING, speed: x.rate });
+    }, 1000);
+    const leave = () => { finish("quit"); setYouTubeScreen(null); };
+    window.addEventListener("popstate", leave);
+    window.addEventListener("pagehide", leave);
+    return () => { window.clearInterval(t); window.removeEventListener("popstate", leave); window.removeEventListener("pagehide", leave); };
+  }, [s, finish]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The next episode, a moment after this one ends (or at once with the button).
+  useEffect(() => {
+    if (!upNext || !s?.next) return;
+    const t = window.setTimeout(() => playNext(), 6000);
+    return () => window.clearTimeout(t);
+  }, [upNext, s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const playNext = () => {
+    const n = s?.next;
+    if (!n) return;
+    setUpNext(false);
+    void play({ youtube: { video: n.video, ...(s.list ? { list: s.list } : {}), embed: true } }, n.label);
+  };
+
+  if (!s) return null;
+  return (
+    <dialog ref={ref} className="theatre yt-screen" aria-label={s.title} onCancel={(e) => { e.preventDefault(); close(); }}>
+      <header>
+        <div className="theatre-name"><b className="ellipsis">{s.title}</b><span className="ellipsis">YouTube's player</span></div>
+        <button className="round" onClick={close} aria-label="Close" autoFocus><Icon name="x" size={18} /></button>
+      </header>
+      <div className="theatre-screen">
+        <iframe ref={frame} key={s.item_id} title={s.title} onLoad={loaded}
+          src={embed(s.video, { autoplay: 1, fs: 1, color: "white", start: Math.floor(s.start) })}
+          allow="autoplay; fullscreen; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        {note && <div className="yt-note" role="status">{note}</div>}
+        {upNext && s.next && (
+          <div className="yt-next">
+            <span className="faint">Up next</span>
+            <b className="ellipsis">{s.next.label}</b>
+            <div className="hero-actions">
+              <button className="btn primary small" onClick={playNext}><Icon name="play" size={14} />Play now</button>
+              <button className="btn small" onClick={close}>Close</button>
+            </div>
+          </div>
+        )}
+      </div>
     </dialog>
   );
 }

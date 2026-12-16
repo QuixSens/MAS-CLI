@@ -65,7 +65,9 @@ import java.util.Locale
  */
 class PlayerActivity : AppCompatActivity() {
 
-    private class Item(val id: String, val title: String) {
+    private class Skip(val start: Double, val end: Double, val label: String) { var done = false }
+
+    private class Item(val id: String, val title: String, val show: String = "") {
         var opened = false
         var closed = false
         var errorEmitted = false
@@ -73,6 +75,7 @@ class PlayerActivity : AppCompatActivity() {
         var fromZero = false             // the viewer agreed to start a file that cannot be resumed from 0
         var mayContinue = false          // Python will open the next episode after `ended`
         var nextLabel = ""
+        var skips: List<Skip> = emptyList()      // YouTube: parts to pass over (SponsorBlock), each once
         var local = false                // a downloaded file
         var relinks = 0                  // fresh addresses asked for
         var startedAt = System.currentTimeMillis()
@@ -99,6 +102,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var btnSettings: IconButton
     private var centerBar: LinearLayout? = null      // phone: transport buttons in the middle of the picture
     private lateinit var hint: TextView              // phone: brightness / volume while swiping
+    private lateinit var pulse: SeekPulse            // the answer to a skip
     private lateinit var loading: LinearLayout
     private lateinit var loadingText: TextView
     private lateinit var panel: LinearLayout
@@ -112,7 +116,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var cardButtons: LinearLayout
 
     private var player: ExoPlayer? = null
-    private var item: Item? = null
+    @Volatile private var item: Item? = null
     private var mediaItem: MediaItem? = null
     private var httpFactory: DataSourceFactoryHolder? = null
     private var pendingSeekFrom = -1.0
@@ -134,6 +138,7 @@ class PlayerActivity : AppCompatActivity() {
 
     // recovery
     private var retries = 0
+    private var failedAt = -1.0                      // where the last automatic retry began (s); retries reset after playing past it
     private var retryScheduled = false
     private var waitingId = ""                      // the item that did not open, while Python looks for another source
     private var relinkAsked = 0L                    // when Python was asked for a fresh address; 0: it was not
@@ -164,6 +169,7 @@ class PlayerActivity : AppCompatActivity() {
             val p = player
             val it = item
             if (p != null && it != null && it.opened) {
+                if (retries > 0 && p.isPlaying && posS(p) > failedAt + 60) { retries = 0; failedAt = -1.0 }
                 emit("tick") {
                     put("position_s", posS(p)); put("duration_s", durS(p) ?: JSONObject.NULL)
                     put("paused", !p.playWhenReady); put("buffering", p.playbackState == Player.STATE_BUFFERING)
@@ -176,10 +182,22 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private val uiTick = object : Runnable {
-        override fun run() { refreshProgress(); ui.postDelayed(this, 250) }
+        override fun run() { refreshProgress(); passSkips(); ui.postDelayed(this, 250) }
     }
 
     private val hideControls = Runnable { if (canAutoHide()) setControls(false) }
+
+    /** SponsorBlock: playing into a part to pass over jumps to its end, once (going back to it shows it). */
+    private fun passSkips() {
+        val p = player ?: return
+        val it = item ?: return
+        if (!it.opened || it.skips.isEmpty() || !p.isPlaying) return
+        val pos = posS(p)
+        val k = it.skips.firstOrNull { k -> !k.done && pos >= k.start && pos < k.end - 1 } ?: return
+        k.done = true
+        p.seekTo((k.end * 1000).toLong())
+        flash("${k.label} skipped")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -228,6 +246,8 @@ class PlayerActivity : AppCompatActivity() {
         root.addView(playerView, FrameLayout.LayoutParams(-1, -1))
         subView = SubtitleView(this).apply { isFocusable = false }
         root.addView(subView, FrameLayout.LayoutParams(-1, -1))
+        pulse = SeekPulse(this)
+        root.addView(pulse, FrameLayout.LayoutParams(-1, -1))
 
         // top bar
         topBar = LinearLayout(this).apply {
@@ -251,9 +271,9 @@ class PlayerActivity : AppCompatActivity() {
         seekBar = TvSeekBar(this)
         seekRow.addView(timeNow); seekRow.addView(seekBar, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(10f), 0, dp(10f), 0) }); seekRow.addView(timeTotal)
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6f), 0, 0); clipChildren = false; clipToPadding = false }
-        btnPlay = IconButton(this, Icon.PAUSE, "Play / pause", big = true, sizeDp = if (isTv) 52f else 76f)
-        btnBack = IconButton(this, Icon.BACK10, "Back 10 seconds", sizeDp = if (isTv) 44f else 60f)
-        btnFwd = IconButton(this, Icon.FWD10, "Forward 10 seconds", sizeDp = if (isTv) 44f else 60f)
+        btnPlay = IconButton(this, Icon.PAUSE, "Play / pause", big = true, sizeDp = if (isTv) 52f else 66f)
+        btnBack = IconButton(this, Icon.BACK10, "Back 10 seconds", sizeDp = if (isTv) 44f else 50f)
+        btnFwd = IconButton(this, Icon.FWD10, "Forward 10 seconds", sizeDp = if (isTv) 44f else 50f)
         btnNext = IconButton(this, Icon.NEXT, "Next episode").apply { visibility = View.GONE }
         btnSubs = IconButton(this, Icon.SUBS, "Audio and subtitles")
         btnSpeed = IconButton(this, Icon.SPEED, "Playback speed")
@@ -276,15 +296,16 @@ class PlayerActivity : AppCompatActivity() {
             bottomBar.addView(seekRow)
             centerBar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; visibility = View.GONE; alpha = 0f
-                for (b in listOf(btnBack, btnPlay, btnFwd).onEach { it.idle = Color.parseColor("#80000000") }) addView(b, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(22f), 0, dp(22f), 0) })
+                btnPlay.idle = Color.parseColor("#66000000")
+                for (b in listOf(btnBack, btnPlay, btnFwd)) addView(b, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(30f), 0, dp(30f), 0) })
             }
             root.addView(centerBar, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         }
         root.addView(bottomBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
 
-        btnPlay.setOnClickListener { player?.let { togglePlay(it) } }
-        btnBack.setOnClickListener { scrubBy(-10_000) }
-        btnFwd.setOnClickListener { scrubBy(10_000) }
+        btnBack.setOnClickListener { btnBack.nudge(); skipBy(-10_000, quiet = false) }
+        btnFwd.setOnClickListener { btnFwd.nudge(); skipBy(10_000, quiet = false) }
+        btnPlay.setOnClickListener { btnPlay.nudge(); player?.let { togglePlay(it) } }
         btnNext.setOnClickListener { skipToNext() }
         btnSubs.setOnClickListener { openPanel(btnSubs) { pageAudioSubs() } }
         btnSpeed.setOnClickListener { openPanel(btnSpeed) { pageSpeed(root = true) } }
@@ -294,7 +315,7 @@ class PlayerActivity : AppCompatActivity() {
         seekBar.nextFocusUpId = seekBar.id
 
         hint = label(14f, Ui.TEXT, true).apply {
-            background = Ui.round(Ui.SCRIM, dp(18f).toFloat()); setPadding(dp(16f), dp(8f), dp(16f), dp(8f)); visibility = View.GONE
+            background = Ui.round(Ui.SCRIM, dp(18f).toFloat()); setPadding(dp(16f), dp(8f), dp(16f), dp(8f)); visibility = View.GONE; alpha = 0f
         }
         root.addView(hint, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(72f) })
 
@@ -349,8 +370,7 @@ class PlayerActivity : AppCompatActivity() {
                 if (swipe == 1) window.attributes = window.attributes.apply { screenBrightness = swipeLevel.coerceAtLeast(0.01f) }
                 else audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
                     Math.round(swipeLevel * audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)), 0)
-                hint.text = (if (swipe == 1) "Brightness " else "Volume ") + "${Math.round(swipeLevel * 100)}%"
-                hint.visibility = View.VISIBLE
+                showHint((if (swipe == 1) "Brightness " else "Volume ") + "${Math.round(swipeLevel * 100)}%")
                 ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 700)
                 return true
             }
@@ -414,23 +434,35 @@ class PlayerActivity : AppCompatActivity() {
         if (on) {
             root.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             setControls(false)
-            hint.text = "${speedName(p.playbackParameters.speed)} speed"; hint.visibility = View.VISIBLE
-        } else hint.visibility = View.GONE
+            showHint("${speedName(p.playbackParameters.speed)} speed")
+        } else hideHint.run()
     }
 
     /** Double tap: skips without bringing every control over the picture. */
-    private fun skip(ms: Long) {
+    private fun skip(ms: Long) = skipBy(ms, quiet = !controlsVisible)
+
+    /** One skip (it adds up while presses follow each other), answered by the pulse on that side. */
+    private fun skipBy(ms: Long, quiet: Boolean) {
         val p = player ?: return
-        scrubBy(ms, quiet = !controlsVisible)
+        val before = if (scrubTarget >= 0) scrubTarget else p.currentPosition
+        if (scrubTarget >= 0 && (scrubTarget - p.currentPosition) * ms < 0) scrubTarget = p.currentPosition   // turned around: start over
+        scrubBy(ms, quiet = quiet)
+        if (before == scrubTarget) return                   // at the start or the end already
         val by = (scrubTarget - p.currentPosition) / 1000.0
-        flash("${if (ms < 0) "−" else "+"}${Math.round(kotlin.math.abs(by) / 10) * 10} seconds")
+        pulse.show(ms > 0, Math.round(kotlin.math.abs(by) / 10) * 10L)
     }
 
-    private fun flash(text: String) { hint.text = text; hint.visibility = View.VISIBLE; ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 900) }
+    private fun flash(text: String) { showHint(text); ui.removeCallbacks(hideHint); ui.postDelayed(hideHint, 900) }
+
+    private fun showHint(text: String) {
+        hint.text = text
+        if (hint.visibility != View.VISIBLE) { hint.visibility = View.VISIBLE; hint.alpha = 0f; hint.translationY = -dp(6f).toFloat() }
+        hint.animate().cancel(); hint.animate().alpha(1f).translationY(0f).setDuration(140).start()
+    }
 
     private var swipe = 0                           // 0 undecided, 1 brightness, 2 volume, 3 neither
     private var swipeLevel = 0f
-    private val hideHint = Runnable { hint.visibility = View.GONE }
+    private val hideHint = Runnable { hint.animate().cancel(); hint.animate().alpha(0f).setDuration(220).withEndAction { hint.visibility = View.GONE }.start() }
     private val audio by lazy { getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager }
     private fun volume() = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() /
         audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
@@ -490,8 +522,17 @@ class PlayerActivity : AppCompatActivity() {
     private fun start(req: JSONObject) {
         val id = req.getString("item_id")
         val title = req.optString("title", "")
-        item = Item(id, title).also { it.mayContinue = req.optBoolean("may_continue", false) }
-        lastPos = 0.0; lastDur = null; pendingSeekFrom = -1.0; retries = 0; retryScheduled = false; relinkAsked = 0L
+        // what the remembered languages belong to: Python names the show; else the title without " · S01E02"
+        val show = req.optString("show").takeIf { it.isNotEmpty() && it != "null" } ?: title.substringBefore(" · ").trim().lowercase()
+        item = Item(id, title, show).also {
+            it.mayContinue = req.optBoolean("may_continue", false)
+            val sk = req.optJSONArray("skips")
+            it.skips = if (sk == null) emptyList() else (0 until sk.length()).mapNotNull { i ->
+                sk.optJSONObject(i)?.let { o -> Skip(o.optDouble("start"), o.optDouble("end"), o.optString("label", "Sponsor")) }
+                    ?.takeIf { k -> !k.start.isNaN() && !k.end.isNaN() && k.end > k.start }
+            }
+        }
+        lastPos = 0.0; lastDur = null; pendingSeekFrom = -1.0; retries = 0; failedAt = -1.0; retryScheduled = false; relinkAsked = 0L
         stallS = 0; bufferingSince = 0; scrubTarget = -1; forcePassthrough = false
         closePanel(restoreFocus = false); hideCard()
         titleView.text = title
@@ -512,7 +553,8 @@ class PlayerActivity : AppCompatActivity() {
                 val ref = s.optString("url").ifEmpty { s.optString("path") }
                 if (ref.isEmpty()) continue
                 val uri = if (s.optString("url").isNotEmpty()) Uri.parse(ref) else Uri.fromFile(File(ref))
-                val b = MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(subMime(ref))
+                // "format": when the address does not end in it (YouTube's captions: .../timedtext?...&fmt=vtt)
+                val b = MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(subMime(s.optString("format").takeIf { it.isNotEmpty() && it != "null" }?.let { "x.$it" } ?: ref))
                 s.optString("lang").takeIf { it.isNotEmpty() && it != "null" }?.let { b.setLanguage(it) }
                 s.optString("label").takeIf { it.isNotEmpty() }?.let { b.setLabel(it) }
                 var flags = if (s.optBoolean("default", false)) C.SELECTION_FLAG_DEFAULT else 0
@@ -524,8 +566,11 @@ class PlayerActivity : AppCompatActivity() {
         }
         mediaItem = mi.build()
 
-        val audioLang = req.optString("audio_lang").takeIf { it.isNotEmpty() && it != "null" }
-        val subsOn = req.optBoolean("subtitles_on", true)
+        // the launcher's choice (anime: the dub picked for the show) wins; otherwise what the viewer picked last time
+        val audioLang = req.optString("audio_lang").takeIf { it.isNotEmpty() && it != "null" } ?: prefs.audioFor(show)
+        val subsPref = prefs.subsFor(show)
+        val subsOn = req.optBoolean("subtitles_on", true) && subsPref != "off"
+        val subsLang = subsPref?.takeIf { it != "off" }
         val startMs = (req.optDouble("start_s", 0.0).coerceAtLeast(0.0) * 1000).toLong()
         item?.startMs = startMs
         waitingId = ""
@@ -534,6 +579,7 @@ class PlayerActivity : AppCompatActivity() {
             var tp = p.trackSelectionParameters.buildUpon()
             if (audioLang != null) tp = tp.setPreferredAudioLanguage(audioLang)
             if (!subsOn) tp = tp.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            else if (subsLang != null) tp = tp.setPreferredTextLanguage(subsLang)
             p.trackSelectionParameters = tp.build()
         })
     }
@@ -684,6 +730,9 @@ class PlayerActivity : AppCompatActivity() {
         p.seekTo((seconds.coerceAtLeast(0.0) * 1000).toLong())
     }
 
+    /** Python asks whether this screen still has the item (PlayerBridge.isOpen): a closed screen must not stay "Now playing". */
+    fun holds(itemId: String) = item?.id == itemId || waitingId == itemId
+
     fun stopItem(itemId: String) {
         if (item?.id == itemId) closeItem("quit", finishScreen = true)
         else if (item == null && waitingId == itemId) finish()
@@ -734,7 +783,9 @@ class PlayerActivity : AppCompatActivity() {
             val it = item ?: return
             when (state) {
                 Player.STATE_READY -> {
-                    hideLoading(); retries = 0; stallS = 0; bufferingSince = 0
+                    // retries are NOT reset here: a fault that comes back at the same place (the end of a file
+                    // that cannot be read to its last byte) would otherwise reconnect for ever. tick() resets them.
+                    hideLoading(); stallS = 0; bufferingSince = 0
                     if (!it.opened) {
                         if (!p.isCurrentMediaItemSeekable) {
                             if (!it.local) { failOver(it, "not_seekable", "Skipping is not available for this video."); return }
@@ -777,6 +828,8 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
             updateStatus()
+            // the panel was drawn before the player switched tracks: draw it again from what is really playing
+            if (panelOpen && pageStack.lastOrNull()?.first in setOf("audio", "quality", "root")) ui.post { refreshPage() }
             // Sound profile on, audio present, but this TV has no decoder for it: use the original audio (passthrough).
             val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
             if (audio.isNotEmpty() && audio.none { it.isSupported(false) } && currentSoundParams().pcm && !forcePassthrough) {
@@ -789,6 +842,16 @@ class PlayerActivity : AppCompatActivity() {
         override fun onCues(cueGroup: CueGroup) { lastCues = cueGroup; if (!previewSubs) showCues(cueGroup) }
 
         override fun onPlayerError(error: PlaybackException) { handleError(error) }
+    }
+
+    /** The file could not be played to its last second (see handleError): what onEnded does, from the last position. */
+    private fun endedEarly(it: Item, dur: Double) {
+        ui.removeCallbacks(retryRunnable); retryScheduled = false
+        hideLoading()
+        if (it.mayContinue && prefs.autoplayNext) { showUpNext(); return }
+        if (it.mayContinue) { closeItem("quit", finishScreen = true); return }
+        emit("ended") { put("position_s", lastPos); put("duration_s", dur) }
+        closeItem("quit", finishScreen = true)
     }
 
     private fun onEnded(p: ExoPlayer) {
@@ -857,10 +920,20 @@ class PlayerActivity : AppCompatActivity() {
             failOver(it, "not_seekable", "Skipping is not available for this video.")
             return
         }
+        // The last minutes of a file: some hosts cannot send its very end (a range past the last byte, a connection
+        // cut before it). Playing it again only fails again at the same place, so a second failure there is the end.
+        val dur = (p?.let { durS(it) } ?: lastDur)?.also { d -> lastDur = d }
+        if (it.opened && dur != null && kind != Kind.AUDIO_PCM && retries > 0 && kotlin.math.abs(lastPos - failedAt) < 45 &&
+            dur - lastPos < (dur * 0.04).coerceIn(20.0, 300.0)) {
+            Log.w(TAG, "the end of the file cannot be read (${error.errorCodeName} at ${lastPos.toInt()} of ${dur.toInt()} s); treating it as the end")
+            endedEarly(it, dur)
+            return
+        }
         val auto = kind == Kind.NETWORK || kind == Kind.TEMPORARY || (kind == Kind.OTHER && it.opened)
         val limit = if (it.opened) MAX_RETRIES else 1
         if (auto && retries < limit) {
             retries++
+            if (failedAt < 0 || kotlin.math.abs(lastPos - failedAt) >= 45) failedAt = lastPos
             val delay = 1500L * retries
             showLoading(if (it.opened) "Reconnecting…" else "Opening…")
             retryScheduled = true
@@ -1103,11 +1176,19 @@ class PlayerActivity : AppCompatActivity() {
         if (show == controlsVisible) { if (show) scheduleHide(); return }
         controlsVisible = show
         val views = listOfNotNull(topBar, bottomBar, centerBar)
+        val shift = dp(10f).toFloat()
+        fun offset(v: View) = when (v) { topBar -> -shift; bottomBar -> shift; else -> 0f }
         if (show) {
-            views.forEach { it.visibility = View.VISIBLE; it.animate().cancel(); it.animate().alpha(1f).setDuration(160).start() }
+            views.forEach {
+                if (it.visibility != View.VISIBLE) { it.translationY = offset(it); if (it === centerBar) { it.scaleX = 0.94f; it.scaleY = 0.94f } }
+                it.visibility = View.VISIBLE; it.animate().cancel()
+                it.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(200)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
+            }
             scheduleHide()
         } else {
-            views.forEach { v -> v.animate().cancel(); v.animate().alpha(0f).setDuration(220).withEndAction { if (!controlsVisible) v.visibility = View.GONE }.start() }
+            views.forEach { v -> v.animate().cancel(); v.animate().alpha(0f).translationY(offset(v)).setDuration(240)
+                .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction { if (!controlsVisible) v.visibility = View.GONE }.start() }
             if (root.findFocus() != null && !panelOpen && cardKind.isEmpty()) root.requestFocus()
         }
         // keep subtitles clear of the bar while it is up
@@ -1208,7 +1289,10 @@ class PlayerActivity : AppCompatActivity() {
         focusBeforePanel = from ?: root.findFocus()
         pageStack.clear()
         panelOpen = true
+        panel.animate().cancel()
+        if (panel.visibility != View.VISIBLE) { panel.translationX = dp(48f).toFloat(); panel.alpha = 0f }
         panel.visibility = View.VISIBLE
+        panel.animate().translationX(0f).alpha(1f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
         setControls(true); ui.removeCallbacks(hideControls)
         page()
     }
@@ -1216,13 +1300,29 @@ class PlayerActivity : AppCompatActivity() {
     private fun closePanel(restoreFocus: Boolean = true) {
         if (!panelOpen) return
         panelOpen = false
-        panel.visibility = View.GONE
+        panel.animate().cancel()
+        panel.animate().translationX(dp(48f).toFloat()).alpha(0f).setDuration(180).setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction { if (!panelOpen) panel.visibility = View.GONE }.start()
         pageStack.clear()
         endPreviewCue()
         if (restoreFocus) { (focusBeforePanel ?: btnSettings).requestFocus() }
         focusBeforePanel = null
         scheduleHide(); updateStatus()
     }
+
+    /** Draws the open page again from the player's state, keeping the focused row. */
+    private fun refreshPage() {
+        if (!panelOpen) return
+        val focused = (panelList.findFocus() as? MenuRow)?.title
+        val entry = pageStack.lastOrNull() ?: return
+        pendingFocus = focused
+        entry.second.invoke()
+        pendingFocus = null
+    }
+    private var pendingFocus: String? = null
+
+    /** A choice was made: move the mark at once (the player reports the change a moment later, refreshPage then confirms it). */
+    private fun pick(group: List<MenuRow>, chosen: MenuRow) { for (r in group) r.mark(r === chosen) }
 
     /** Back inside the panel: one level up, or close. */
     private fun panelBack() {
@@ -1235,13 +1335,15 @@ class PlayerActivity : AppCompatActivity() {
         panelTitle.text = title; panelFoot.text = foot
         panelList.removeAllViews()
         for (r in rows) panelList.addView(r, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(3f) })
-        val target = rows.firstOrNull { it.title == focusTitle && it.active } ?: rows.firstOrNull { it.checked && it.active } ?: rows.firstOrNull { it.active }
+        val want = pendingFocus ?: focusTitle
+        val target = rows.firstOrNull { it.title == want && it.active } ?: rows.firstOrNull { it.checked && it.active } ?: rows.firstOrNull { it.active }
         target?.post { target.requestFocus() }
     }
 
-    private fun row(title: String, value: String? = null, selected: Boolean = false, chevron: Boolean = false,
+    /** `selected` given: one of several choices (it gets the round mark). */
+    private fun row(title: String, value: String? = null, selected: Boolean? = null, chevron: Boolean = false,
                     enabled: Boolean = true, foot: String? = null, onClick: () -> Unit = {}) =
-        MenuRow(this, title, value, selected, chevron, enabled).apply {
+        MenuRow(this, title, value, selected == true, chevron, enabled, choice = selected != null).apply {
             setOnClickListener { if (enabled) onClick() }
             if (foot != null) setOnFocusChangeListener { _, f -> if (f) panelFoot.text = foot; refresh() }
         }
@@ -1272,29 +1374,48 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pageAudioSubs(focus: String? = null) {
         val p = player ?: return
+        val show = item?.show.orEmpty()
         val rows = ArrayList<MenuRow>()
         val audio = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         rows.add(row("AUDIO", enabled = false))
         if (audio.isEmpty()) rows.add(row("No audio available", enabled = false))
+        val audioRows = ArrayList<MenuRow>()
         for (g in audio) for (i in 0 until g.length) {
             val f = g.getTrackFormat(i)
-            rows.add(row(audioName(f), selected = g.isTrackSelected(i), enabled = g.isTrackSupported(i)) {
-                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i))).build()
-                pageAudioSubs(audioName(f)) })
+            lateinit var r: MenuRow
+            r = row(audioName(f), selected = g.isTrackSelected(i), enabled = g.isTrackSupported(i)) {
+                var tp = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i)))
+                // also as the preferred language: a reconnect or the next episode picks the same one
+                f.language?.takeIf { it.isNotEmpty() && it != "und" }?.let { lang -> tp = tp.setPreferredAudioLanguage(lang); prefs.rememberAudio(show, lang) }
+                p.trackSelectionParameters = tp.build()
+                pick(audioRows, r)
+            }
+            audioRows.add(r); rows.add(r)
         }
         rows.add(row("SUBTITLES", enabled = false))
         val subs = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
         val off = p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) || subs.none { g -> (0 until g.length).any { g.isTrackSelected(it) } }
-        rows.add(row("Off", selected = off) {
-            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); pageAudioSubs("Off") })
+        val subRows = ArrayList<MenuRow>()
+        lateinit var offRow: MenuRow
+        offRow = row("Off", selected = off) {
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+            prefs.rememberSubs(show, "off"); pick(subRows, offRow) }
+        subRows.add(offRow); rows.add(offRow)
         if (subs.isEmpty()) rows.add(row("No subtitles available", enabled = false))
         for (g in subs) for (i in 0 until g.length) {
             val f = g.getTrackFormat(i)
-            rows.add(row(subName(f), selected = !off && g.isTrackSelected(i)) {
-                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i))).build(); pageAudioSubs(subName(f)) })
+            lateinit var r: MenuRow
+            r = row(subName(f), selected = !off && g.isTrackSelected(i)) {
+                var tp = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i)))
+                val lang = f.language?.takeIf { it.isNotEmpty() && it != "und" }
+                if (lang != null) tp = tp.setPreferredTextLanguage(lang)
+                p.trackSelectionParameters = tp.build()
+                prefs.rememberSubs(show, lang ?: "on")
+                pick(subRows, r) }
+            subRows.add(r); rows.add(r)
         }
-        rows.add(row("Subtitle style…", chevron = true) { pageSubStyle() })
+        rows.add(row("Subtitle style", chevron = true) { pageSubStyle() })
         page("audio", "Audio and subtitles", "", focus, { pageAudioSubs() }, rows)
     }
 
@@ -1346,8 +1467,12 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun pageSpeed(root: Boolean = false, focus: String? = null) {
         val p = player ?: return
-        val rows = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).map { s ->
-            row(speedName(s), selected = p.playbackParameters.speed == s) { speed = s; p.setPlaybackSpeed(s); pageSpeed(root, speedName(s)) } }
+        val rows = ArrayList<MenuRow>()
+        for (s in floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)) {
+            lateinit var r: MenuRow
+            r = row(speedName(s), selected = p.playbackParameters.speed == s) { speed = s; p.setPlaybackSpeed(s); pick(rows, r) }
+            rows.add(r)
+        }
         page("speed", "Playback speed", "", focus, { pageSpeed(root) }, rows)
     }
 
@@ -1363,21 +1488,28 @@ class PlayerActivity : AppCompatActivity() {
         val rows = ArrayList<MenuRow>()
         val auto = p.trackSelectionParameters.overrides.values.none { it.type == C.TRACK_TYPE_VIDEO }
         rows.add(row("Auto", selected = auto) {
-            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build(); pageQuality("Auto") })
-        val heights = videoGroups(p).flatMap { g -> (0 until g.length).map { g.getTrackFormat(it).height } }
-        for (g in videoGroups(p)) for (i in 0 until g.length) {
-            val f = g.getTrackFormat(i)
-            val name = (if (f.height > 0) "${f.height}p" else "Video ${i + 1}") + (if (f.bitrate > 0 && heights.count { it == f.height } > 1) "  %.1f Mbps".format(Locale.US, f.bitrate / 1e6) else "")
-            rows.add(row(name, selected = g.isTrackSelected(i) && !auto, enabled = g.isTrackSupported(i)) {
-                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i))).build(); pageQuality(name) })
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build(); pick(rows, rows[0]) })
+        // One row per picture height, highest first: streams such as YouTube's offer each height in several codecs,
+        // so keep the playable one with the most detail and leave the rest out.
+        val tracks = videoGroups(p).flatMap { g -> (0 until g.length).map { Triple(g, it, g.getTrackFormat(it)) } }
+        val best = tracks.withIndex().groupBy { (k, t) -> if (t.third.height > 0) t.third.height else -1 - k }
+            .values.map { same -> same.map { it.value }.maxWith(compareBy({ (g, i, _) -> g.isTrackSupported(i) }, { (g, i, _) -> g.isTrackSelected(i) }, { it.third.bitrate })) }
+            .sortedByDescending { it.third.height }
+        best.forEachIndexed { n, (g, i, f) ->
+            val name = if (f.height <= 0) "Video ${n + 1}" else "${f.height}p" + when { f.height >= 2160 -> "  4K"; f.height >= 720 -> "  HD"; else -> "" }
+            lateinit var r: MenuRow
+            r = row(name, selected = g.isTrackSelected(i) && !auto, enabled = g.isTrackSupported(i)) {
+                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, listOf(i))).build(); pick(rows, r) }
+            rows.add(r)
         }
         page("quality", "Video quality", "", focus, { pageQuality() }, rows)
     }
 
     private fun pageDisplay(focus: String? = null) {
         val names = listOf("Fit" to "Shows the whole picture", "Fill" to "Stretches the picture to the screen", "Zoom" to "Fills the screen and trims the edges")
-        val rows = names.mapIndexed { i, (n, d) -> row(n, selected = prefs.resize == i, foot = d) {
-            prefs.resize = i; playerView.resizeMode = resizeFor(i); pageDisplay(n) } }
+        val rows = ArrayList<MenuRow>()
+        names.forEachIndexed { i, (n, d) -> rows.add(row(n, selected = prefs.resize == i, foot = d) {
+            prefs.resize = i; playerView.resizeMode = resizeFor(i); pick(rows, rows[i]) }) }
         page("display", "Display", "", focus, { pageDisplay() }, rows)
     }
 

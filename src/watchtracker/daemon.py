@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 
-from . import sync
+from . import sync, ytdlp
 from .config import Config
 from .db import kv_set, open_db, transaction
 from .ingest import Ingestor
@@ -208,6 +208,7 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
         last_prune = 0.0
         last_backup = 0.0
         last_watch = 0.0
+        last_ytdlp = 0.0
         watch = PlayerWatch()
         sync_stop = threading.Event()
         threading.Thread(target=sync.loop, args=(paths, cfg, sync_stop), name="watchtracker-sync", daemon=True).start()
@@ -254,6 +255,12 @@ def run(paths: Paths, cfg: Config, *, if_not_running: bool = False, idle_exit_mi
             if now - last_backup > BACKUP_CHECK_EVERY_S:
                 last_backup = now
                 _daily_backup(paths, conn, cfg)
+            if now - last_ytdlp >= 3600:            # reads one small file; the check itself runs on its own thread
+                last_ytdlp = now
+                try:
+                    ytdlp.maybe_check(paths)
+                except Exception:              # never stops tracking
+                    log.exception("yt-dlp update check could not start")
             if idle_exit_minutes and not active and now - last_activity > idle_exit_minutes * 60:
                 log.info("idle for %.0f minutes, exiting", idle_exit_minutes)
                 break

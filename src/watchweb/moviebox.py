@@ -153,6 +153,33 @@ def _years_fit(group: dict, provider: str, year: int | None, kind: str) -> bool:
     return (not own or any(abs(y - year) <= 1 for y in own)) and (not group["_years"] or min(group["_years"]) <= year + 1)
 
 
+
+def _joined_letters(key: str) -> str:
+    """Search results only: "c i d" (from "C.I.D.") and "cid" are one show. Runs of single letters are joined.
+    (Stored work keys stay as they are: changing work_title would split existing works.)"""
+    out, run = [], []
+    for w in key.split():
+        if len(w) == 1 and w.isalpha():
+            run.append(w)
+            continue
+        if run:
+            out.append("".join(run) if len(run) > 1 else run[0]); run = []
+        out.append(w)
+    if run:
+        out.append("".join(run) if len(run) > 1 else run[0])
+    return " ".join(out)
+
+def _dotted(q: str) -> str | None:
+    """An abbreviation as titles often spell it: "CID" -> "C.I.D.", "CID 1998" -> "C.I.D. 1998". Only for a
+    first word of 2 to 5 capital letters (as typed, or the whole short query), so ordinary words are left alone."""
+    words = q.strip().split()
+    if not words:
+        return None
+    w = words[0]
+    if not (2 <= len(w) <= 5 and w.isalpha() and (w.isupper() or (len(words) == 1 and len(w) <= 3))):
+        return None
+    return " ".join([".".join(w.upper()) + "."] + words[1:])
+
 def _text(v):
     """MovieBox text sometimes arrives HTML-escaped ("humanity&apos;s"); the page shows plain text."""
     return html.unescape(v) if isinstance(v, str) else v
@@ -820,6 +847,16 @@ class VideoService:
         started = time.monotonic()
         try:
             items = await self.bridge.acall("search", timeout=SEARCH_ALL_S, provider=p, q=run.query, page=1) or []
+            dotted = _dotted(run.query)
+            if dotted:                        # "CID" is listed as "C.I.D.": the sites' own search does not see that
+                try:
+                    more = await self.bridge.acall("search", timeout=SEARCH_ALL_S, provider=p, q=dotted, page=1) or []
+                except VideoError:
+                    more = []
+                seen = {self.catalog_item(x).get("subject") for x in items if x}
+                extra = [x for x in more if x and self.catalog_item(x).get("subject") not in seen]
+                # typed in capitals ("CID"): the dotted spelling is what was meant, its hits lead; else they follow
+                items = extra + items if run.query.split()[0].isupper() else items + extra
         except VideoError as e:
             _timing(p, "search", started, e.code)
             self._hub_trouble(p, e.code)
@@ -865,7 +902,7 @@ class VideoService:
                 if not v.get("subject") or not v.get("title"):
                     continue
                 kind = "series" if v.get("type") == "series" else "movie"
-                key, year = work_title(v["title"]), _year(v.get("year"))
+                key, year = _joined_letters(work_title(v["title"])), _year(v.get("year"))
                 if not key:
                     continue
                 # A dub's listing has a year of its own (when the dub came out): for shows only its title counts.
@@ -893,7 +930,7 @@ class VideoService:
                 note(g)
                 g["copies"].append({"provider": p, "subject": v["subject"], "title": v["title"], "year": v.get("year"),
                                     "seasons": v.get("seasons"), "poster": v.get("poster")})
-        wanted = work_title(q)
+        wanted = _joined_letters(work_title(q))
         ranked = []
         for g in groups:
             # The richest metadata leads: MovieBox, then 4KHDHub, then the hub sites; a dub's own listing last.
@@ -1355,6 +1392,27 @@ class VideoService:
                 except VideoError:
                     pass
 
+    async def prepare(self, release_token: str) -> dict:
+        """The title page settled on this version: have its link found before Play is pressed. One at a time, and a
+        failure says nothing (Play asks again, and reports what is wrong then)."""
+        done = self.__dict__.setdefault("_prepared", {})
+        if (not self.available or release_token not in self._rel or self.__dict__.get("_preparing")
+                or time.monotonic() - done.get(release_token, -1e9) < 8 * 60):
+            return {"started": False}
+        self._preparing = True
+        try:
+            rel = await self._bridge_release(release_token)
+            began = time.monotonic()
+            await self.bridge.acall("prepare", timeout=60, release_id=rel.bridge_id)
+            done[release_token] = time.monotonic()
+            _timing(rel.provider, "prepare", began, "ok")
+        except VideoError as e:
+            log.info("prepare: %s", e)
+            return {"started": False}
+        finally:
+            self._preparing = False
+        return {"started": True}
+
     async def _resolve_url(self, release_token: str) -> tuple[str, list]:
         for attempt in (1, 2):
             rel = await self._bridge_release(release_token, refresh=attempt == 2)
@@ -1494,6 +1552,7 @@ class VideoService:
         handle = self._open_native(job, {
             "url": d.path.resolve().as_uri(), "headers": {}, "start_s": float(start), "audio_lang": None, "mime": None,
             "title": title + (f" · S{d.season:02d}E{d.episode:02d}" if d.episode else ""),
+            "show": f"title:{(title or '').strip().lower()}",
             "subtitles": [{"path": str(d.path.parent / sub), "lang": "en", "label": "English", "default": True}] if sub else []},
             d.provider, d.subject, d.season, d.episode, d.info)
         job.emit("launched", pid=job.pid, host="downloaded file", source_label="Downloaded",
@@ -2084,6 +2143,8 @@ class VideoService:
             name += f" · S{int(season or 1):02d}E{int(episode):02d}"
         req = {"url": res["url"], "headers": headers, "title": name, "start_s": float(start),
                "subtitles": subs, "audio_lang": None,
+               # what the screen remembers the viewer's audio / subtitle choice for (every episode of the show)
+               "show": f"title:{(res.get('title') or job.label or '').strip().lower()}",
                "mime": "application/dash+xml" if res.get("dash") and not res.get("via_sidecar") else None}
         handle = self._open_native(job, req, rel.provider, rel.subject, season, episode,
                                    {"name": res.get("title"), "stype": res.get("stype"), "year": res.get("year")})

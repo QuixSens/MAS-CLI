@@ -101,6 +101,16 @@ foreach ($f in 'watchtracker.toml', 'metadata.toml') {
     $src = Join-Path $Root "config\$f"
     if (Test-Path $src) { Copy-Item $src $cfg }
 }
+# YouTube: yt-dlp's pure-Python archive (the version this PC uses), checked against the release's SHA-256 list. The app
+# imports it (watchtracker.ytdlp.library); newer releases are fetched on the phone itself.
+$py = Join-Path $Root 'vendor\python\python.exe'
+$env:PYTHONPATH = Join-Path $Root 'src'
+$ytArchive = & $py -s -c "from watchtracker import ytdlp; from watchtracker.paths import Paths; print(ytdlp.fetch_archive(Paths.default()))"
+Remove-Item Env:PYTHONPATH
+if ($LASTEXITCODE -or -not $ytArchive -or -not (Test-Path $ytArchive)) { throw 'could not get the yt-dlp archive for YouTube' }
+$ytDest = Join-Path $StageAssets 'vendor\yt-dlp'
+New-Item -ItemType Directory -Force -Path $ytDest | Out-Null
+Copy-Item $ytArchive (Join-Path $ytDest 'yt-dlp') -Force
 "staged: python $((Get-ChildItem $StagePy -Recurse -File | Measure-Object).Count) files, assets $((Get-ChildItem $StageAssets -Recurse -File | Measure-Object).Count) files"
 
 # ---- signing (release) ---------------------------------------------------------------------

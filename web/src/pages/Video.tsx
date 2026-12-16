@@ -302,6 +302,12 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
     if (query.get("go") !== "1") return;                     // once: Back, or a reload, must not start it again
     go(titlePath(subject, query.get("e")), { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The version Play would start: have its link found while the page is read, so Play starts sooner.
+  useEffect(() => {
+    if (!release) return;
+    const timer = window.setTimeout(() => void post("/video/prepare", { release_id: release }).catch(() => {}), 1200);
+    return () => window.clearTimeout(timer);
+  }, [release]);
   const armedHere = !!armed && !!selKey && (armed === "any" || armed === selKey);
   useEffect(() => {
     if (!armedHere || !t || !sel || busy) return;

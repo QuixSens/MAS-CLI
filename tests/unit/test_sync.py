@@ -271,6 +271,25 @@ class Merging(unittest.TestCase):
         self.settle()
         self.assertEqual(self.keys(self.phone)["trakt"], {})
 
+    def test_youtube_channels_and_follows_travel_and_settle(self):
+        from watchtracker import yt_sync
+        uc, pl = "UC" + "a" * 22, "PL" + "b" * 20
+        d = yt_sync.load(self.pc.web)
+        yt_sync.put(d, "subs", uc, {"title": "TVF", "added": 1})
+        yt_sync.put(d, "follows", pl, {"title": "Kota Factory", "added": 1})
+        yt_sync.save(self.pc.web, d)
+        self.settle()
+        p = yt_sync.load(self.phone.web)
+        self.assertEqual((list(p["subs"]), list(p["follows"])), ([uc], [pl]))
+        n = self.shared.writes
+        self.settle()
+        self.assertEqual(self.shared.writes, n)                       # nothing more to say: no writes
+        time.sleep(0.01)
+        yt_sync.drop(p, "subs", uc)                                   # removed on the phone
+        yt_sync.save(self.phone.web, p)
+        self.settle()
+        self.assertEqual((yt_sync.load(self.pc.web)["subs"], list(yt_sync.load(self.pc.web)["follows"])), ({}, [pl]))
+
     def test_connections_a_version_without_them_passed_over_are_picked_up(self):
         catalog_keys.save(self.pc.web, "trakt", "client_id", "b" * 64)
         self.pc.sync()

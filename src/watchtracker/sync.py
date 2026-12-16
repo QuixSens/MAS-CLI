@@ -4,7 +4,8 @@ Files in the shared place (watchtracker.sync_drive: the app's hidden folder in t
 
     <device>.<YYYY-MM>.json.gz   the viewing sessions this device recorded in that month
     <device>.state.json.gz       what is not a session: removals, manual "watched" marks, the watchlist,
-                                 the Trakt / TMDB connections
+                                 the Trakt / TMDB connections,
+                                 the followed YouTube shows and subscribed channels (yt_sync.py)
 
 Why it needs no locks and no conflict handling:
   * a file has one writer, its device; the others only read it, and a file is always replaced whole;
@@ -36,7 +37,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import catalog_keys, identity, progress, works
+from . import catalog_keys, identity, progress, works, yt_sync
 from .db import kv_get, kv_set, now_ms, open_db, transaction
 from .parse import normalize_title
 
@@ -468,6 +469,8 @@ def run_once(conn, cfg, transport, dev: dict, web: Path | None = None) -> dict:
                 pulled += (import_state if m.group(2) == "state" else import_sessions)(conn, cfg, doc)
                 if web and isinstance(doc.get("catalog"), dict):
                     pulled += catalog_keys.merge(web, doc["catalog"])
+                if web and isinstance(doc.get("youtube"), dict) and m.group(1) != dev["id"]:
+                    pulled += yt_sync.merge(web, doc["youtube"])
                 kv_set(conn, _seen_key(name), remote[name])
         except (ValueError, KeyError, TypeError, AttributeError, sqlite3.IntegrityError) as e:
             log.warning("skipped %s: %s: %s", name, type(e).__name__, e)     # one bad file must not stop the rest
@@ -478,7 +481,8 @@ def run_once(conn, cfg, transport, dev: dict, web: Path | None = None) -> dict:
     files = {f"{dev['id']}.{month}.json.gz": pack(dev, "sessions", {"sessions": s})
              for month, s in export_sessions(conn, dev["id"]).items()}
     files[f"{dev['id']}.state.json.gz"] = pack(dev, "state", {
-        **export_state(conn), **({"catalog": c} if web and (c := catalog_keys.export(web)) else {})})
+        **export_state(conn), **({"catalog": c} if web and (c := catalog_keys.export(web)) else {}),
+        **({"youtube": y} if web and (y := yt_sync.export(web)) else {})})
     for name in remote:              # a month whose history was removed altogether
         m = NAME_RE.match(name)
         if m and m.group(1) == dev["id"] and name not in files and name not in skipped:

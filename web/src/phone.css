@@ -39,10 +39,20 @@ html.phone .toasts { left: 14px; right: 14px; top: 10px; width: auto; max-width:
   display: flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 999px; width: max-content; max-width: calc(100vw - 24px);
   background: rgba(26, 26, 28, 0.82); backdrop-filter: blur(24px) saturate(1.4); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-.phone-nav a { display: flex; align-items: center; justify-content: center; height: 46px; min-width: 50px; padding: 0 14px; border-radius: 999px; color: var(--text-2); font-weight: 650; font-size: 14px; transition: background 0.3s, color 0.2s; }
-.phone-nav a span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width 0.4s var(--ease), margin 0.4s var(--ease); }
-.phone-nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
-.phone-nav a[aria-current="page"] span { max-width: 90px; margin-left: 8px; }
+.phone-nav a { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 46px; min-width: 50px; padding: 0 14px; border-radius: 999px; color: var(--text-2); font-weight: 650; font-size: 14px; transition: color 0.28s var(--ease); }
+.phone-nav a svg { transition: transform 0.35s var(--ease); }
+.phone-nav a:active svg { transform: scale(0.84); transition-duration: 0.08s; }
+.phone-nav a span { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width 0.4s var(--ease), margin 0.4s var(--ease), opacity 0.25s; }
+.phone-nav a:not([aria-current="page"]) { min-width: 42px; padding: 0 9px; }
+.phone-nav a[aria-current="page"] { color: var(--accent-ink); flex-shrink: 0; }
+.phone-nav a[aria-current="page"] svg { animation: tab-pop 0.42s var(--ease); }
+.phone-nav a[aria-current="page"] span { max-width: 90px; margin-left: 8px; opacity: 1; transition-delay: 0s, 0s, 0.08s; }
+/* the one moving highlight (PhoneNav places it); the tabs sit above it */
+.phone-nav-pill { position: absolute; left: 0; top: 50%; height: 46px; margin-top: -23px; border-radius: 999px; background: var(--accent); opacity: 0; pointer-events: none; will-change: transform, width; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+@keyframes tab-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+/* a page that a tab opens comes in softly */
+html.phone .content { animation: page-in 0.32s var(--ease); }
+@keyframes page-in { from { opacity: 0; } }   /* opacity only: a transform would re-anchor fixed sheets inside the page */
 .phone-top { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; height: 58px; padding: 0 14px; pointer-events: none; }
 .phone-top > * { pointer-events: auto; }
 
@@ -166,4 +176,13 @@ html.phone .theatre header { padding: 0 14px; }
 html.phone .theatre-name { flex-direction: column; gap: 0; }
 html.phone .theatre-screen iframe { border-radius: 0; }
 html.phone .theatre-list { justify-content: flex-start; padding: 3px 14px; }
+/* A phone on its side has ~380 px of height: the picture takes all of it, close floats beside it, the other videos are a scroll below. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html.phone .theatre[open] { display: block; overflow-y: auto; scrollbar-width: none; padding: 0; scroll-snap-type: y proximity; }
+  html.phone .theatre::-webkit-scrollbar { display: none; }
+  html.phone .theatre header { position: fixed; top: 10px; right: 10px; z-index: 2; padding: 0; }
+  html.phone .theatre-name { display: none; }
+  html.phone .theatre-screen { height: 100vh; height: 100dvh; scroll-snap-align: start; }
+  html.phone .theatre-list { padding: 16px 14px 20px; scroll-snap-align: end; }
+}
 html.phone .add-form { padding: 0; background: none; }

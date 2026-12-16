@@ -38,7 +38,16 @@ $pipEnv = @{
     PIP_NO_INPUT = '1'; PYTHONNOUSERSITE = '1'; TMP = $tmp; TEMP = $tmp
 }
 
+# Update-Web runs this after every pull: work whose inputs did not change is skipped (a stamp file records
+# what it was done from), so an update that changed a page takes seconds, not minutes (2026-12-15).
+function Test-Stamp([string]$Stamp, [string]$Value) {
+    (Test-Path -LiteralPath $Stamp) -and ((Get-Content -LiteralPath $Stamp -Raw -ErrorAction SilentlyContinue) -as [string]).Trim() -eq $Value
+}
+
 function Install-Target([string]$Requirements, [string]$Target) {
+    $hash = (Get-FileHash -LiteralPath $Requirements -Algorithm SHA256).Hash
+    $stamp = Join-Path $Target '.wt-requirements'
+    if (Test-Stamp $stamp $hash) { Write-Host "up to date: $Target"; return }
     $staging = "$Target.new"
     if (Test-Path -LiteralPath $staging) { Remove-Item -Recurse -Force -LiteralPath $staging }
     $code = Invoke-WtChild -FilePath $Python -Environment $pipEnv -ArgumentList @(
@@ -48,6 +57,7 @@ function Install-Target([string]$Requirements, [string]$Target) {
     # Swap only once the new set is complete, so a failed install never leaves a half environment.
     if (Test-Path -LiteralPath $Target) { Remove-Item -Recurse -Force -LiteralPath $Target }
     Move-Item -LiteralPath $staging -Destination $Target
+    Set-Content -LiteralPath $stamp -Value $hash -Encoding ASCII
     Write-Host "installed $Target"
 }
 
@@ -63,11 +73,28 @@ if (-not $SkipFrontend) {
     $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
     $nodeEnv = @{ TMP = $tmp; TEMP = $tmp; npm_config_fund = 'false'; npm_config_audit = 'false';
                   npm_config_update_notifier = 'false' }
-    foreach ($step in @('ci', 'run build')) {
+    # npm ci deletes and re-creates node_modules (tens of thousands of files, slow under antivirus scanning):
+    # only when the lock file changed. The build: only when the web sources differ from the last build.
+    $lockHash = (Get-FileHash -LiteralPath (Join-Path $web 'package-lock.json') -Algorithm SHA256).Hash
+    $lockStamp = Join-Path $web 'node_modules\.wt-lock'
+    $tree = ''
+    $git = Get-Command git.exe -ErrorAction SilentlyContinue
+    if ($git) {
+        $tree = (& $git.Source -C $Root rev-parse HEAD:web 2>$null) -as [string]
+        $dirty = (& $git.Source -C $Root status --porcelain -- web 2>$null) -as [string]
+        if ($LASTEXITCODE -ne 0 -or $dirty) { $tree = '' }          # local edits: always build
+    }
+    $buildStamp = Join-Path $web 'dist\.wt-tree'
+    $steps = @()
+    if (-not (Test-Stamp $lockStamp $lockHash)) { $steps += 'ci' } else { Write-Host 'up to date: web\node_modules' }
+    if (-not $tree -or ($steps.Count -gt 0) -or -not (Test-Stamp $buildStamp $tree)) { $steps += 'run build' } else { Write-Host 'up to date: web\dist' }
+    foreach ($step in $steps) {
         $code = Invoke-WtChild -FilePath $cmd -ArgumentList @('/d', '/c', "npm $step") -Environment $nodeEnv -WorkingDirectory $web
         if ($code -ne 0) { throw "npm $step failed ($code)" }
+        if ($step -eq 'ci') { Set-Content -LiteralPath $lockStamp -Value $lockHash -Encoding ASCII }
+        if ($step -eq 'run build' -and $tree) { Set-Content -LiteralPath $buildStamp -Value $tree -Encoding ASCII }
     }
-    Write-Host "built $web\dist"
+    if ($steps -contains 'run build') { Write-Host "built $web\dist" }
 }
 
 if (-not $SkipBridge) {

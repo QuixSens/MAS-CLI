@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { ApiError, get, post, type FailureDetail, type Job } from "./api";
 import { clock } from "./format";
 import { isApp, isPhone } from "./tv/tv";
-import { setPlaying } from "./player";
+import { setPlaying, setYouTubeScreen } from "./player";
 import { friendly, said } from "./wording";
 
 // What the play toasts call the player: the desktop opens mpv, the Android app its own player screen.
@@ -294,7 +294,8 @@ export type PlayTarget =
   | { anime: { anilist: number; episode: number; audio?: "sub" | "dub"; source?: string } }
   | { video: { release_id: string; caption_id?: string } }
   | { download: { download_id: string } }
-  | { drive: { file_id: string } };
+  | { drive: { file_id: string } }
+  | { youtube: { video: string; list?: string; embed?: boolean } };
 
 const WAITING = new Set(["resolving", "launching"]);
 
@@ -327,16 +328,25 @@ export function usePlay(onDone?: () => void) {
         // Anime: anime-sh searches providers and resolves hosts first (several seconds).
         const slow = "anime" in target || "video" in target || job.kind === "anime" || job.kind === "video";
         const deadline = Date.now() + (slow ? 120000 : 25000);
-        while (WAITING.has(job.state) && Date.now() < deadline) {
+        while (WAITING.has(job.state) && Date.now() < deadline && !(job.embed && "item_id" in job.embed)) {
           await new Promise((r) => setTimeout(r, 600));
           job = await get<Job>(`/jobs/${job.id}`);
           const line = jobStatus(job);
           if (WAITING.has(job.state)) update(tid, { kind: "info", title: PLAYER().opening, body: line ? `${label} · ${line}` : label }, 0);
         }
-        if (job.state === "failed") {
+        // Our player could not open a YouTube video: YouTube's own player in the page takes over (tracked the same).
+        if (job.state === "failed" && job.embed && "fallback" in job.embed && "youtube" in target) {
+          update(tid, { kind: "info", title: PLAYER().opening, body: `${label} · Opening in YouTube's player…` }, 0);
+          job = await post<Job>("/play", { youtube: { ...target.youtube, embed: true }, from_start: !!opts.fromStart });
+        }
+        if (job.embed && "item_id" in job.embed) {
+          setYouTubeScreen(job.embed);
+          update(tid, { kind: "success", title: PLAYER().playing, body: job.label || label }, 4000);
+        } else if (job.state === "failed") {
           const why = friendly(job.message, null);
           console.warn("could not play:", job.message, job.details);
-          update(tid, { kind: "error", title: "Can't play this right now", body: label }, 10000);
+          // The YouTube pages show only this note: it carries the reason.
+          update(tid, { kind: "error", title: "Can't play this right now", body: "youtube" in target ? why : label }, 10000);
           setFailure({ message: why, details: job.details ?? [] });
         } else if (job.state === "ended" || job.state === "cancelled") {
           update(tid, { kind: "info", title: PLAYER().closed, body: label }, 6000);

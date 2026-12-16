@@ -24,6 +24,7 @@ class ResumePlan:
     # anime-sh   open the show in anime-sh (`app_args`)
     # moviebox   resume from MovieBox-TUI's Continue Watching (short-lived stream links)
     # drive      a Google Drive file: the website plays it through its local server (`target` = file id)
+    # youtube    a YouTube video: the website plays it through yt-dlp (`target` = video id)
     # unavailable  no playable source is known
     route: str
     target: str | None = None
@@ -53,6 +54,8 @@ def resume_plan(conn, cfg: Config, media_id: int, *, from_start: bool = False) -
                          " ORDER BY last_seen DESC LIMIT 1", (m["id"],)).fetchone()
         if s is not None:
             return ResumePlan(m["id"], label, pos, "drive", target=s["locator"].split(":", 1)[1], target_kind="other")
+    if key.startswith("youtube:") and not key.startswith("youtube:list:"):
+        return ResumePlan(m["id"], label, pos, "youtube", target=key.split(":", 1)[1], target_kind="url")
     for s in conn.execute(
             "SELECT * FROM media_source WHERE media_id=? AND replayable=1 ORDER BY last_seen DESC", (m["id"],)):
         if s["kind"] == "file" and Path(s["locator"]).exists():

@@ -13,6 +13,7 @@ every load. Image bytes stay in `Images` (cache\\web\\img).
 from __future__ import annotations
 
 import json
+import re
 import logging
 import os
 import threading
@@ -28,6 +29,9 @@ MAX_ENTRIES = 20_000
 
 def _now() -> int:
     return int(time.time() * 1000)
+
+
+YT_KEY = re.compile(r"youtube:([\w-]{11})")
 
 
 class Artwork:
@@ -76,7 +80,15 @@ class Artwork:
     def lookup(self, key: str) -> dict | None:
         with self._lock:
             e = self._data().get(key)
-        return e if e and (e.get("poster") or e.get("banner")) else None
+        if e and (e.get("poster") or e.get("banner")):
+            return e
+        # A YouTube video's picture follows from its id, so every device has it, also for history it never played
+        # itself (the remembered entries above exist only on the device that played the video).
+        m = YT_KEY.fullmatch(key or "")
+        if m:
+            url = f"https://i.ytimg.com/vi/{m.group(1)}/hqdefault.jpg"
+            return {"poster": url, "banner": url}
+        return None
 
     def missing(self, key: str) -> bool:
         with self._lock:

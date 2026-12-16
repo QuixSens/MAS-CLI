@@ -578,6 +578,26 @@ def cmd_sync(ctx: Ctx) -> int:
     return 0
 
 
+def cmd_ytdlp(ctx: Ctx) -> int:
+    from . import ytdlp
+    a = ctx.args.action
+    if a == "update":
+        print(f"update: {ytdlp.check(ctx.paths, 'manual')}")
+    elif a == "rollback":
+        print("rolled back" if ytdlp.rollback(ctx.paths) else "no earlier version to go back to")
+    st = ytdlp.status(ctx.paths)
+    print(f"yt-dlp {st['version']}  ({st['path']})")
+    prev = (st.get("previous") or {}).get("version")
+    if prev:
+        print(f"kept for rollback: {prev}")
+    if st.get("checked_at"):
+        print("last checked: " + time.strftime("%Y-%m-%d %H:%M", time.localtime(st["checked_at"])))
+    if st.get("bad"):
+        print("not used again: " + ", ".join(st["bad"]))
+    print(f"JavaScript engine: {ytdlp.js_runtime(ctx.paths) or 'none'}")
+    return 0
+
+
 def cmd_launch(ctx: Ctx) -> int:
     a = ctx.args
     app = a.app
@@ -813,6 +833,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-idle-exit", action="store_true")
     add("stop", cmd_stop, "Stop the background ingester.")
 
+    s = add("ytdlp", cmd_ytdlp, "The YouTube extractor: which version is used, update it now, or go back one version.")
+    s.add_argument("action", nargs="?", choices=["status", "update", "rollback"], default="status")
     s = add("sync", cmd_sync, "Import app history and write newer canonical progress back to the apps.")
     s.add_argument("app", choices=["anime-sh", "moviebox", "all"], nargs="?", default="all")
     s.add_argument("--dry-run", action="store_true")

@@ -106,8 +106,10 @@ def find_edge() -> Path | None:
 
 def edge_command(edge: Path, root: Path, url: str) -> list[str]:
     # InPrivate app window on the project-local profile (the user's choice, 2026-10-21).
+    # InPrivate never stores the window's size, so without --start-maximized every
+    # start opened Edge's default half-size app window.
     return [str(edge), f"--user-data-dir={root / 'data' / 'browser'}", "--profile-directory=WatchTracker",
-            "--inprivate", f"--app={url}", "--no-first-run", "--no-default-browser-check",
+            "--inprivate", f"--app={url}", "--start-maximized", "--no-first-run", "--no-default-browser-check",
             "--disable-background-mode"]
 
 

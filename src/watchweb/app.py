@@ -57,6 +57,7 @@ from .moviebox import PROVIDER_ERROR, PROVIDER_LABEL, PROVIDERS as VIDEO_PROVIDE
 from .security import COOKIE, SESSION_TTL_S, Envelope, Sessions
 from .settings import SettingsError, WebSettings
 from .thumbs import Frames
+from .youtube import Unavailable as YouTubeUnavailable, YouTube, valid_list, valid_video
 
 # How long a work whose identification found nothing (or two candidates) waits before it is tried again.
 IDENTIFY_RETRY_S = {"none": 7 * 86400, "ambiguous": 7 * 86400, "error": 3600}
@@ -151,11 +152,15 @@ class WebApp:
         self.player_host = player_host
         if player_host is not None:
             player_host.bind(paths)
+        from .tvplayer import WebPlayerHost
+        self.web_host = WebPlayerHost()           # the page's own YouTube frame, when our players cannot open a video
+        self.web_host.bind(paths)
         self.platform = ("android-phone" if android == "android-phone" else "android-tv") if player_host is not None \
             else "desktop"
         on_tv = player_host is not None
         self.features = {"local": not on_tv, "downloads": self.platform != "android-tv", "inspect": not on_tv, "drive": not on_tv,
-                         "stop_any": on_tv, "sync_connect": not on_tv}
+                         "stop_any": on_tv, "sync_connect": not on_tv,
+                         "youtube": not on_tv or self.platform == "android-phone"}
         code, _, name = os.environ.get("WATCHWEB_APP_VERSION", "").partition(" ")
         self.updater = app_update.Updater(paths, "phone", int(code), name) \
             if self.platform == "android-phone" and code.isdigit() and int(code) else None
@@ -202,6 +207,9 @@ class WebApp:
         self.video.choices_for, self.video.record_choice = self._choices_for, self._record_choice
         self.video.session_eof = self._session_eof
         self.video.same_titles = self._same_video_titles
+        self.youtube = YouTube(paths, cfg, self.jobs, self.images, self.ro, artwork=self.artwork, player_host=player_host,
+                               web_host=self.web_host)     # played via yt-dlp in our players; YouTube's frame if that fails
+        self.youtube.session_eof = self._session_eof
         routes = [
             Route("/launch", self.launch),
             Route("/_launcher/token", self.launcher_token, methods=["POST"]),
@@ -264,6 +272,8 @@ class WebApp:
             Route("/api/v1/video/register", self.api(self.video_register, body=True), methods=["POST"]),
             Route("/api/v1/video/releases", self.api(self.video_releases)),
             Route("/api/v1/video/captions", self.api(self.video_captions)),
+            Route("/api/v1/video/prepare", self.api(self.video_prepare, body=True), methods=["POST"]),
+            Route("/api/v1/anime/prepare", self.api(self.anime_prepare, body=True), methods=["POST"]),
             Route("/api/v1/video/copies", self.api(self.video_copies)),
             Route("/api/v1/video/seasons", self.api(self.video_seasons)),
             Route("/api/v1/video/download", self.api(self.video_download, body=True, feature="downloads"), methods=["POST"]),
@@ -279,6 +289,21 @@ class WebApp:
             Route("/api/v1/app/update", self.api(self.app_update_status, feature="app_update")),
             Route("/api/v1/app/update/check", self.api(self.app_update_check, body=True, feature="app_update"), methods=["POST"]),
             Route("/api/v1/app/update/download", self.api(self.app_update_download, body=True, feature="app_update"), methods=["POST"]),
+            Route("/api/v1/youtube/search", self.api(self.youtube_search, feature="youtube")),
+            Route("/api/v1/youtube/show", self.api(self.youtube_show, feature="youtube")),
+            Route("/api/v1/youtube/following", self.api(self.youtube_following, feature="youtube")),
+            Route("/api/v1/youtube/follow", self.api(self.youtube_follow, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/embed/event", self.api(self.youtube_embed_event, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/settings", self.api(self.youtube_settings, feature="youtube")),
+            Route("/api/v1/youtube/subscriptions", self.api(self.youtube_subscriptions, feature="youtube")),
+            Route("/api/v1/youtube/channel", self.api(self.youtube_channel, feature="youtube")),
+            Route("/api/v1/youtube/cookies", self.api(self.youtube_cookies, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/prefetch", self.api(self.youtube_prefetch, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/signin", self.api(self.youtube_signin, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/subscriptions/import", self.api(self.youtube_subs_import, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/subscriptions/add", self.api(self.youtube_subs_add, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/subscriptions/remove", self.api(self.youtube_subs_remove, body=True, feature="youtube"), methods=["POST"]),
+            Route("/api/v1/youtube/settings", self.api(self.youtube_set_settings, body=True, feature="youtube"), methods=["POST"]),
             Route("/api/v1/drive", self.api(self.drive_status, feature="drive")),
             Route("/api/v1/drive/connect", self.api(self.drive_connect, body=True, feature="drive"), methods=["POST"]),
             Route("/api/v1/drive/disconnect", self.api(self.drive_disconnect, body=True, feature="drive"), methods=["POST"]),
@@ -304,6 +329,7 @@ class WebApp:
         views.ANIME_IN_WEB["enabled"] = self.anime.available
         views.VIDEO_IN_WEB["enabled"] = self.video.available
         views.DRIVE_IN_WEB["enabled"] = bool(self.features.get("drive"))
+        views.YOUTUBE_IN_WEB["enabled"] = bool(self.features.get("youtube"))
         self.starlette = Starlette(routes=routes, exception_handlers={404: self.not_found, 405: self.not_allowed},
                                    lifespan=self._lifespan)
         self.asgi = Envelope(self.starlette, port_ref=lambda: self.port, sessions=self.sessions,
@@ -321,6 +347,8 @@ class WebApp:
             from . import tvplayer
             loop = asyncio.get_running_loop()
             tvplayer.on_giveup = lambda: loop.call_soon_threadsafe(self._give_up)
+        if self.features.get("youtube"):
+            threading.Thread(target=lambda: self.youtube.repair_titles(self.rw), name="youtube-titles", daemon=True).start()
         if self.platform == "android-phone":
             self._continuing = asyncio.create_task(self.video.continue_downloads())
         try:
@@ -333,6 +361,7 @@ class WebApp:
             await run_in_threadpool(self.artwork.flush)
             if self.player_host is not None:
                 await self.player_host.aclose()      # open items end with "quit", the instance says bye
+            await self.web_host.aclose()
             await run_in_threadpool(self.drive.stop)    # the local rclone server
             self.jobs.stop()
 
@@ -406,6 +435,10 @@ class WebApp:
     def _end_player(self, job):
         """Stop a job's player (blocking). anime-sh is told first, so that it does not roll on to the next episode."""
         pid = job.pid
+        h = getattr(job._proc, "handle", None)
+        if h is not None and h.host is self.web_host:     # the page's YouTube frame: its "pid" is this very server
+            h.stop()
+            return player_ctl.StopResult(pid or 0, "closed", 0)
         if job.kind == "anime" and job._handle is not None:
             job._handle.quit()
         with self.ro() as c:
@@ -1194,12 +1227,23 @@ class WebApp:
         """One validated target: local (a file id from a scan), media (a title the
         tracker knows; anime titles go to anime-sh, MovieBox titles to the bridge),
         anime (AniList id + episode) or video (a release id from a release list)."""
-        b = _obj(body, {"local", "media", "anime", "video", "download", "drive", "from_start"})
+        b = _obj(body, {"local", "media", "anime", "video", "download", "drive", "youtube", "from_start"})
         from_start = b.get("from_start", False)
         if not isinstance(from_start, bool):
             raise BadRequest("from_start must be true or false")
-        if sum(k in b for k in ("local", "media", "anime", "video", "download", "drive")) != 1:
-            raise BadRequest("name exactly one target: local, media, anime, video, download or drive")
+        if sum(k in b for k in ("local", "media", "anime", "video", "download", "drive", "youtube")) != 1:
+            raise BadRequest("name exactly one target: local, media, anime, video, download, drive or youtube")
+        if "youtube" in b:
+            self._need("youtube", "YouTube")
+            t = _obj(b["youtube"], {"video", "list", "embed"}, {"video"})
+            if not isinstance(t.get("embed", False), bool):
+                raise BadRequest("embed must be true or false")
+            try:
+                video, lst = valid_video(t["video"]), valid_list(t["list"]) if t.get("list") is not None else None
+            except ValueError as e:
+                raise BadRequest(str(e)) from None
+            job = await self.youtube.play(video, lst, from_start=from_start, embed=t.get("embed", False))
+            return (500 if job.state == "failed" and job.embed is None else 202), job.dto()
         if "drive" in b:
             self._need("drive", "My Drive")
             t = _obj(b["drive"], {"file_id"}, {"file_id"})
@@ -1235,6 +1279,11 @@ class WebApp:
                 # never a hard-coded sub: the tracker's row knows the episode, not the audio.
                 audio, _why = await self.anime.preferred_audio(aid)
                 return await self._play_anime(aid, ep, audio, None, from_start, label=plan.label)
+            if plan.route == "youtube":
+                self._need("youtube", "YouTube")
+                lst = await run_in_threadpool(self._youtube_list_of, media_id)
+                job = await self.youtube.play(plan.target, lst, from_start=from_start, media_id=media_id)
+                return (500 if job.state == "failed" else 202), job.dto()
             if plan.route == "drive":
                 self._need("drive", "My Drive")
                 try:
@@ -1255,6 +1304,148 @@ class WebApp:
                 job = await self.video.play_identity(key, from_start=from_start, label=plan.label)
                 return 202, job.dto()
         return await run_in_threadpool(self._play_file, b, from_start)
+
+    def _youtube_list_of(self, media_id: int) -> str | None:
+        """The playlist (show) a YouTube episode belongs to, so Next / Previous work when it is resumed."""
+        with self.ro() as c:
+            r = c.execute("SELECT p.identity_key FROM media m JOIN media p ON p.id = m.parent_id WHERE m.id = ?",
+                          (media_id,)).fetchone()
+        key = r[0] if r is not None else ""
+        return key.split(":", 2)[2] if key.startswith("youtube:list:") else None
+
+    # ------------------------------------------------------------ YouTube
+    async def _yt(self, coro):
+        try:
+            return await coro
+        except YouTubeUnavailable as e:
+            log.info("youtube: %s", e)
+            raise BadRequest("YouTube is not answering right now; please try again in a moment", 502, "youtube_unavailable") from None
+
+    async def youtube_search(self, request):
+        q = (request.query_params.get("q") or "").strip()
+        if not q:
+            return {"shows": [], "videos": []}
+        if len(q) > 200:
+            raise BadRequest("search text is too long")
+        return await self._yt(self.youtube.search(q))
+
+    async def youtube_show(self, request):
+        try:
+            lst = valid_list(request.query_params.get("list"))
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        return await self._yt(self.youtube.show(lst))
+
+    async def youtube_following(self, request):
+        return await self.youtube.following()
+
+    async def youtube_follow(self, request, body):
+        b = _obj(body, {"list", "on"}, {"list", "on"})
+        try:
+            lst = valid_list(b["list"])
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        if not isinstance(b["on"], bool):
+            raise BadRequest("on must be true or false")
+        return await self._yt(self.youtube.follow(lst, b["on"]))
+
+    def youtube_embed_event(self, request, body):
+        """What YouTube's frame in the page did (a C1 event); the answer says what the page should do now."""
+        b = _obj(body, {"ev", "item_id", "position_s", "duration_s", "from_s", "to_s", "paused", "buffering", "speed", "reason",
+                        "code", "message"},
+                 {"ev", "item_id"})
+        if b["ev"] not in ("opened", "tick", "pause", "resume", "seek", "speed", "ended", "error", "closed"):
+            raise BadRequest("unknown event")
+        ev = {"ev": b["ev"], "item_id": _str(b["item_id"], "item_id", max_len=64)}
+        for k in ("position_s", "duration_s", "from_s", "to_s", "speed"):
+            v = b.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e7:
+                ev[k] = float(v)
+        for k in ("paused", "buffering"):
+            if isinstance(b.get(k), bool):
+                ev[k] = b[k]
+        for k in ("reason", "code", "message"):
+            if isinstance(b.get(k), str):
+                ev[k] = b[k][:200]
+        return self.web_host.event(ev)
+
+    async def youtube_subscriptions(self, request):
+        return await self.youtube.subscriptions()
+
+    def youtube_subs_import(self, request, body):
+        b = _obj(body, {"text"}, {"text"})
+        r = self.youtube.import_subscriptions(_str(b["text"], "text", max_len=60_000))
+        if not r["added"] and not r["channels"]:
+            raise BadRequest("no YouTube channels in that file", 400, "no_channels")
+        return r
+
+    async def youtube_channel(self, request):
+        cid = request.query_params.get("id") or ""
+        if not re.match(r"^UC[\w-]{22}$", cid):
+            raise BadRequest("id must be a YouTube channel id")
+        page = _q_int(request, "page", 0, 0, 400)
+        return await self._yt(self.youtube.channel(cid, page))
+
+    async def youtube_subs_add(self, request, body):
+        b = _obj(body, {"channel"}, {"channel"})
+        try:
+            return await self._yt(self.youtube.subscribe(_str(b["channel"], "channel", max_len=300)))
+        except ValueError as e:
+            raise BadRequest(str(e), 400, "not_a_channel") from None
+
+    def youtube_subs_remove(self, request, body):
+        b = _obj(body, {"channel"}, {"channel"})
+        return self.youtube.unsubscribe(_str(b["channel"], "channel", max_len=40))
+
+    def youtube_settings(self, request):
+        return self.youtube.settings()
+
+    def youtube_set_settings(self, request, body):
+        b = _obj(body, {"skip_sponsors"}, {"skip_sponsors"})
+        if not isinstance(b["skip_sponsors"], bool):
+            raise BadRequest("skip_sponsors must be true or false")
+        return self.youtube.set_settings(b["skip_sponsors"])
+
+    def youtube_cookies(self, request, body):
+        b = _obj(body, {"text"}, {"text"})
+        text = b["text"]
+        if not isinstance(text, str) or len(text) > 60_000:
+            raise BadRequest("that is not a cookies file")
+        try:
+            return self.youtube.set_cookies(text)
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+
+    async def video_prepare(self, request, body):
+        b = _obj(body, {"release_id"}, {"release_id"})
+        return await self.video.prepare(_str(b["release_id"], "release_id", max_len=32))
+
+    async def anime_prepare(self, request, body):
+        b = _obj(body, {"anilist", "episode", "audio", "source"}, {"anilist", "episode"})
+        aid = _int(b["anilist"], "anilist", 1, 10**9)
+        audio = b.get("audio")
+        if audio is None:
+            audio, _why = await self.anime.preferred_audio(aid)
+        try:
+            episode = valid_episode(b["episode"])
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        return await self.anime.prepare(aid, episode, audio=audio, sid=b.get("source"))
+
+    def youtube_prefetch(self, request, body):
+        b = _obj(body, {"video"}, {"video"})
+        try:
+            video = valid_video(b["video"])
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        return self.youtube.prefetch(video)
+
+    def youtube_signin(self, request, body):
+        _obj(body, set())
+        try:
+            return self.youtube.start_sign_in()
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
 
     def _stream_copy(self, media_id: int) -> tuple[str, str] | None:
         """(identity key, label) of another source's copy of this film / episode that the website can stream."""
@@ -1404,6 +1595,13 @@ class WebApp:
     def player_stop(self, request, body):
         """Stop the player of an active session (Now playing), whoever started it - also one that hangs."""
         _obj(body or {}, set())
+        cur = self.web_host.current
+        if cur is not None and cur.alive and cur._session is not None and cur._session.sid == request.path_params["session_id"]:
+            for j in self.jobs.active():                  # the page's YouTube frame (never this server's own pid)
+                if getattr(j._proc, "handle", None) is cur:
+                    j._stopping = True
+            cur.stop()
+            return {"ok": True, "pid": None, "how": "closed", "ms": 0}
         if self.player_host is not None:
             raise BadRequest("stop it from the player screen", 409, "not_on_desktop")
         with self.ro() as c:
@@ -2203,6 +2401,9 @@ class WebApp:
         return Response(hit[0], media_type=hit[1], headers=IMAGE_CACHE)
 
     def _now_playing(self, c) -> list[dict]:
+        if self.player_host is not None:
+            self.player_host.reap()          # a screen Android closed without a word is not "Now playing"
+        self.web_host.reap()                 # nor a page that closed with YouTube's frame in it
         rows = c.execute(
             "SELECT s.id, s.media_id, s.source_app, s.launcher, s.started_at, s.last_position, s.last_position_at,"
             " s.duration, s.active_seconds, s.paused, i.pid FROM playback_session s"

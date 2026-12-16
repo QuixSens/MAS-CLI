@@ -184,6 +184,17 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
     return [...nums].sort((a, b) => a - b).map((n) => ({ n, available: avail.size === 0 ? null : avail.has(`${n}`), state: tracker[`${n}`] }));
   }, [episodes.data, detail.data, tracker]);
 
+  // The episode Play would start: find its stream while the page is read, so Play starts sooner.
+  const soon = episodes.data ? (grid.filter((g) => g.state && !g.state.watched && g.state.resume_target > 0)
+    .sort((x, y) => (y.state!.last_watched_at ?? 0) - (x.state!.last_watched_at ?? 0))[0]
+    ?? grid.find((g) => !g.state?.watched && g.available !== false))?.n : undefined;
+  const aniId = detail.data?.anilist;
+  useEffect(() => {
+    if (aniId == null || soon == null) return;
+    const timer = window.setTimeout(() => void post("/anime/prepare",
+      { anilist: aniId, episode: soon, audio, ...(source ? { source } : {}) }).catch(() => {}), 1200);
+    return () => window.clearTimeout(timer);
+  }, [aniId, soon, audio, source]);
   const known = detail.data;
   const look = useLook(known && !isTv() ? animeAsk(known.title, known.format, known.year) : null);
   if (!valid) return <ErrorState error={new Error("bad id")} />;

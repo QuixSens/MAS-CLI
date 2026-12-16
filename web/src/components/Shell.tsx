@@ -17,7 +17,7 @@ export type Mode = "anime" | "video";
 const ROOTS = new Set(["home", "movies", "series", "anime", "watchlist", "search"]);
 const MAIN: { page: string; label: string }[] = [
   { page: "home", label: "Home" }, { page: "movies", label: "Movies" }, { page: "series", label: "Series" },
-  { page: "anime", label: "Anime" }, { page: "watchlist", label: "My List" },
+  { page: "anime", label: "Anime" }, { page: "youtube", label: "YouTube" }, { page: "watchlist", label: "My List" },
 ];
 const LIBRARY: { page: string; label: string; icon: string }[] = [
   { page: "continue", label: "Continue watching", icon: "resume" },
@@ -133,19 +133,52 @@ const PHONE_NAV: { page: string; label: string; icon: string; also?: string[] }[
   { page: "home", label: "Home", icon: "home" },
   { page: "movies", label: "Browse", icon: "compass", also: ["series", "title", "find", "work"] },
   { page: "anime", label: "Anime", icon: "sparkle" },
+  { page: "youtube", label: "YouTube", icon: "youtube" },
   { page: "search", label: "Search", icon: "search" },
   { page: "more", label: "Library", icon: "library", also: ["watchlist", "continue", "history", "downloads", "stats", "settings"] },
 ];
 
 /** The phone's tabs: a floating pill at the thumb; the tab you are on spells out its name. */
 export function PhoneNav({ page }: { page: string }) {
+  const nav = useRef<HTMLElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const at = useRef<{ x: number; w: number } | null>(null);
+  const active = PHONE_NAV.findIndex((n) => page === n.page || !!n.also?.includes(page));
+  // One light pill that glides to the tab you chose. It follows the tab while the labels open and close
+  // (their width changes for 0.4 s), on a spring, so it never jumps; with reduced motion it simply moves.
+  useLayoutEffect(() => {
+    const n = nav.current, p = pill.current;
+    if (!n || !p) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, last = performance.now();
+    const until = last + 700;
+    const step = (now: number) => {
+      const a = n.querySelector<HTMLElement>('a[aria-current="page"]');
+      if (!a) { p.style.opacity = "0"; return; }
+      const target = { x: a.offsetLeft, w: a.offsetWidth };
+      const cur = at.current;
+      if (!cur || still) at.current = target;
+      else {
+        const k = 1 - Math.exp(-(now - last) / 65);       // ~65 ms time constant: quick, no overshoot
+        at.current = { x: cur.x + (target.x - cur.x) * k, w: cur.w + (target.w - cur.w) * k };
+      }
+      last = now;
+      p.style.opacity = "1";
+      p.style.transform = `translateX(${at.current.x}px)`;
+      p.style.width = `${at.current.w}px`;
+      if (now < until && !still) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
   return (
-    <nav className="phone-nav" aria-label="Main">
-      {PHONE_NAV.map((n) => {
-        const on = page === n.page || !!n.also?.includes(page);
+    <nav className="phone-nav" aria-label="Main" ref={nav}>
+      <span className="phone-nav-pill" ref={pill} aria-hidden="true" />
+      {PHONE_NAV.map((n, i) => {
+        const on = i === active;
         return (
           <a key={n.page} href={`#/${n.page}`} aria-label={n.label} aria-current={on ? "page" : undefined}
-            onClick={() => { if (page === n.page) window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            onClick={() => { if (on) window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             <Icon name={n.icon} size={21} solid={on && n.icon !== "search"} /><span>{n.label}</span>
           </a>
         );

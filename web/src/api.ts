@@ -3,7 +3,8 @@
 
 import { friendly } from "./wording";
 
-export type Origin = "anime" | "moviebox" | "local" | "drive" | "url" | "other";
+import type { YouTubeScreenItem } from "./player";
+export type Origin = "anime" | "moviebox" | "local" | "drive" | "youtube" | "url" | "other";
 export type Status = "watched" | "in_progress" | "started" | "unwatched";
 
 export interface PlayCapability {
@@ -211,6 +212,8 @@ export interface Job {
   details?: FailureDetail[];
   target: Record<string, unknown>;
   events: JobEvent[];
+  /** YouTube: `fallback` = our players could not open it (the page may play it in YouTube's frame); else what that frame plays. */
+  embed?: { fallback: true } | YouTubeScreenItem;
 }
 
 /** What one source did in a play that failed. */

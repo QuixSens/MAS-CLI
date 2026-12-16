@@ -669,3 +669,36 @@ class MpvVersusTv(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LostScreen(TvTrackerCase):
+    """The player is this process on a phone: a session whose `end` never came must not stay "Now playing"."""
+
+    def test_open_session_stays_active(self):
+        s = self.sim()
+        s.opened()
+        s.play(4)
+        s.pause()
+        self.ing.GHOST_QUIET_MS = -60_000                 # the manual clock runs a few seconds ahead of now
+        self.ingest(closed=False)
+        self.assertEqual(self.one_session()["state"], "active")
+
+    def test_session_the_tracker_no_longer_has_is_closed_at_its_checkpoint(self):
+        s = self.sim()
+        s.opened()
+        s.play(4)
+        s.pause()
+        self.tracker.session("item1").done = True        # the screen went away; its `closed` never arrived
+        self.ing.GHOST_QUIET_MS = -60_000                 # the manual clock runs a few seconds ahead of now
+        self.ingest(closed=False)
+        row = self.one_session()
+        self.assertNotEqual(row["state"], "active")
+        self.assertAlmostEqual(row["last_position"], 4.0, delta=1.01)
+
+    def test_recent_session_waits(self):
+        s = self.sim()
+        s.opened()
+        s.play(2)
+        self.tracker.session("item1").done = True
+        self.ingest(closed=False)                         # nothing heard for less than two minutes: not yet
+        self.assertEqual(self.one_session()["state"], "active")

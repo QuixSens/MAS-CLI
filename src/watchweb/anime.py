@@ -45,6 +45,7 @@ from .anilist import (AniListError, aired_through, clean_synopsis, main_studio, 
 log = logging.getLogger("watchweb.anime")
 
 MAX_ACTIVE = 3
+PREPARED_TTL_S = 8 * 60             # a stream found ahead of Play is trusted this long
 DEDUPE_S = 4.0
 CURRENT_JOB: contextvars.ContextVar = contextvars.ContextVar("anime_job", default=None)
 
@@ -551,6 +552,7 @@ class AnimeService:
                 job.emit("resume_sync", episode=episode, updated=report.get("updated", 0),
                          note=report.get("note"), items=report.get("items", []))
             job.emit("resolving", stage="sources", episode=episode)
+            self._ready_streams(c)
             await c.playback.play_and_track(anime, episode, audio=audio, source=source)
             if job.state != "cancelled":
                 job.state = "ended"
@@ -572,6 +574,57 @@ class AnimeService:
             job.emit("failed", episode=job.episode, error=job.message)
             if self.player_host is not None:
                 self.player_host.nothing_follows()
+
+    async def prepare(self, aid: int, episode: float, *, audio: str = "sub", sid=None) -> dict:
+        """The show's page is open: find the first stream of the episode Play would start, and hand it to that play.
+        Held for a few minutes; a failure says nothing (Play looks again, and reports what is wrong then)."""
+        c = await self.container()
+        source = self._source(aid, sid)
+        refs = [source.ref()] if source else None
+        lang = self._audio(audio)
+        ready = self._ready_streams(c)
+        key = (aid, float(episode), str(lang), bool(refs), str(refs))
+        held = ready.get(key)
+        if self.__dict__.get("_preparing") or (held and time.monotonic() - held[0] < PREPARED_TTL_S):
+            return {"started": False}
+        self._preparing = True
+        try:
+            anime = await self._get(c, aid)
+            walk = self._walk(anime, float(episode), lang, refs, allow_local=True)
+            try:
+                async for item in walk:
+                    ready[key] = (time.monotonic(), item)
+                    break
+            finally:
+                await walk.aclose()
+        except Exception as e:  # noqa: BLE001 - only a head start
+            log.info("anime prepare %s ep %g: %s", aid, episode, e)
+        finally:
+            self._preparing = False
+        return {"started": key in ready}
+
+    def _ready_streams(self, c) -> dict:
+        """Puts what was prepared in front of anime-sh's walk over sources (its own walk follows, should that stream
+        not play). Done on the service instance, so the engine itself is unchanged."""
+        if self.__dict__.get("_ready_for") is c.playback:
+            return self._ready
+        ready: dict = {}
+        walk = c.playback._candidate_streams
+
+        async def prepared_first(anime, episode_number, audio, refs=None, *, allow_local=False, report=None):
+            aid = getattr(anime.id, "anilist", None)
+            held = ready.pop((aid, float(episode_number), str(audio), bool(refs), str(refs)), None)
+            first = held[1] if held and time.monotonic() - held[0] < PREPARED_TTL_S else None
+            if first is not None:
+                if report is not None:
+                    report.seen_streams.add(first[1].url)
+                yield first
+            async for item in walk(anime, episode_number, audio, refs, allow_local=allow_local, report=report):
+                yield item
+
+        c.playback._candidate_streams = prepared_first
+        self._ready_for, self._ready, self._walk = c.playback, ready, walk
+        return ready
 
     def stop(self, job) -> str:
         job._stopping = True

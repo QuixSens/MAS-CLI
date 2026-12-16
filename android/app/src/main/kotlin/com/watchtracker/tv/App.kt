@@ -147,6 +147,11 @@ class App : Application() {
             dist.deleteRecursively()
             if (assets.list("wt/web")?.contains("dist") == true) copyTree("wt/web/dist", dist, true)
             webUpdated = true   // MainActivity clears the WebView's HTTP cache once: no stale index.html after an update
+            // programs the app brings (yt-dlp's archive: watchtracker.ytdlp.baseline); newer ones it fetches live elsewhere
+            if (assets.list("wt")?.contains("vendor") == true) {
+                File(wt, "vendor").deleteRecursively()
+                copyTree("wt/vendor", File(wt, "vendor"), true)
+            }
         }
         if (assets.list("wt")?.contains("config") == true) copyTree("wt/config", File(wt, "config"), false)
         stampFile.writeText(stamp)

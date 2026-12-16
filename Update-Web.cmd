@@ -2,9 +2,10 @@
 rem Updates this copy of Matinee to the latest code on GitHub and restarts
 rem the website. Double-click it. Your own data (data\) is never touched.
 rem
-rem Website-only changes: pull + rebuild the website (fast).
-rem Changes to the MovieBox/anime-sh patches, the pinned downloads or the mpv
-rem player scripts: also re-runs Setup-WatchTracker (a few minutes).
+rem Website-only changes: pull + rebuild what changed (seconds; unchanged parts are skipped).
+rem Player scripts changed: they are copied into the player (seconds).
+rem MovieBox/anime-sh patches or the pinned downloads changed: also re-runs
+rem Setup-WatchTracker (several minutes; rare).
 
 rem "git pull" may replace this very file while cmd is still reading it, so the
 rem work is done by a copy in %TEMP%.
@@ -25,6 +26,9 @@ where git >nul 2>nul || (echo git was not found. Install Git for Windows first. 
 echo ==^> Stopping the website
 call Stop-Web.cmd >nul 2>nul
 
+set "BEFORE="
+for /f %%h in ('git rev-parse HEAD 2^>nul') do set "BEFORE=%%h"
+
 echo ==^> Downloading the latest code
 git pull --ff-only
 if errorlevel 1 (
@@ -35,16 +39,30 @@ if errorlevel 1 (
     goto :fail
 )
 
-rem Full setup when the patches, pinned downloads or player scripts changed since
-rem the last full setup (or no full setup was recorded yet).
+rem Full setup when the patches or pinned downloads changed since the last full
+rem setup. Without a record of one (a copy set up before records were kept), what
+rem this pull brought decides: the copy worked before it.
 set "MARK=data\last-full-setup.txt"
 set "LAST="
 if exist "%MARK%" set /p LAST=<"%MARK%"
+if not defined LAST set "LAST=%BEFORE%"
 set "FULL=1"
 if defined LAST (
     git cat-file -e "%LAST%^{commit}" 2>nul && (
-        git diff --quiet %LAST% HEAD -- patches config/dependencies.json src/mpv && set "FULL="
+        git diff --quiet %LAST% HEAD -- patches config/dependencies.json && set "FULL="
     )
+)
+
+rem The player's scripts and settings: a copy, no setup needed.
+if not defined FULL (
+    set "MPVSYNC=1"
+    if defined BEFORE git diff --quiet %BEFORE% HEAD -- src/mpv && set "MPVSYNC="
+)
+if defined MPVSYNC (
+    echo ==^> Updating the player
+    robocopy "src\mpv\portable_config" "vendor\mpv\portable_config" /E /NJH /NJS /NFL /NDL /NP >nul
+    if errorlevel 8 goto :fail
+    copy /y "src\mpv\mpv\fonts.conf" "vendor\mpv\mpv\fonts.conf" >nul
 )
 
 if defined FULL (

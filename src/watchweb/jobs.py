@@ -73,13 +73,16 @@ class Job:
     _wanted: dict | None = None                       # video: the release (attributes) a fallback stays close to
     _start_at: float | None = None                    # video: takes over from a film whose link died, at this position
     _on_playing: object = None                        # () -> None, once, when the tracker saw playback start
+    # youtube: {"fallback": True} = our players could not open it, the page may ask for YouTube's frame;
+    # {"item_id", "video", ...} = the page plays it in YouTube's frame (the screen of tvplayer.WebPlayerHost)
+    embed: dict | None = None
 
     def dto(self) -> dict:
         return {"id": self.id, "kind": self.kind, "target": self.target, "label": self.label,
                 "start": self.start, "created_at": int(self.created_at * 1000), "state": self.state,
                 "pid": self.pid, "session_id": self.session_id, "exit_code": self.exit_code,
                 "message": self.message, "episode": self.episode, "details": self.details,
-                "events": self.events[-40:]}
+                "events": self.events[-40:], **({"embed": self.embed} if self.embed is not None else {})}
 
     def emit(self, kind: str, **data) -> None:
         """A structured status event (anime jobs); the newest 200 are kept."""
@@ -152,6 +155,21 @@ class Jobs:
             for old in sorted(self._jobs.values(), key=lambda j: j.created_at)[:-KEEP_JOBS]:
                 if old.state not in ("launching", "playing"):
                     self._jobs.pop(old.id, None)
+        self._spawn_mpv(job, path, start, extra)
+        return job
+
+    def relaunch(self, job: Job, path: str, *, start: float, extra: list[str] | None = None) -> bool:
+        """The same job's player once more, with other options. Not when the viewer has started something else since."""
+        with self._lock:
+            newer = any(j.created_at > job.created_at and j.state in ACTIVE for j in self._jobs.values())
+        if newer or job._stopping:
+            job.state, job.message = "ended", "stopped"
+            return False
+        job.state = "launching"
+        self._spawn_mpv(job, path, start, extra)
+        return job.state != "failed"
+
+    def _spawn_mpv(self, job: Job, path: str, start: float, extra: list[str] | None) -> None:
         try:
             self.ensure_daemon()
             extra = list(self.mpv_extra_args) + list(extra or [])
@@ -162,13 +180,12 @@ class Jobs:
         except Exception as e:  # noqa: BLE001 - reported to the page, logged here
             log.exception("could not start mpv for %s", job.id)
             job.state, job.message = "failed", f"could not start mpv: {e}"
-            return job
-        job._proc, job.pid = proc, proc.pid
+            return
+        job._proc, job.pid, job._exited_at = proc, proc.pid, None
         job._attached_at = time.time()
-        log.info("job %s: mpv pid %s for %r at %.1fs", job.id, proc.pid, label, start)
+        log.info("job %s: mpv pid %s for %r at %.1fs", job.id, proc.pid, job.label, start)
         self.supersede(job)
         self._wake.set()
-        return job
 
     def stop(self):
         self._stop = True

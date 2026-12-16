@@ -27,6 +27,7 @@ local nav = require 'nav'
 local thumbs = require 'thumbs'
 local diag = require 'diag'
 local recover = require 'recover'
+local ytdirect = require 'ytdirect'
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -65,6 +66,7 @@ local prefs = {
     autonext = true,       -- let the next episode follow on by itself (anime-sh does; off holds the player at the end)
     sleep = nil,           -- { until = wall-clock epoch, label } a timed sleep timer outlives the player (anime-sh starts a new one per episode)
     series = {},           -- per show: { alang, slang, speed, autoskip, intro = { s, e } }, keyed by series_key()
+    yt_quality = nil,      -- YouTube: the quality chosen last (1080 for "1080p"); the website opens the next video at it
 }
 for k, v in pairs(sound.custom_default) do prefs.custom[k] = v end
 
@@ -75,7 +77,7 @@ local function load_prefs()
     fh:close()
     local t = utils.parse_json(txt or "")
     if type(t) ~= "table" then return end
-    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep", "graphics" }) do
+    for _, k in ipairs({ "volume", "mute", "fullscreen", "sound", "alang", "slang", "remaining", "skip", "autonext", "sleep", "graphics", "yt_quality" }) do
         if t[k] ~= nil then prefs[k] = t[k] end
     end
     if type(t.series) == "table" then prefs.series = t.series end
@@ -358,7 +360,12 @@ local function duration() return prop("duration") end
 local function seek_by(sec)
     if S.can_seek == false then toast("Skipping is not available for this video") return end
     cmd("seek", tostring(sec), "relative+exact")
-    S.seekflash = { t0 = now(), dir = sec < 0 and -1 or 1, text = (sec < 0 and "-" or "+") .. tostring(abs(sec)) .. "s" }
+    -- presses in a row add up ("20 seconds", "30 seconds"); turning around starts again
+    local dir, t = sec < 0 and -1 or 1, now()
+    local sf = S.seekflash
+    local total = (sf and sf.dir == dir and t - sf.t0 < 0.9) and sf.total + abs(sec) or abs(sec)
+    S.seekflash = { t0 = t, born = (sf and sf.dir == dir and t - sf.t0 < 0.9) and sf.born or t, dir = dir, total = total,
+                    text = string.format("%d seconds", total) }
     S.last_move = now()
     request()
 end
@@ -767,10 +774,114 @@ end
 
 local function toggle_help_page() S.help = true end
 
+-- ------------------------------------------------------------------ YouTube (played through yt-dlp)
+-- mpv keeps yt-dlp's answer for the open video: its formats give the qualities and audio languages to offer, like
+-- YouTube's own settings. A choice opens the video again at the same moment with exactly that format.
+local yt_cache = { path = nil }
+local CODEC_RANK = { vp09 = 3, vp9 = 3, avc1 = 2, av01 = 1 }
+
+local function youtube_info()
+    local path = mp.get_property("path") or ""
+    if not path:match("^https://www%.youtube%.com/") then return nil end
+    local raw = mp.get_property("user-data/mpv/ytdl/json-subprocess-result")
+    local j = ytdirect.info(path)     -- opened from an answer already at hand: mpv's ytdl hook has none for it
+    local raw_len = j and ("direct " .. tostring(j.requested_formats[1].format_id) .. " " .. tostring(j.requested_formats[2].format_id))
+        or (raw and #raw)
+    if yt_cache.path == path and yt_cache.raw_len == raw_len then return yt_cache.info end
+    if not j then
+        local r = raw and utils.parse_json(raw)
+        j = r and r.stdout and utils.parse_json(r.stdout)
+    end
+    local info = nil
+    if type(j) == "table" and type(j.formats) == "table" then
+        info = { qualities = {}, langs = {}, video = nil, lang = nil, json = j }
+        local best = {}                 -- nominal height -> { id, rank, tbr, label }
+        for _, f in ipairs(j.formats) do
+            local note = type(f.format_note) == "string" and f.format_note or ""
+            local nominal, label = note:match("^((%d+)p%d*)")
+            if f.vcodec and f.vcodec ~= "none" and f.format_id and label then
+                local h = tonumber(label)
+                local rank = CODEC_RANK[tostring(f.vcodec):sub(1, 4)] or 0
+                local b = best[h]
+                if not b or rank > b.rank or (rank == b.rank and (f.tbr or 0) > b.tbr) then
+                    best[h] = { id = f.format_id, rank = rank, tbr = f.tbr or 0, label = nominal }
+                end
+            end
+            if f.acodec and f.acodec ~= "none" and (not f.vcodec or f.vcodec == "none") and type(f.language) == "string" then
+                info.langs[f.language] = true
+            end
+        end
+        for h, b in pairs(best) do info.qualities[#info.qualities + 1] = { h = h, id = b.id, label = b.label } end
+        table.sort(info.qualities, function(a, b) return a.h > b.h end)
+        local req = type(j.requested_formats) == "table" and j.requested_formats or { j }
+        for _, f in ipairs(req) do
+            if f.vcodec and f.vcodec ~= "none" then info.video = f.format_id info.height = tonumber(tostring(f.format_note or ""):match("^(%d+)p")) end
+            if f.acodec and f.acodec ~= "none" and type(f.language) == "string" then info.lang = f.language end
+        end
+        local n = 0
+        for _ in pairs(info.langs) do n = n + 1 end
+        info.lang_count = n
+    end
+    yt_cache = { path = path, raw_len = raw_len, info = info }
+    return info
+end
+
+local function yt_open(video_id, lang)
+    local a = lang and ("+ba[language=" .. lang .. "]/" .. video_id .. "+ba") or "+ba"
+    setp("ytdl-format", video_id .. a .. "/b")        -- also what a second try asks yt-dlp for
+    local pos = prop("time-pos") or 0
+    local yt = youtube_info()
+    if yt then ytdirect.request(prop("path"), yt.json, video_id, lang) end
+    cmd("loadfile", prop("path"), "replace", "-1", string.format("start=%.2f", pos))
+end
+
+local function quality_name(q)            -- as YouTube writes it: "1080p60" with "HD", "2160p" with "4K"
+    return q.label, (q.h >= 2160 and "4K") or (q.h >= 720 and "HD") or nil
+end
+
+local function menu_quality()
+    local yt = youtube_info()
+    local items = { { t = "title", label = "Quality" } }
+    for _, q in ipairs(yt and yt.qualities or {}) do
+        local label, hint = quality_name(q)
+        items[#items + 1] = { t = "item", label = label, hint = hint, sel = yt.height == q.h, close = true, fn = function()
+            prefs.yt_quality = q.h
+            save_soon()
+            if yt.height ~= q.h then yt_open(q.id, yt.lang_count > 1 and yt.lang or nil) toast(label, { dur = 1.2 }) end
+        end }
+    end
+    items[#items + 1] = { t = "note", label = "Your choice is kept for the next videos." }
+    return items
+end
+
+local function menu_yt_audio()
+    local yt = youtube_info()
+    local items = { { t = "title", label = "Audio language" } }
+    local list = {}
+    for l in pairs(yt and yt.langs or {}) do list[#list + 1] = l end
+    table.sort(list, function(a, b) return (LANGS[a:lower()] or a) < (LANGS[b:lower()] or b) end)
+    for _, l in ipairs(list) do
+        local base = l:lower():match("^(%a+)")
+        items[#items + 1] = { t = "item", label = LANGS[l:lower()] or LANGS[base or ""] or l, sel = yt.lang == l, close = true, fn = function()
+            if yt.lang ~= l and yt.video then remember_lang("audio", base) yt_open(yt.video, l) end
+        end }
+    end
+    return items
+end
+
 build_settings = function()
     local items = { { t = "title", label = "Settings" } }
     local spd = prop("speed") or 1
+    local yt = youtube_info()
+    if yt and #yt.qualities > 0 then
+        local cur
+        for _, q in ipairs(yt.qualities) do if q.h == yt.height then cur = quality_name(q) end end
+        items[#items + 1] = { t = "sub", label = "Quality", hint = cur, menu = function() local m = menu_quality() m[1].back = true return m end }
+    end
     items[#items + 1] = { t = "sub", label = "Playback speed", hint = spd == 1 and "Normal" or speed_text(spd), menu = function() local m = menu_speed() m[1].back = true return m end }
+    if yt and yt.lang_count > 1 then
+        items[#items + 1] = { t = "sub", label = "Audio language", hint = yt.lang and (LANGS[yt.lang:lower()] or yt.lang), menu = function() local m = menu_yt_audio() m[1].back = true return m end }
+    end
     items[#items + 1] = { t = "sub", label = "Audio", hint = (function() for _, t in ipairs(tracks("audio")) do if t.selected then return (track_label(t, "audio")) end end end)(),
         menu = function() local m = menu_audio() m[1].back = true return m end }
     items[#items + 1] = { t = "sub", label = "Subtitles", hint = (function() for _, t in ipairs(tracks("sub")) do if t.selected then return (track_label(t, "sub")) end end return "Off" end)(),
@@ -1586,12 +1697,28 @@ local function render()
         end
     end
     if S.seekflash then
-        local a = (t - S.seekflash.t0) / 0.7
+        -- a soft disc on that side, three chevrons lit one after the other, the total below; fades in and out
+        local sf = S.seekflash
+        local a = (t - sf.t0) / 0.9
         if a >= 1 then S.seekflash = nil else
-            local op = (1 - a) ^ 1.2
-            local cx = S.seekflash.dir < 0 and w * 0.22 or w * 0.78
-            cv:circle(cx, h / 2, 40 * k, "0A0B10", 0.6 * op)
-            cv:text(cx, h / 2, S.seekflash.text, 17 * k, C.text, op, 5, { bold = true })
+            local fade_in = math.min(1, (t - sf.born) / 0.12)
+            local op = fade_in * (a < 0.6 and 1 or (1 - (a - 0.6) / 0.4) ^ 1.4)
+            local cx, cy = sf.dir < 0 and w * 0.2 or w * 0.8, h / 2
+            local grow = 1 + 0.08 * math.min(1, (t - sf.t0) / 0.25)
+            cv:circle(cx, cy, 58 * k * grow, "0A0B10", 0.42 * op)
+            local ring = math.min(1, (t - sf.t0) / 0.4)                      -- the press itself: a ring that widens and fades
+            if ring < 1 then cv:circle(cx, cy, 58 * k * (0.6 + 0.5 * ring), "FFFFFF", 0.1 * (1 - ring) * op) end
+            local sz, gap = 8 * k, 13 * k
+            for i = 0, 2 do
+                local order = sf.dir > 0 and i or 2 - i
+                local phase = ((t - sf.born) / 0.6 - order / 3) % 1
+                local lit = 0.3 + 0.7 * math.max(0, 1 - phase * 3)
+                local x = cx + (i - 1) * gap
+                local d = sf.dir
+                local pts = { { x - d * sz * 0.45, cy - 12 * k - sz * 0.8 }, { x + d * sz * 0.45, cy - 12 * k }, { x - d * sz * 0.45, cy - 12 * k + sz * 0.8 } }
+                cv:path(ass.stroke(pts, 2.4 * k), "F5F3EF", op * lit)
+            end
+            cv:text(cx, cy + 16 * k, sf.text, 14 * k, C.text, op, 5, { bold = true })
         end
     end
 
@@ -2088,6 +2215,51 @@ mp.register_event("start-file", diag.guard("start-file", function()
     request()
 end))
 mp.register_event("end-file", function() stop_open_timers() S.opening_since = nil end)
+
+-- YouTube now and then refuses (403) a stream address yt-dlp has just handed out; asking again gets a good one. So a
+-- YouTube video that fails to open (at the start, after a quality change, or mid-way) is opened again once at the same
+-- moment before the player gives up. The hook holds the player until then, so it does not quit in between.
+local yt_again = { path = nil, pos = 0, failed = false, tries = 0, at = 0 }
+mp.observe_property("time-pos", "number", function(_, v) if v and v > 0 then yt_again.pos = v end end)
+mp.register_event("start-file", function()
+    local path = mp.get_property("path") or ""
+    if path ~= yt_again.path then yt_again = { path = path, pos = 0, failed = false, tries = 0, at = 0 } end
+end)
+mp.register_event("end-file", function(e) yt_again.failed = e.reason == "error" end)
+mp.add_hook("on_after_end_file", 50, function()
+    local path = yt_again.path or ""
+    if not yt_again.failed or not path:match("^https://www%.youtube%.com/") then return end
+    if now() - yt_again.at > 120 then yt_again.tries = 0 end
+    if yt_again.tries >= 1 then return end
+    yt_again.tries, yt_again.at, yt_again.failed = yt_again.tries + 1, now(), false
+    local js = mp.get_opt("wt-ytjs")               -- the first try ran without the JS engine (faster): this one has it
+    if js and js ~= "" then mp.commandv("change-list", "ytdl-raw-options", "append", "js-runtimes=" .. js) end
+    msg.info("YouTube video did not open; asking again at " .. string.format("%.1f", yt_again.pos))
+    mp.commandv("loadfile", path, "replace", "-1", string.format("start=%.2f", yt_again.pos))
+end)
+
+-- SponsorBlock: parts of a YouTube video to pass over (sponsor messages, self-promotion, "subscribe" reminders), from
+-- the website as script-opts wt-skips="start/end/label;...". Each is passed once per opening: going back shows it.
+local skips = {}
+for part in (mp.get_opt("wt-skips") or ""):gmatch("[^;]+") do
+    local a, b, label = part:match("^([%d.]+)/([%d.]+)/(.+)$")
+    if a then skips[#skips + 1] = { a = tonumber(a), b = tonumber(b), label = label } end
+end
+if #skips > 0 then
+    mp.register_event("start-file", function() for _, k in ipairs(skips) do k.done = false end end)
+    mp.observe_property("time-pos", "number", function(_, v)
+        if not v or mp.get_property_bool("seeking") then return end
+        for _, k in ipairs(skips) do
+            if not k.done and v >= k.a and v < k.b - 1 then
+                k.done = true
+                msg.info(string.format("skipping %s %.1f-%.1f", k.label, k.a, k.b))
+                mp.commandv("seek", string.format("%.2f", k.b), "absolute")
+                toast(k.label .. " skipped")
+                return
+            end
+        end
+    end)
+end
 
 -- What this source offers, written once per file: the first thing to read when a control "does nothing".
 local function describe_capabilities()

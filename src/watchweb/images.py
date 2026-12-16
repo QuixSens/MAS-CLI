@@ -35,6 +35,8 @@ log = logging.getLogger("watchweb.images")
 ALLOWED_HOSTS = ("s4.anilist.co", "s1.anilist.co", "img.anili.st", "anilist.co", "aoneroom.com", "image.tmdb.org",
                  # film pages: Wikipedia posters / Wikimedia Commons photos, YouTube trailer stills
                  "upload.wikimedia.org", "i.ytimg.com",
+                 # YouTube channel pictures
+                 "yt3.googleusercontent.com",
                  # hub-site copies: the IMDb poster of the title their posts link
                  "m.media-amazon.com",
                  # Discover from Trakt (its CDN asks that images be cached by the server: this proxy does)

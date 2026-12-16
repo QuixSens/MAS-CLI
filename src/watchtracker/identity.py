@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 
@@ -381,6 +382,35 @@ def resolve_drive(conn, ident: dict, *, duration=None, media_title=None) -> int:
     return mid
 
 
+YOUTUBE_ID = re.compile(r"^[\w-]{6,20}$")
+
+
+def resolve_youtube(conn, ident: dict, *, duration=None, media_title=None) -> int:
+    """A YouTube video played through yt-dlp. In a playlist the website treats as a show it is an episode of
+    `youtube:list:<playlist id>`; otherwise a video of its own. `youtube:<video id>` either way, and its address as
+    a replayable source."""
+    vid = str(ident.get("video") or "")
+    if not YOUTUBE_ID.match(vid):
+        return resolve_other(conn, f"youtube:{vid[:40]}", duration=duration, media_title=media_title)
+    title = str(ident.get("title") or media_title or vid).strip()[:300]
+    show = str(ident.get("show") or "").strip()[:300]
+    plid = str(ident.get("list") or "")
+    if show and re.match(r"^[\w-]{10,64}$", plid):
+        season = ident.get("season") if isinstance(ident.get("season"), int) and ident["season"] > 0 else 1
+        ep = ident.get("episode") if isinstance(ident.get("episode"), (int, float)) and ident["episode"] > 0 else None
+        parent = upsert_media(conn, key=f"youtube:list:{plid}", kind="series", category="tv", title=show,
+                              title_source="app", provenance="youtube", confidence=0.9)
+        mid = upsert_media(conn, key=f"youtube:{vid}", kind="episode", category="tv", title=show,
+                           title_source="app", provenance="youtube", confidence=0.9, parent_id=parent,
+                           season_number=season, episode_number=ep, duration=duration)
+        add_alias(conn, mid, title, "media-title")
+    else:
+        mid = upsert_media(conn, key=f"youtube:{vid}", kind="video", category="other", title=title,
+                           title_source="app", provenance="youtube", confidence=0.9, duration=duration)
+    add_source(conn, mid, "url", f"https://www.youtube.com/watch?v={vid}", replayable=True)
+    return mid
+
+
 def resolve_session(conn, *, identity: dict | None, locator: str | None, locator_abs: str | None,
                     stripped: bool, size=None, duration=None, media_title=None, tags=None,
                     session_id=None) -> tuple[int | None, str]:
@@ -393,6 +423,8 @@ def resolve_session(conn, *, identity: dict | None, locator: str | None, locator
             return resolve_moviebox(conn, identity, duration=duration, media_title=media_title), "moviebox"
         if src == "drive" and (identity.get("path") or identity.get("file_id")):
             return resolve_drive(conn, identity, duration=duration, media_title=media_title), "drive"
+        if src == "youtube" and identity.get("video"):
+            return resolve_youtube(conn, identity, duration=duration, media_title=media_title), "youtube"
     kind = locator_kind(locator)
     if kind == "file" and locator_abs:
         return resolve_file(conn, locator_abs, size=size, duration=duration,

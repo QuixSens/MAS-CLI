@@ -230,6 +230,10 @@ html:not(.tv) .card .art.poster::after, html:not(.tv) .anime-card .art::after { 
 .theatre-name b { font-size: 19px; letter-spacing: -0.02em; }
 .theatre-name span { color: var(--text-3); }
 .theatre-screen { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.yt-screen .theatre-screen { position: relative; }
+.yt-note { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(20, 20, 22, 0.88); font-weight: 600; font-size: 14px; pointer-events: none; animation: appear 0.25s var(--ease); }
+.yt-next { position: absolute; right: 18px; bottom: 18px; display: grid; gap: 6px; width: min(340px, calc(100% - 36px)); padding: 16px; border-radius: 14px; background: rgba(20, 20, 22, 0.94); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5); }
+.yt-next .hero-actions { margin-top: 6px; }
 .theatre-screen iframe { border: 0; border-radius: 12px; width: min(100cqw, 177.78cqh); height: min(56.25cqw, 100cqh); background: #000; animation: grow 0.5s var(--ease); }
 @keyframes grow { from { transform: scale(0.94); opacity: 0; } }
 .theatre-list { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; flex: none; padding: 3px; }
@@ -260,3 +264,34 @@ html:not(.tv) .card .art.poster::after, html:not(.tv) .anime-card .art::after { 
 html.tv .content { padding: 22px var(--safe-x) 96px; }
 html.tv .section { animation: none; }
 html.tv .rail { padding: 22px 30px 28px; margin: -22px -30px -14px; }
+
+/* ------------------------------------------------------------------ YouTube */
+.yt-head { display: grid; grid-template-columns: minmax(260px, 440px) minmax(0, 1fr); gap: 28px; align-items: center; margin-bottom: 34px; }
+.yt-head h1 { margin: 0 0 6px; font-size: clamp(26px, 3vw, 40px); letter-spacing: -0.03em; }
+.yt-head-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.yt-head .hero-facts { color: var(--text-2); margin: 0; }
+.yt-head .btn-sub { opacity: 0.6; font-weight: 500; margin-left: 2px; }
+.yt-head .btn[aria-pressed="true"] { background: var(--surface-2, rgba(255, 255, 255, 0.12)); }
+.yt-about summary { cursor: pointer; color: var(--text-2); font-size: 13.5px; width: fit-content; }
+.yt-about p { white-space: pre-line; color: var(--text-2); font-size: 13.5px; line-height: 1.55; max-width: 720px; margin: 8px 0 0; }
+.art-badge.yt-new { background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+.still a.still-art, .still a.still-text { color: inherit; text-decoration: none; }
+html.phone .yt-head { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.yt-subs { display: grid; gap: 12px; padding: 16px 18px; margin-bottom: 18px; }
+.yt-subs-add { display: flex; gap: 10px; }
+.yt-subs-add input { flex: 1; min-width: 0; }
+.yt-subs p { margin: 0; line-height: 1.5; }
+.yt-subs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; max-height: 260px; overflow-y: auto; }
+.yt-subs-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.yt-find { width: min(360px, 100%); margin: 0 0 14px; }
+.yt-channels { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.yt-channels::-webkit-scrollbar { display: none; }
+.yt-chan { flex: 0 0 112px; display: grid; justify-items: center; text-align: center; gap: 6px; scroll-snap-align: start; min-width: 0; }
+.yt-chan b { max-width: 100%; }
+.yt-chan-art { position: relative; display: block; width: 96px; height: 96px; border-radius: 50%; background: var(--surface-2, #1c1c1f); }
+.yt-chan-art img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.yt-letter { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 34px; color: var(--text-2); }
+.yt-chan-head { display: flex; align-items: center; gap: 22px; }
+.yt-dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
+.yt-chan small { color: var(--text-2); }
+.yt-more { margin: 18px auto 0; display: flex; justify-content: center; min-height: 40px; }

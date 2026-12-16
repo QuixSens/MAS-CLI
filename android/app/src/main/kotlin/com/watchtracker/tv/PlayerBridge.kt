@@ -37,6 +37,10 @@ object PlayerBridge {
         PlayerActivity.current?.let { a -> a.runOnUiThread { a.stopItem(itemId) } }
     }
 
+    /** Whether the screen still holds this item (Python's host.reap: a screen that went away must not stay "Now playing"). */
+    @JvmStatic
+    fun isOpen(itemId: String): Boolean = PlayerActivity.current?.holds(itemId) == true
+
     /** Another episode follows this item: show Next and the "Up next" card. */
     @JvmStatic
     fun offerNext(itemId: String, label: String) {

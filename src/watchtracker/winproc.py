@@ -152,6 +152,17 @@ def mpv_instance_alive(pid: int | None, started_at_ms: int | None) -> bool:
     return True
 
 
+def native_instance_alive(pid: int | None, started_at_ms: int | None) -> bool:
+    """`mpv_instance_alive` for a tracker that runs inside another program (the website's YouTube frame on a
+    computer): the same process, whatever its executable."""
+    if not pid:
+        return False
+    info = process_info(int(pid))
+    if not info.alive:
+        return False
+    return not (info.create_ms is not None and started_at_ms is not None and info.create_ms > started_at_ms + 5000)
+
+
 def pid_alive(pid: int | None) -> bool:
     return bool(pid) and process_info(int(pid)).alive
 

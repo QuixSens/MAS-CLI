@@ -12,7 +12,7 @@ from watchtracker.identity import display_label
 from watchtracker.model import resume_target
 
 ORIGINS = (("anilist:", "anime"), ("mal:", "anime"), ("moviebox:", "moviebox"), ("local:", "local"),
-           ("drive:", "drive"), ("url:", "url"), ("other:", "other"))
+           ("drive:", "drive"), ("youtube:", "youtube"), ("url:", "url"), ("other:", "other"))
 # Where a title is resumed in Phase 1. Anime and MovieBox titles are listed
 # and tracked like everything else, but are played from their apps until the
 # website integrates them (Phases 2 and 3).
@@ -23,6 +23,8 @@ ANIME_IN_WEB = {"enabled": False}
 VIDEO_IN_WEB = {"enabled": False}
 # Set by the app: whether My Drive plays here (not on the TV).
 DRIVE_IN_WEB = {"enabled": False}
+# Set by the app: whether YouTube plays here (the computer, through yt-dlp).
+YOUTUBE_IN_WEB = {"enabled": False}
 VIDEO_PROVIDERS = ("moviebox", "fourkhdhub", "hdhub4u", "moviesdrive", "movies4u", "dudefilms", "kmmovies", "vegamovies", "rogmovies", "zinkmovies", "cinevood")
 # Set by the app: the artwork index (None until then, e.g. views used on their own).
 ARTWORK = {"index": None}
@@ -73,6 +75,8 @@ def item(conn, cfg, row, works=None) -> dict:
         or (work_id is not None and film and origin in ("local", "drive"))
     alt = [works.titles[m].key for m in works.members(show["id"]) if m != show["id"] and m in works.titles] \
         if works is not None else []
+    if origin == "youtube" and key:
+        alt.append(key)                                   # an episode of a playlist: its own video's picture
     if work_id is not None and works.imdb.get(work_id):
         alt.append(f"imdb:{works.imdb[work_id]}")          # the poster found for the film itself
     artwork, backdrop, thumb = index.paths(show_key, show["id"], resolvable, alt) if index is not None         else (None, None, None)
@@ -133,6 +137,8 @@ def play_capability(conn, cfg, media_id, origin) -> dict:
         if not DRIVE_IN_WEB["enabled"]:
             return {"web": False, "reason": "Available on your computer."}
         return {"web": True, "reason": None}
+    if plan.route == "youtube":
+        return {"web": True, "reason": None} if YOUTUBE_IN_WEB["enabled"] else {"web": False, "reason": "Available on your computer."}
     if plan.route == "mpv":
         return {"web": False, "reason": "Not available to play here."}
     return {"web": False, "reason": "This video was moved or deleted."}

@@ -36,7 +36,7 @@ from .config import Config
 from .db import now_ms, transaction
 from .paths import Paths
 from .sanitize import locator_kind, redact_text, sanitize_url
-from .winproc import mpv_instance_alive
+from .winproc import mpv_instance_alive, native_instance_alive
 
 log = logging.getLogger("watchtracker.ingest")
 
@@ -69,6 +69,8 @@ class Ingestor:
         self.paths = paths
         self.cfg = cfg
         self.alive = alive
+        # A tracker inside another program (tvtracker: the website's YouTube frame) is not an mpv process.
+        self.alive_native = native_instance_alive if alive is mpv_instance_alive else alive
         self.crash_grace_ms = crash_grace_ms
         self._pending_latency: list[tuple[str, float]] = []
         self.latencies = deque(maxlen=5000)       # recent sample->commit delays (ms)
@@ -88,6 +90,7 @@ class Ingestor:
                 if entry.is_file() and entry.name.endswith(".jsonl"):
                     applied += self._ingest_file(Path(entry.path))
         self._finalize_dead_instances()
+        self._close_ghost_sessions()
         self._archive_finished()
         if self._pending_latency:
             with transaction(self.conn):
@@ -461,6 +464,41 @@ class Ingestor:
             touched.add(s["media_id"])
 
     # ---------------------------------------------------- crash recovery
+    GHOST_QUIET_MS = 120_000
+
+    def _close_ghost_sessions(self) -> None:
+        """Phone / TV: the player is this very process, so `_finalize_dead_instances` never finds it dead. A
+        session that this process's tracker no longer has open, and that nothing was heard of for two
+        minutes, lost its `end` (the screen went away with it): close it at its last checkpoint."""
+        from . import tvtracker
+        live = tvtracker.live_session_ids()
+        if live is None:
+            return                                  # no native player in this process (the desktop daemon)
+        cutoff = now_ms() - self.GHOST_QUIET_MS
+        rows = self.conn.execute(
+            "SELECT s.*, sf.offset AS sf_offset, sf.name AS sf_name FROM playback_session s"
+            " JOIN player_instance pi ON pi.id = s.instance_id"
+            " LEFT JOIN spool_file sf ON sf.instance_id = pi.id"
+            " WHERE s.state='active' AND pi.pid=?", (os.getpid(),)).fetchall()
+        for s in rows:
+            if s["id"] in live:
+                continue
+            last = max(s["last_position_at"] or 0, s["first_play_at"] or 0, s["started_at"] or 0)
+            if last > cutoff:
+                continue
+            path = self.paths.spool / (s["sf_name"] or f"{s['instance_id']}.jsonl")
+            if path.exists() and path.stat().st_size > (s["sf_offset"] or 0):
+                with open(path, "rb") as fh:
+                    fh.seek(s["sf_offset"] or 0)
+                    if b"\n" in fh.read():
+                        continue                    # its lines are still to be read
+            with transaction(self.conn):
+                touched: set[int] = set()
+                self._close_session(s["id"], last, "crash", touched, crashed=True)
+                for mid in touched:
+                    progress.recompute(self.conn, mid, self.cfg)
+            log.info("session %s: its player screen is gone; closed at its last checkpoint", s["id"])
+
     def _finalize_dead_instances(self) -> None:
         rows = self.conn.execute(
             "SELECT pi.*, sf.offset AS sf_offset, sf.name AS sf_name FROM player_instance pi"
@@ -468,7 +506,8 @@ class Ingestor:
         for inst in rows:
             if inst["started_at"] and now_ms() - inst["started_at"] < self.crash_grace_ms:
                 continue
-            if self.alive(inst["pid"], inst["started_at"]):
+            native = str(inst["mpv_version"] or "").startswith("tvtracker/")
+            if (self.alive_native if native else self.alive)(inst["pid"], inst["started_at"]):
                 continue
             name = inst["sf_name"] or f"{inst['id']}.jsonl"
             path = self.paths.spool / name

@@ -61,6 +61,26 @@ MAX_PENDING = 20000
 ROTATE_AFTER_S = 6 * 3600      # a new instance (spool file) between items once the old one is this old ...
 ROTATE_AFTER_BYTES = 8 * 1024 * 1024   # ... or this big, so the ingester can archive finished files
 
+# Every tracker of this process (normally one). The ingester runs in the same process on Android, where the
+# "is the player process still there?" test always says yes (the player IS this process): it asks here which
+# sessions are really open, so a session whose `end` never came (the screen died with it) does not stay
+# "Now playing" until Android kills the app (the stuck "Paused ..." bar, 2026-12-15).
+_TRACKERS: "list[TvTracker]" = []
+_TRACKERS_LOCK = threading.Lock()
+
+
+def live_session_ids() -> set[str] | None:
+    """sids of the sessions open in this process's trackers; None when this process never had one."""
+    with _TRACKERS_LOCK:
+        trackers = list(_TRACKERS)
+    if not trackers:
+        return None
+    out: set[str] = set()
+    for t in trackers:
+        with t._lock:
+            out.update(s.sid for s in t._sessions.values() if not s.done)
+    return out
+
 
 class Clock:
     """The two clocks the tracker uses: monotonic (for intervals) and wall (for stamps)."""
@@ -276,6 +296,8 @@ class TvTracker:
         self._pending: list[bytes] = []
         self._wall0 = self._mono0 = None
         self._closed = False
+        with _TRACKERS_LOCK:
+            _TRACKERS.append(self)
 
     # ------------------------------------------------------------------ clocks and writer
     def _anchor(self):
@@ -552,6 +574,9 @@ class TvTracker:
                     s.done = True
             self._close_instance()
             self._closed = True
+        with _TRACKERS_LOCK:
+            if self in _TRACKERS:
+                _TRACKERS.remove(self)
 
     # ------------------------------------------------------------------ C1 events
     def handle_event(self, ev: dict):

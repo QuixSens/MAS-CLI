@@ -334,6 +334,13 @@ if ($code -ne 0) { throw "tracker init failed ($code)" }
 Step 'Running diagnostics'
 [void](Invoke-WtPython -ArgumentList @('doctor'))
 
+# Update-Web.cmd re-runs this setup only when the patches or pinned downloads change after this commit.
+$GitExe = Get-Command git.exe -ErrorAction SilentlyContinue
+if ($GitExe) {
+    $head = (& $GitExe.Source -C $Root rev-parse HEAD 2>$null) -as [string]
+    if ($LASTEXITCODE -eq 0 -and $head) { Set-Content -LiteralPath (Join-Path $Root 'data\last-full-setup.txt') -Value $head.Trim() -Encoding ASCII }
+}
+
 Write-Host ''
 Write-Host 'Setup complete. Try:' -ForegroundColor Green
 Write-Host '  .\Start-WatchTracker.ps1        # pick anime-sh, MovieBox-TUI or mpv'

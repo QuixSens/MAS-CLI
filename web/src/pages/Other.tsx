@@ -9,7 +9,7 @@ import { Icon } from "../components/Icon";
 import { SyncSettings } from "../components/Sync";
 import { post } from "../api";
 import { useApi, useToasts } from "../hooks";
-import { isApp, isTv } from "../tv/tv";
+import { isApp, isTv, useFeature } from "../tv/tv";
 import { said } from "../wording";
 
 export function SettingsPage() {
@@ -21,6 +21,7 @@ export function SettingsPage() {
     <>
       <div className="page-head"><div><h1>Settings</h1></div></div>
       <Playback />
+      <YouTubeSettings />
       <SyncSettings />
       <UpdateSettings />
       <CatalogSettings />
@@ -59,6 +60,29 @@ function Playback() {
       <label className="toggle switch">
         <span><b>Trailers in the background</b><small>Play silently behind a title. {isApp() ? "Only on Wi-Fi." : ""}</small></span>
         <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); wantTrailers(e.target.checked); }} />
+      </label>
+    </section>
+  );
+}
+
+/** YouTube: passing over sponsor messages (SponsorBlock), in every player. */
+function YouTubeSettings() {
+  const on = useFeature("youtube");
+  const st = useApi<{ skip_sponsors: boolean }>(on ? "/youtube/settings" : null, { live: false });
+  const [skip, setSkip] = useState<boolean | null>(null);
+  const { push } = useToasts();
+  if (!on || !st.data) return null;
+  const value = skip ?? st.data.skip_sponsors;
+  const change = async (v: boolean) => {
+    setSkip(v);
+    try { await post("/youtube/settings", { skip_sponsors: v }); }
+    catch (e) { setSkip(!v); push({ kind: "error", title: "Could not change it", body: said(e) }); }
+  };
+  return (
+    <section className="panel" style={{ padding: "16px 18px" }}>
+      <label className="toggle switch">
+        <span><b>Skip sponsors on YouTube</b><small>Passes over sponsor messages and subscribe reminders, as marked by SponsorBlock's viewers.</small></span>
+        <input type="checkbox" checked={value} onChange={(e) => void change(e.target.checked)} />
       </label>
     </section>
   );

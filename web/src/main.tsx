@@ -7,13 +7,14 @@ import { Empty } from "./components/Bits";
 import { Icon } from "./components/Icon";
 import { UpdateBar } from "./components/AppUpdate";
 import { Mark } from "./components/Brand";
-import { Theatre } from "./components/Trailer";
+import { Theatre, YouTubeScreen } from "./components/Trailer";
 import { MorePage, NowPlayingBar, PhoneNav, Search, Toasts, TopNav, TvNav, type Mode } from "./components/Shell";
 import { go, libraryChanged, ToastProvider, usePoll, useRoute } from "./hooks";
 import { ContinuePage, HistoryPage, HomePage, WatchlistPage } from "./pages/Library";
 import { LocalPage } from "./pages/Local";
 import { DownloadsPage } from "./pages/Downloads";
 import { DrivePage } from "./pages/Drive";
+import { YouTubePage } from "./pages/YouTube";
 import { FilmPage } from "./pages/FilmPage";
 import { MediaPage } from "./pages/MediaPage";
 import { SettingsPage } from "./pages/Other";
@@ -79,6 +80,7 @@ function App({ layout }: { layout: Layout }) {
   const tv = layout === "tv", phone = layout === "phone";
   const route = useRoute();
   const local = useFeature("local");
+  const youtube = useFeature("youtube");
   useEffect(() => { if (tv) initSpatialNav(); }, [tv]);
   // Back from the player: progress was just written (the TV's key handling does this itself).
   useEffect(() => {
@@ -116,7 +118,7 @@ function App({ layout }: { layout: Layout }) {
   }, [tv]);
   useEffect(() => {
     const titles: Record<string, string> = { home: "Home", continue: "Continue watching", history: "History", stats: "Statistics",
-      watchlist: "My List", movies: "Movies", series: "Series", local: "On this computer", drive: "My Drive", search: "Search", settings: "Settings", downloads: "Downloads", more: "Library", discover: "Discover", find: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
+      watchlist: "My List", movies: "Movies", series: "Series", local: "On this computer", drive: "My Drive", youtube: "YouTube", search: "Search", settings: "Settings", downloads: "Downloads", more: "Library", discover: "Discover", find: "Movies & Series", media: "Title", work: "Film", anime: "Anime", title: "Movies & Series" };
     document.title = route.page === "home" ? APP : `${titles[route.page] ?? APP} · ${APP}`;
   }, [route.page]);
 
@@ -140,6 +142,7 @@ function App({ layout }: { layout: Layout }) {
     case "watchlist": page = <WatchlistPage />; break;
     case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Not available on this device">Your local videos are on your computer.</Empty>; break;
     case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="Not available on this device">My Drive is available on your computer.</Empty>; break;
+    case "youtube": page = youtube ? <YouTubePage key={route.param ?? ""} list={route.param || undefined} query={route.query} /> : <Empty icon="youtube" title="Not available on this device">YouTube is available on your computer.</Empty>; break;
     case "search": page = tv ? <TvSearchPage initial={loadMode()} /> : <SearchPage query={route.query} />; break;
     case "movies": page = <BrowsePage key="movies" kind="movie" query={route.query} />; break;
     case "series": page = <BrowsePage key="series" kind="series" query={route.query} />; break;
@@ -167,6 +170,7 @@ function App({ layout }: { layout: Layout }) {
       {phone && <UpdateBar />}
       {phone && <PhoneNav page={route.page} />}
       {!tv && <Theatre />}
+      {!tv && <YouTubeScreen />}
       <Toasts />
     </div>
   );
