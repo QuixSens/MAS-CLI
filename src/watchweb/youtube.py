@@ -48,6 +48,7 @@ INFO_TTL_S = 45 * 60                   # how long a prepared answer's stream add
 INFO_HELD = 4            # phone: answers kept in memory for videos about to be resumed
 AUTO_HOLD_S = 3600       # a quality the player stepped down to for a slow connection is kept this long
 INFO_KEEP = 20
+_JAR_LOCK = threading.Lock()
 CAPTIONS_KEEP = 60                        # caption files kept on the phone
 CAPTION_TIMEOUT_S = 6                     # a start waits no longer than this for them
 SKIP_LABELS = {"sponsor": "Sponsor", "selfpromo": "Self-promotion", "interaction": "Reminder"}
@@ -567,7 +568,7 @@ class YouTube:
             if not self.signed_in():                     # known to be refused: ask for the sign-in without trying first
                 job = self.jobs.register(kind="youtube", target={"youtube": {"video": video, "list": list_id}},
                                          label=label, start=start, state="failed")
-                self._refuse(job, AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_NEEDS_SIGN_IN)
+                self._refuse(job, self._sign_in_message(AGE_NEEDS_SIGN_IN))
                 return job
         if embed and self.web_host is not None:
             return await self._start_embed(video, list_id, eps, ep, start, ident, label)
@@ -633,6 +634,7 @@ class YouTube:
 
         def signed_in_failed(code):
             if self.age_restricted(video, signed_in=True):
+                self._end_sign_in()                # YouTube ended it: the next start asks for a new one at once
                 refused(AGE_SIGN_IN_FAILED)
             else:
                 give_up(code)
@@ -643,7 +645,7 @@ class YouTube:
                 return
             self._remember_restricted(video)
             if not self.signed_in():
-                refused(AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_NEEDS_SIGN_IN)
+                refused(self._sign_in_message(AGE_NEEDS_SIGN_IN))
                 return
             log.info("job %s: YouTube video %s is age-restricted; opening it signed in", job.id, video)
             job._on_open_failed = signed_in_failed
@@ -925,19 +927,53 @@ class YouTube:
 
     def _jar(self, use: str) -> Path:
         """A copy of the sign-in for one kind of use. yt-dlp writes what YouTube answers back into the file it is
-        given, so one bad answer would otherwise sign the saved file out for good."""
+        given, so one bad answer would otherwise sign the saved file out for good: the copy is taken over by the
+        saved file at the next use, but only while it still is a sign-in (YouTube renews its cookies as they are
+        used; a sign-in that is never given the renewed ones ends within hours)."""
         jar = self.cookie_file.with_name(f"youtube-cookies.{use}.txt")
-        try:
-            shutil.copyfile(self.cookie_file, jar)
-        except OSError as e:
-            log.warning("youtube: could not copy the sign-in: %s", e)
+        with _JAR_LOCK:
+            self._adopt_renewed()
+            try:
+                shutil.copyfile(self.cookie_file, jar)
+            except OSError as e:
+                log.warning("youtube: could not copy the sign-in: %s", e)
         return jar
+
+    @property
+    def _ended_file(self) -> Path:
+        return self.cookie_file.with_name("youtube-cookies.txt.ended")
+
+    def _end_sign_in(self) -> None:
+        """A sign-in YouTube no longer accepts is put aside, so that nothing signed in is tried with it again."""
+        with _JAR_LOCK:
+            with contextlib.suppress(OSError):
+                self.cookie_file.replace(self._ended_file)
+            for f in self.cookie_file.parent.glob("youtube-cookies.*.txt"):
+                f.unlink(missing_ok=True)
+
+    def _sign_in_message(self, never_signed_in: str) -> str:
+        return AGE_SIGN_IN_FAILED if self.cookie_file.is_file() or self._ended_file.is_file() else never_signed_in
+
+    def _adopt_renewed(self) -> None:
+        """The newest copy that yt-dlp wrote after the saved file was, if it still holds a sign-in, becomes the saved file."""
+        try:
+            saved = self.cookie_file.stat().st_mtime
+            newer = [(c.stat().st_mtime, c) for c in self.cookie_file.parent.glob("youtube-cookies.*.txt")
+                     if c.stat().st_mtime > saved and c.name != "youtube-cookies.new.txt"]
+        except OSError:
+            return
+        for _, copy in sorted(newer, reverse=True):
+            try:
+                self.set_cookies(copy.read_text(encoding="utf-8"))
+                return
+            except (OSError, UnicodeError, ValueError):
+                continue                      # signed out in that run: the saved file is kept as it is
 
     def set_cookies(self, text: str) -> dict:
         """A cookies.txt (Netscape format) exported from a signed-in browser; "" forgets it. Only YouTube's own lines
         are kept."""
         if not text.strip():
-            for f in (self.cookie_file, *self.cookie_file.parent.glob("youtube-cookies.*.txt")):
+            for f in (self.cookie_file, self._ended_file, *self.cookie_file.parent.glob("youtube-cookies.*.txt")):
                 f.unlink(missing_ok=True)
             return self._settings_now()
         lines, names = [], set()
@@ -953,6 +989,7 @@ class YouTube:
         tmp = self.cookie_file.with_suffix(".tmp")
         tmp.write_text("# Netscape HTTP Cookie File\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         tmp.replace(self.cookie_file)
+        self._ended_file.unlink(missing_ok=True)
         return self._settings_now()
 
     # ------------------------------------------------------------------ the phone's player screen
@@ -976,7 +1013,7 @@ class YouTube:
             except (Unavailable, LookupError) as e:
                 log.info("job %s: YouTube video %s: %s", job.id, video, e)
                 if _AGE.search(str(e)):
-                    self._refuse(job, AGE_SIGN_IN_FAILED if self.cookie_file.is_file() else AGE_ON_PHONE)
+                    self._refuse(job, self._sign_in_message(AGE_ON_PHONE))
                     return False
                 job.state, job.message = "failed", "This video could not be opened. Please try again in a moment."
                 if self.web_host is not None:

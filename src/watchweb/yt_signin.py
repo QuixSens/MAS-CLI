@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import json
+import logging
 import os
 import shutil
 import socket
@@ -16,11 +17,17 @@ import time
 import urllib.parse
 from pathlib import Path
 
+log = logging.getLogger(__name__)
 SIGN_IN_URL = "https://accounts.google.com/ServiceLogin?" + urllib.parse.urlencode(
     {"service": "youtube", "continue": "https://www.youtube.com/"})
 SIGN_IN_WAIT_S = 15 * 60
 NO_WINDOW = 0x08000000
-QUIET = ["--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-sync"]
+# Edge ties a Google sign-in to itself (device-bound session credentials): the cookies then live about ten minutes and
+# only this browser, with its key, can renew them, so a saved copy of them is useless within hours. Without that
+# feature the session is an ordinary one that yt-dlp keeps alive.
+UNBOUND = "--disable-features=DeviceBoundSessions,DeviceBoundSessionJsApi,DeviceBoundSessionsDsePrewarmer," \
+          "EnableBoundSessionCredentials,EnableBoundSessionCredentialsDiceSupport"
+QUIET = ["--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-sync", UNBOUND]
 
 
 def sign_in(edge: Path, profile: Path) -> str:
@@ -30,9 +37,19 @@ def sign_in(edge: Path, profile: Path) -> str:
     try:
         window = subprocess.Popen([str(edge), f"--user-data-dir={profile}", *QUIET, "--new-window", SIGN_IN_URL])
         _wait_closed(window, profile, SIGN_IN_WAIT_S)
-        return netscape(read_cookies(edge, profile))
+        cookies = read_cookies(edge, profile)
+        _report_binding(cookies)
+        return netscape(cookies)
     finally:
         _remove(profile)
+
+
+def _report_binding(cookies: list[dict]) -> None:
+    """A session bound to the browser has cookies that last minutes (the renewal cookie shows it): said in the log."""
+    left = [c["expires"] - time.time() for c in cookies if c["name"] == "__Secure-1PSIDRTS" and c.get("expires", 0) > 0]
+    log.info("youtube sign-in: renewal cookie lasts %s", f"{int(min(left))} s" if left else "(none)")
+    if left and min(left) < 24 * 3600:
+        log.warning("youtube sign-in: Edge bound this session to itself; the saved sign-in will not last")
 
 
 def _wait_closed(window: subprocess.Popen, profile: Path, limit: float) -> None:

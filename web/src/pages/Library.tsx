@@ -53,16 +53,16 @@ function FrontPage({ data, reload }: { data: Home; reload: () => void }) {
       extra: <div className="stage-progress"><Progress value={lead.progress} /></div>,
     });
   }
-  const rest = data.continue.slice(1);
+  // The row lists every title, the banner's too: the banner moves on to other titles and scrolls away.
   return (
     <>
       {acts.length || spot.loading ? <Stage acts={acts} /> : (
         <div className="page-head"><div><h1>{data.totals.sessions ? "You're all caught up" : "Find something to watch"}</h1>
           <p>Whatever you watch is kept here, ready to continue where you left off.</p></div></div>
       )}
-      {rest.length > 0 && (
+      {data.continue.length > 0 && (
         <RailSection title="Continue watching" link={<a href="#/continue">See all</a>}>
-          {rest.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}
+          {data.continue.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}
         </RailSection>
       )}
       {(data.up_next?.length ?? 0) > 0 && (

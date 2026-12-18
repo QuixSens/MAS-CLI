@@ -142,6 +142,47 @@ class Captions(unittest.TestCase):
                 self.assertEqual(2, get.call_count)          # the kept file is not fetched again
 
 
+class Sign_in_kept(unittest.TestCase):
+    LINES = ".youtube.com\tTRUE\t/\tTRUE\t1900000000\t%s\t%s\n"
+
+    def make(self, tmp):
+        svc = yt.YouTube.__new__(yt.YouTube)
+        svc.cookie_file = Path(tmp) / "youtube-cookies.txt"
+        svc._settings_now = lambda: {}
+        svc.cookie_file.write_text(self.LINES % ("LOGIN_INFO", "a") + self.LINES % ("__Secure-3PSID", "a") + self.LINES % ("SIDCC", "old"))
+        return svc
+
+    def test_what_youtube_renewed_is_taken_over(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self.make(tmp)
+            copy = svc._jar("play")
+            time.sleep(0.05)
+            copy.write_text(self.LINES % ("LOGIN_INFO", "a") + self.LINES % ("__Secure-3PSID", "a") + self.LINES % ("SIDCC", "new"))
+            svc._jar("ask")
+            self.assertIn("\tnew\n", svc.cookie_file.read_text())
+
+    def test_an_ended_sign_in_is_put_aside(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self.make(tmp)
+            self.assertTrue(svc.signed_in())
+            svc._end_sign_in()
+            self.assertFalse(svc.signed_in())
+            self.assertEqual(yt.AGE_SIGN_IN_FAILED, svc._sign_in_message("never"))
+            svc.set_cookies(self.LINES % ("LOGIN_INFO", "b") + self.LINES % ("SID", "b"))
+            self.assertTrue(svc.signed_in())
+
+    def test_a_copy_that_was_signed_out_is_not(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self.make(tmp)
+            copy = svc._jar("play")
+            time.sleep(0.05)
+            copy.write_text(self.LINES % ("VISITOR_INFO1_LIVE", "x"))
+            svc._jar("ask")
+            text = svc.cookie_file.read_text()
+            self.assertIn("LOGIN_INFO", text)
+            self.assertNotIn("VISITOR", text)
+
+
 class PhoneRequest(unittest.TestCase):
     """What the phone's player screen is given for a YouTube video."""
     UA = {"User-Agent": "Mozilla/5.0 (visionOS)"}
