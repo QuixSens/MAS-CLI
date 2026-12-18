@@ -180,6 +180,20 @@ function pick(cur: HTMLElement, dir: Dir, list: HTMLElement[]): HTMLElement | nu
 // ------------------------------------------------------------------ scrolling
 
 /** Keep `el` fully visible: scroll its horizontal scroller (a rail), then the page (centered when it was off). */
+// A held arrow key repeats every ~50 ms, faster than the TV draws a page and far faster than a smooth scroll (300-500
+// ms). Smooth scrolls restarted on every repeat fell ever further behind: focus ran screens below what was shown and
+// stayed there after the key was let go (found on the BRAVIA, 2026-12-18). So while a key is held, a move waits until
+// the previous one has been drawn (`drawing`) and the page jumps to it (`holding`); a single press still glides.
+let holding = false;
+let drawing = false;
+const how = (): ScrollBehavior => (holding ? "instant" : "smooth");
+
+/** The next repeat may move once this move is on the screen (two frames: laid out, then painted). */
+function afterDraw() {
+  drawing = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => { drawing = false; }));
+}
+
 function reveal(el: HTMLElement) {
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     if (p.scrollWidth <= p.clientWidth + 2) continue;
@@ -192,16 +206,16 @@ function reveal(el: HTMLElement) {
   }
   if (layerEl()?.contains(el)) { el.scrollIntoView({ block: "nearest" }); return; } // a dialog or a menu scrolls itself
   // The menu bar sits at the top of the page: going there shows the top of the page.
-  if (inNav(el)) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (inNav(el)) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: how() }); return; }
   const er = el.getBoundingClientRect();
   // Near the top of the page: show the page from its top (the bar and the start of the stage stay in view).
-  if (window.scrollY + er.top < window.innerHeight * 0.62) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (window.scrollY + er.top < window.innerHeight * 0.62) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: how() }); return; }
   const top = 20, bottom = window.innerHeight - 30;
   if (er.top >= top && er.bottom <= bottom) return;
   const delta = er.height > bottom - top ? er.top - top : er.top + er.height / 2 - (top + bottom) / 2;
   const max = document.documentElement.scrollHeight - window.innerHeight;
   const to = Math.max(0, Math.min(max, window.scrollY + delta));
-  if (Math.abs(to - window.scrollY) > 1) window.scrollTo({ top: to, behavior: "smooth" });
+  if (Math.abs(to - window.scrollY) > 1) window.scrollTo({ top: to, behavior: how() });
 }
 
 /** Nothing focusable that way: scroll to read on, but never so far that the focused element leaves the screen. */
@@ -214,7 +228,7 @@ function scrollPage(dir: "up" | "down", keep?: HTMLElement | null): boolean {
     step = Math.min(step, dir === "down" ? er.top - 20 : window.innerHeight - 30 - er.bottom);
   }
   if (step < 4) return false;
-  window.scrollBy({ top: (dir === "down" ? 1 : -1) * step, behavior: "smooth" });
+  window.scrollBy({ top: (dir === "down" ? 1 : -1) * step, behavior: how() });
   return true;
 }
 
@@ -508,8 +522,11 @@ function onKey(e: KeyboardEvent) {
   if (editingHere && !atEdge(cur as HTMLInputElement, dir!)) return;
   e.preventDefault();
   e.stopPropagation();
+  if (e.repeat && drawing) return;                 // held: the last move is not on the screen yet
+  holding = e.repeat;
   if (editingHere) stopTyping("cancel");
   const next = pick(cur, dir!, candidates());
+  afterDraw();
   if (next) { focusEl(next); return; }
   if ((dir === "up" || dir === "down") && !layerEl() && scrollPage(dir, cur)) return; // nothing focusable that way: read on
   reveal(cur); // the page may have grown since it was focused
@@ -527,6 +544,7 @@ function openDetails(el: HTMLElement) {
 }
 
 function onKeyUp(e: KeyboardEvent) {
+  holding = false;
   const enter = e.key === "Enter" || e.key === "Accept" || e.key === "Select" || (e.key === "Unidentified" && (e.keyCode === 13 || e.keyCode === 23));
   if (!enter || !held) return;
   const h = held;

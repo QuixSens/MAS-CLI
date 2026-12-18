@@ -264,3 +264,7 @@ See "Change log" at the end of this file (appended by each package).
     control waits; filters ahead of content are skipped; a disabled main button starts on the first version;
   - the 70 GB 4K remux was chosen and stalled after 11 s -> versions by measured line speed (above);
   - the 200 ms focus poll was replaced by a MutationObserver and focus/visibility events.
+- 2026-12-18, held arrow keys: focus ran screens below the page and stayed off-screen after release (a smooth scroll
+  restarted on every ~50 ms repeat, and repeats queued faster than the TV draws) -> while a key is held a move waits
+  until the previous one is drawn and the page jumps instead of gliding (`holding` / `drawing` in nav.ts);
+  `tmp/tvdo.py hold:down:4` reproduces a held key over CDP, `tmp/probe.js` + `tmp/probesum.js` count off-screen focus.
