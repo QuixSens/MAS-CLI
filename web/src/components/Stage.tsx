@@ -2,8 +2,7 @@
 // Home / Movies / Series / Anime open with a few that take turns.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Trailer } from "../api";
-import { isPhone, isTv } from "../tv/tv";
-import { Art } from "./Art";
+import { isPhone } from "../tv/tv";
 import { Icon } from "./Icon";
 import { BackgroundTrailer, openTheatre } from "./Trailer";
 
@@ -11,7 +10,7 @@ export interface Act {
   key: string;
   title: string;
   logo?: string | null;
-  /** The wide picture; `poster` (blurred) stands in, and is the picture of the old TV layout. */
+  /** The wide picture; `poster` (blurred) stands in. */
   backdrop?: string | null;
   poster?: string | null;
   trailers?: Trailer[];
@@ -79,7 +78,7 @@ export function Stage({ acts, page, busy }: { acts: Act[]; page?: boolean; busy?
   const length = shown ? TRAILER_S : TURN_S;
   useEffect(() => setGone(0), [i, shown]);
   useEffect(() => {
-    if (n < 2 || isTv()) return;
+    if (n < 2) return;
     if (gone === 2) setSeen((s) => (s.has((i + 1) % n) ? s : new Set(s).add((i + 1) % n)));
     if (gone >= length) { turn(i + 1); return; }
     const again = window.setInterval(() => { if (!held.current && document.visibilityState === "visible" && window.scrollY < 300) setGone((g) => g + 1); }, 1000);
@@ -136,27 +135,11 @@ function Synopsis({ text, page }: { text: string; page?: boolean }) {
 
 /** "Trailer" beside Play, when there is one. */
 export function TrailerButton({ title, trailers }: { title: string; trailers?: Trailer[] }) {
-  if (!trailers?.length || isTv()) return null;
+  if (!trailers?.length) return null;
   return <button className="btn" onClick={() => openTheatre(title, trailers)}><Icon name="trailer" size={17} />Trailer</button>;
 }
 
-/** The head of a title page. A TV keeps its compact layout: the poster beside the facts, nothing moving. */
+/** The head of a title page. */
 export function TitleHero({ act, busy }: { act: Act; busy?: boolean }) {
-  if (!isTv()) return <Stage acts={[act]} page busy={busy} />;
-  return (
-    <section className="anime-hero">
-      <div className="hero-backdrop"><Art title={act.title} shape="banner" image={act.backdrop ?? act.poster} showTitle={false} /></div>
-      <div className="anime-hero-body">
-        <Art title={act.title} shape="poster" image={act.poster} showTitle={false} />
-        <div className="anime-meta">
-          {act.eyebrow && <div className="hero-eyebrow">{act.eyebrow}</div>}
-          <h1 className="hero-title">{act.title}</h1>
-          <div className="hero-facts">{[...(act.facts ?? []), act.genres].filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}</div>
-          {act.actions && <div className="hero-actions">{act.actions}</div>}
-          {act.synopsis && <p className="synopsis">{act.synopsis}</p>}
-          {act.extra}
-        </div>
-      </div>
-    </section>
-  );
+  return <Stage acts={[act]} page busy={busy} />;
 }

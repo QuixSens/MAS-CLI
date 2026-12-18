@@ -1,10 +1,17 @@
-// Spatial navigation for the TV layout: D-pad arrows move focus to the best focusable element in
-// that direction (geometry only, one getBoundingClientRect pass over the candidates per key press),
-// OK activates, Back goes back, media keys press the page's Play. Focus is never left on <body>:
-// after a route change, a list reload or a dialog closing it is put back somewhere sensible, and
-// Back/Forward restores the element that had focus on that history entry.
+// The TV's remote control: D-pad focus, OK, Back and text entry for the TV layout. Nothing here runs unless the
+// TV layout is on (initSpatialNav is only called then).
 //
-// Nothing here runs unless the TV layout is on (initSpatialNav is only called then).
+// How it is built (docs/TV.md, "Remote control"):
+//  * Focus moves by geometry: the best focusable element in the arrow's direction (one getBoundingClientRect pass).
+//  * Layers: an open <dialog> or a popover menu (.menu-pop) is the top layer. Focus cannot leave it, it gets focus
+//    when it opens, Back closes it, and focus goes back to the control that opened it.
+//  * Back: Android gives the Back key to the app, never to the page, so MainActivity asks `window.wtBack()` first.
+//    It closes the top layer and answers true; false lets the app go back in history (or offer to exit).
+//  * Text: on the TV the app types for the page (WTNative.editText): the page's fields are read-only, so the WebView
+//    never opens the keyboard by itself (it used to on any focus), and the app reports every change and the end of
+//    typing (`window.wtEntry`). Without the app (a desktop browser with ?tv=1) a field becomes editable on OK.
+//  * Focus is put back whenever it is lost (a route change, a list reload, a layer closing, the app resuming), and
+//    Back/Forward restores the control that had focus on that history entry.
 
 import { entryTag, libraryChanged } from "../hooks";
 
@@ -13,9 +20,11 @@ type Box = { left: number; right: number; top: number; bottom: number; cx: numbe
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
 // Containers a left/right move prefers to stay inside (a rail, a grid, a button row, the nav bar...).
-const GROUPS = "[data-nav-group], .rail, .episodes, .grid-posters, .grid-anime, .grid-cards, .segmented, .toolbar, .hero-actions, "
-  + ".row-actions, .dialog-actions, .tv-nav, .cast-grid, .char-grid, .staff-grid, .order-strip, .rating-grid, .card-actions, .roots, "
-  + ".review-grid, .search-results";
+const GROUPS = "[data-nav-group], .rail, .episodes, .stills, .grid-posters, .grid-anime, .grid-cards, .grid-wide, .segmented, .toolbar, .hero-actions, "
+  + ".row-actions, .dialog-actions, .pill, .top-side, .filters, .chips, .cast-grid, .char-grid, .staff-grid, .order-strip, .rating-grid, .card-actions, .roots, "
+  + ".review-grid, .search-results, .hits, .stage-dots";
+const LAYERS = "dialog[open], .menu-pop";
+const PRIMARY = ".play-disc, .still-art";        // what OK does on a card or an episode: play
 const TEXT_INPUT = new Set(["text", "search", "url", "tel", "password", "email", "number"]);
 
 const DIRS: Record<string, Dir> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
@@ -23,14 +32,83 @@ const BY_CODE: Record<number, Dir> = { 37: "left", 39: "right", 38: "up", 40: "d
 const BACK_KEYS = new Set(["Escape", "BrowserBack", "GoBack", "XF86Back"]);
 const PLAY_KEYS = new Set(["MediaPlayPause", "MediaPlay", "MediaPause", "MediaTrackNext"]);
 
-const mainEl = () => document.querySelector<HTMLElement>("main.content");
-const dialogEl = () => {
-  const all = document.querySelectorAll<HTMLElement>("dialog[open]");
-  return all.length ? all[all.length - 1] : null;
+interface Native { editText?: (json: string) => void; endText?: () => void }
+const native = (): Native | null => {
+  const n = (window as unknown as { WTNative?: Native }).WTNative;
+  return n?.editText ? n : null;
 };
+
+const mainEl = () => document.querySelector<HTMLElement>("main.content");
+
+// ------------------------------------------------------------------ layers
+
+/** The top layer (an open dialog, else an open popover menu), or null. */
+function layerEl(): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>(LAYERS)].filter((el) => el.isConnected && el.checkVisibility());
+  if (!all.length) return null;
+  const dialogs = all.filter((el) => el instanceof HTMLDialogElement);
+  const pool = dialogs.length ? dialogs : all;
+  // A popover inside the top dialog is above it.
+  const top = pool[pool.length - 1];
+  const inner = all.filter((el) => !(el instanceof HTMLDialogElement) && top.contains(el));
+  return inner.length ? inner[inner.length - 1] : top;
+}
+
+/** The button that opened a popover menu. */
+const openerOf = (layer: HTMLElement) =>
+  layer.parentElement?.querySelector<HTMLElement>(':scope > [aria-expanded="true"], :scope > [aria-haspopup]') ?? null;
+
+/** Close the top layer the way its own component does: a dialog by its cancel event, a menu by Escape. */
+function closeLayer(layer: HTMLElement) {
+  if (layer instanceof HTMLDialogElement) {
+    const ev = new Event("cancel", { cancelable: true });
+    if (layer.dispatchEvent(ev)) layer.close();
+  } else {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  }
+}
+
+let layer: HTMLElement | null = null;          // the layer focus was last trapped in
+let layerOpener: HTMLElement | null = null;     // what had focus when it opened
+let outside: HTMLElement | null = null;         // the last control focused outside every layer (a dialog focuses itself
+                                                // before the page sees it open, so "what has focus now" is too late)
+
+/** Keep track of layers opening and closing: focus goes in when one opens, back to its opener when it closes. */
+function syncLayer() {
+  const now = layerEl();
+  if (now === layer) return;
+  const was = layer, opener = layerOpener;
+  layer = now;
+  if (now) {
+    const a = document.activeElement as HTMLElement | null;
+    if (!was || !now.contains(was)) layerOpener = a && !now.contains(a) ? a : (outside ?? openerOf(now));
+    if (!a || !now.contains(a)) {
+      const list = candidates(now);
+      const chosen = list.find((e) => e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-current")) ?? list[0];
+      if (chosen) focusEl(chosen);
+    }
+    return;
+  }
+  layerOpener = null;
+  // Closed: back to the control that opened it, if it is still there.
+  if (opener && opener.isConnected && isCandidate(opener)) focusEl(opener);
+  else if (lost()) refocus();
+}
+
+// ------------------------------------------------------------------ candidates and geometry
+
+/** A card is one stop for the remote: its play button when it can play (else its link). Its small extras (the title
+ *  link, Mark as watched, + My List) are for a pointer; on the TV, holding OK on the card opens its page instead. */
+function secondary(el: HTMLElement): boolean {
+  if (el.matches(".quick, .stage-link")) return true;    // the stage's title: "More info" is beside Play
+  const card = el.closest(".card, .still");
+  if (!card || el.matches(PRIMARY)) return false;
+  return !!card.querySelector(`:is(${PRIMARY}):not(:disabled)`);
+}
 
 function isCandidate(el: HTMLElement): boolean {
   if (el.tabIndex < 0 || (el as HTMLInputElement).disabled) return false;
+  if (secondary(el)) return false;
   if (el instanceof HTMLInputElement && el.type === "hidden") return false;
   if (el instanceof HTMLAnchorElement && el.target === "_blank") return false; // the WebView cannot open a second window
   if (el.closest('[inert], .toasts, .skip-link, [data-nav-skip]')) return false;
@@ -42,8 +120,8 @@ function box(el: Element): Box {
   return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
 }
 
-/** Everything D-pad focus can land on in the current scope (an open dialog traps focus). */
-function candidates(root: ParentNode = dialogEl() ?? document.body): HTMLElement[] {
+/** Everything D-pad focus can land on in the current scope (the top layer traps focus). */
+function candidates(root: ParentNode = layerEl() ?? document.body): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
     if (!isCandidate(el)) continue;
@@ -54,6 +132,7 @@ function candidates(root: ParentNode = dialogEl() ?? document.body): HTMLElement
 }
 
 const groupOf = (el: Element) => el.closest(GROUPS);
+const inNav = (el: Element) => !!el.closest("header.top");
 
 /** The best element in direction `dir` from `cur`, or null at an edge. */
 function pick(cur: HTMLElement, dir: Dir, list: HTMLElement[]): HTMLElement | null {
@@ -89,7 +168,13 @@ function pick(cur: HTMLElement, dir: Dir, list: HTMLElement[]): HTMLElement | nu
     if (score < bestScore) { best = el; bestScore = score; }
     if (horiz && group && score < sameScore && groupOf(el) === group) { same = el; sameScore = score; }
   }
-  return (horiz && same) || best || loose;
+  const found = (horiz && same) || best || loose;
+  // Up into the menu bar lands on the page you are on (as on every TV app), not on whichever tab is above.
+  if (found && dir === "up" && inNav(found) && !inNav(cur)) {
+    const here = document.querySelector<HTMLElement>('header.top .pill a[aria-current="page"]');
+    if (here && isCandidate(here)) return here;
+  }
+  return found;
 }
 
 // ------------------------------------------------------------------ scrolling
@@ -105,10 +190,13 @@ function reveal(el: HTMLElement) {
     if (er.left < pr.left + pad) p.scrollLeft -= pr.left + pad - er.left;
     else if (er.right > pr.right - pad) p.scrollLeft += er.right - (pr.right - pad);
   }
-  if (el.closest(".tv-top")) return; // the bar is always on screen
+  if (layerEl()?.contains(el)) { el.scrollIntoView({ block: "nearest" }); return; } // a dialog or a menu scrolls itself
+  // The menu bar sits at the top of the page: going there shows the top of the page.
+  if (inNav(el)) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const er = el.getBoundingClientRect();
-  const head = document.querySelector(".tv-top")?.getBoundingClientRect().bottom ?? 0;
-  const top = head + 20, bottom = window.innerHeight - 40;
+  // Near the top of the page: show the page from its top (the bar and the start of the stage stay in view).
+  if (window.scrollY + er.top < window.innerHeight * 0.62) { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  const top = 20, bottom = window.innerHeight - 30;
   if (er.top >= top && er.bottom <= bottom) return;
   const delta = er.height > bottom - top ? er.top - top : er.top + er.height / 2 - (top + bottom) / 2;
   const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -123,8 +211,7 @@ function scrollPage(dir: "up" | "down", keep?: HTMLElement | null): boolean {
   let step = window.innerHeight * 0.6;
   if (keep) {
     const er = keep.getBoundingClientRect();
-    const head = document.querySelector(".tv-top")?.getBoundingClientRect().bottom ?? 0;
-    step = Math.min(step, dir === "down" ? er.top - (head + 20) : window.innerHeight - 40 - er.bottom);
+    step = Math.min(step, dir === "down" ? er.top - 20 : window.innerHeight - 30 - er.bottom);
   }
   if (step < 4) return false;
   window.scrollBy({ top: (dir === "down" ? 1 : -1) * step, behavior: "smooth" });
@@ -136,56 +223,26 @@ function scrollPage(dir: "up" | "down", keep?: HTMLElement | null): boolean {
 interface Desc { sig: string; idx: number }
 const memory = new Map<number, Desc | null>(); // history entry -> what had focus when it was left
 let lastBox: Box | null = null;
+let lastFocused: HTMLElement | null = null; // the last real D-pad target that had focus (never a container)
 let leaving: Desc | null = null; // what had focus when OK was pressed (React may already have swapped the page when hashchange fires)
-let pending: { desc: Desc | null; since: number; provisional: boolean } | null = null;
+let pending: { desc: Desc | null; since: number } | null = null;
 
 const sigOf = (el: HTMLElement) => `${el.tagName}#${el.id}|${el.getAttribute("href") ?? ""}|${el.getAttribute("aria-label") ?? ""}|${(el.textContent ?? "").trim().slice(0, 60)}`;
 
 /** The page's own controls (not the nav bar), in document order: what a remembered focus is an index into. */
-const pageControls = () => candidates(document.body).filter((e) => !e.closest(".tv-top"));
+const pageControls = () => candidates(document.body).filter((e) => !inNav(e));
 
 function describe(el: Element | null): Desc | null {
-  if (!(el instanceof HTMLElement) || el === document.body || !el.isConnected || el.closest(".tv-top")) return null;
+  if (!(el instanceof HTMLElement) || el === document.body || !el.isConnected || inNav(el)) return null;
   const idx = pageControls().indexOf(el);
   return idx < 0 ? null : { sig: sigOf(el), idx };
-}
-
-// Text fields and the on-screen keyboard: Android's WebView opens the keyboard whenever a text field gets
-// focus, so landing on a search box (page open, or just passing it with the D-pad) covered half the
-// screen (found on the BRAVIA, 2026-11-08). A field is read-only until OK is pressed on it ("editing");
-// leaving it makes it read-only again.
-const isField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaElement =>
-  (el instanceof HTMLInputElement && TEXT_INPUT.has(el.type)) || el instanceof HTMLTextAreaElement;
-const editing = (el: Element | null) => isField(el) && el.dataset.tvEditing === "1";
-
-function guardField(el: Element | null) {
-  if (isField(el) && !editing(el) && !el.readOnly) { el.readOnly = true; el.dataset.tvRo = "1"; }
-}
-
-/** Editing ends only by the viewer's own action (submit, or arrowing out of the field) - never on focusout:
- *  the keyboard opening and closing makes Android blur and refocus the page's window, which used to drop
- *  editing mid-typing so the keyboard's Enter was taken for "OK on a field" (seen on the BRAVIA). */
-function endEditing(el: Element | null) {
-  if (!isField(el)) return;
-  delete el.dataset.tvEditing;
-  guardField(el);
-  hideKeyboard();
-}
-
-const hideKeyboard = () => (window as unknown as { WTNative?: { hideKeyboard?: () => void } }).WTNative?.hideKeyboard?.();
-
-function startEditing(el: HTMLInputElement | HTMLTextAreaElement) {
-  el.blur();
-  if (el.dataset.tvRo === "1") { el.readOnly = false; delete el.dataset.tvRo; }
-  el.dataset.tvEditing = "1";
-  el.focus({ preventScroll: true }); // focus while editable, from a key press: Android opens the keyboard
-  el.click();
 }
 
 function focusEl(el: HTMLElement) {
   guardField(el);
   el.focus({ preventScroll: true });
   lastBox = box(el);
+  lastFocused = el;
   reveal(el);
 }
 
@@ -194,19 +251,27 @@ function lost(): boolean {
   if (!a || a === document.body || a === document.documentElement || !a.isConnected) return true;
   if (!(a instanceof HTMLElement) || !a.checkVisibility?.()) return true;
   // Android's WebView, on gaining window focus, can leave a plain container (seen: <div id="root">) as the
-  // active element. Searching for a neighbour from a box that holds the whole page finds nothing, so
-  // anything that is not a real D-pad target counts as "no focus" (found on the BRAVIA, 2026-11-08).
-  return !a.matches(FOCUSABLE) || !isCandidate(a);
+  // active element; anything that is not a real D-pad target counts as "no focus" (found on the BRAVIA, 2026-11-08).
+  if (!a.matches(FOCUSABLE) || !isCandidate(a)) return true;
+  const l = layerEl();
+  return !!l && !l.contains(a);                    // behind an open layer
 }
 
-/** Somewhere sensible to put focus: the candidate nearest to where it was, else the first one in the page body. */
+/** Somewhere sensible to put focus: the candidate nearest to where it was, else the page's first control. */
 function refocus(): boolean {
   const list = candidates();
   if (!list.length) return false;
   const main = mainEl();
   const inMain = list.filter((e) => main?.contains(e));
-  const pool = dialogEl() ? list : inMain.length ? inMain : list;
-  let target = pool[0];
+  const pool = layerEl() ? list : inMain.length ? inMain : list;
+  // The control that just lost focus to a container (the WebView does that on its own) is still the right one, or,
+  // when a re-render replaced it, its twin with the same signature.
+  if (lastFocused) {
+    const was = lastFocused;
+    const back = was.isConnected && pool.includes(was) ? was : pool.find((e) => sigOf(e) === sigOf(was));
+    if (back) { focusEl(back); return true; }
+  }
+  let target = layerEl() ? pool[0] : startOf(pool);
   if (lastBox) {
     let bestD = Infinity;
     for (const el of pool) {
@@ -219,13 +284,44 @@ function refocus(): boolean {
   return true;
 }
 
+/** Where a freshly opened page starts: its main action (Play, Resume) when it has one, else its first control. */
+function startOf(list: HTMLElement[]): HTMLElement {
+  const main = list.find((e) => e.matches(".stage .hero-actions .btn.primary, .hero-actions .btn.primary, [data-tv-start]"));
+  if (main) return main;
+  // The head's main button is there but off ("Choose a version below"): the choice it points to comes first.
+  const off = mainEl()?.querySelector<HTMLElement>(".hero-actions .btn.primary:disabled");
+  const stage = off?.closest(".stage");
+  const below = stage && list.find((e) => !stage.contains(e) && !!(stage.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
+  // Filters ahead of the content (My List's All / Movies / Series) refine it: the content comes first.
+  return below || list.find((e) => !e.closest(".segmented, .filters, .chips")) || list[0];
+}
+
+/** A page still loading what comes before (or holds) where focus would start: its head (Play is not there yet) or its
+ *  first list (a skeleton, `Loading`), so focus does not settle on whatever control sits below it meanwhile. */
+function loading(start: HTMLElement | null): boolean {
+  const busy = mainEl()?.querySelector<HTMLElement>('[aria-busy="true"], .stage.empty');
+  if (!busy) return false;
+  return !start || busy.contains(start) || !!(busy.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 function resolvePending() {
   if (!pending) return;
   const p = pending;
   const list = pageControls();
-  if (!p.desc) { // a page opened fresh: its first control, as soon as it has one
-    if (list.length && lost()) focusEl(list[0]);
-    if (list.length) pending = null;
+  const waited = performance.now() - p.since;
+  if (!p.desc) { // a page opened fresh: its main action, once its head (the stage) has loaded
+    const start = list.length ? startOf(list) : null;
+    if (start?.matches(".hero-actions .btn.primary")) { focusEl(start); pending = null; return; }
+    if (loading(start) && waited < 8000) {
+      // Meanwhile focus waits on the page's own tab, never on whichever control happens to be there first.
+      const tab = document.querySelector<HTMLElement>('header.top .pill a[aria-current="page"]');
+      if (lost() && tab && isCandidate(tab)) focusEl(tab);
+      return;
+    }
+    if (!list.length) { if (waited > 8000) pending = null; return; }
+    const a = document.activeElement;
+    if (lost() || (a instanceof HTMLElement && inNav(a))) focusEl(start!);
+    pending = null;
     return;
   }
   const same = list.map((e, i) => ({ e, i })).filter((x) => sigOf(x.e) === p.desc!.sig);
@@ -235,9 +331,8 @@ function resolvePending() {
     pending = null;
     return;
   }
-  const waited = performance.now() - p.since;
-  if (waited > 3000) { pending = null; if (lost()) refocus(); return; }
-  if (waited > 700 && lost() && list.length) { focusEl(list[0]); p.provisional = true; } // do not sit without focus while data loads
+  if (waited > 4000) { pending = null; if (lost()) refocus(); return; }
+  if (lost() && list.length) focusEl(list[Math.min(p.desc.idx, list.length - 1)]); // never sit without focus while data loads
 }
 
 let scheduled = 0;
@@ -245,10 +340,82 @@ function schedule() {
   if (scheduled) return;
   scheduled = requestAnimationFrame(() => {
     scheduled = 0;
+    syncLayer();
     if (pending) return resolvePending();
     if (lost()) refocus();
   });
 }
+
+// ------------------------------------------------------------------ text fields
+
+const isField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaElement =>
+  (el instanceof HTMLInputElement && TEXT_INPUT.has(el.type)) || el instanceof HTMLTextAreaElement;
+
+/** On the TV a page field is never editable by itself: only the app types into it (or OK, without the app). */
+function guardField(el: Element | null) {
+  if (!isField(el) || el.dataset.tvTyping === "1") return;
+  if (!el.readOnly) { el.readOnly = true; el.dataset.tvRo = "1"; }
+  el.setAttribute("inputmode", "none");
+}
+
+let typing: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+/** Set a field's value the way typing does, so React (or any listener) sees it. */
+function setValue(el: HTMLInputElement | HTMLTextAreaElement, v: string) {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, v);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+/** Enter in a field: the page's own key handler first, then the form's submit (what a browser does). */
+function submit(el: HTMLInputElement | HTMLTextAreaElement) {
+  const ev = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true });
+  if (el.dispatchEvent(ev) && el.form) el.form.requestSubmit();
+}
+
+function startTyping(el: HTMLInputElement | HTMLTextAreaElement) {
+  const n = native();
+  typing = el;
+  el.classList.add("tv-typing");
+  if (n) {
+    // The keyboard takes the lower ~45% of the screen and the page does not shrink under it: a field lower down goes up.
+    const at = el.getBoundingClientRect();
+    if (at.bottom > window.innerHeight * 0.5) window.scrollBy({ top: at.top - 100, behavior: "instant" });
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    n.editText!(JSON.stringify({
+      value: el.value, hint: el.placeholder ?? "", kind: el instanceof HTMLInputElement ? el.type : "text",
+      action: el.enterKeyHint || (el instanceof HTMLInputElement && el.type === "search" ? "search" : "done"),
+      x: r.left, y: r.top, w: r.width, h: r.height, vw: window.innerWidth,
+      font: parseFloat(cs.fontSize) || 18, pad: parseFloat(cs.paddingLeft) || 0, weight: parseInt(cs.fontWeight, 10) || 400,
+    }));
+    return;
+  }
+  // No app (a desktop browser with ?tv=1): the field itself becomes editable until Enter, Escape or an arrow out.
+  el.dataset.tvTyping = "1";
+  el.readOnly = false;
+  el.removeAttribute("inputmode");
+  el.focus({ preventScroll: true });
+}
+
+function stopTyping(how: "submit" | "cancel") {
+  const el = typing;
+  typing = null;
+  if (!el) return;
+  el.classList.remove("tv-typing");
+  delete el.dataset.tvTyping;
+  guardField(el);
+  if (how === "submit") submit(el);
+  if (el.isConnected && isCandidate(el) && document.activeElement !== el) focusEl(el);
+}
+
+/** Called by the app while it types for the page (MainActivity). */
+const entryApi = {
+  input(v: string) { if (typing) setValue(typing, v); },
+  done(v: string, submitted: boolean) {
+    if (typing && typing.value !== v) setValue(typing, v);
+    stopTyping(submitted ? "submit" : "cancel");
+  },
+};
 
 // ------------------------------------------------------------------ keys
 
@@ -260,23 +427,33 @@ function atEdge(el: HTMLInputElement | HTMLTextAreaElement, dir: Dir): boolean {
   const len = el.value.length;
   if (dir === "left") return s === 0;
   if (dir === "right") return s === len;
-  if (el instanceof HTMLTextAreaElement) {
-    return dir === "up" ? !el.value.slice(0, s).includes("\n") : !el.value.slice(s).includes("\n");
-  }
+  if (el instanceof HTMLTextAreaElement) return dir === "up" ? !el.value.slice(0, s).includes("\n") : !el.value.slice(s).includes("\n");
   return true;
 }
 
 function playPrimary() {
   const a = document.activeElement as HTMLElement | null;
-  const disc = a?.closest(".card, .anime-card")?.querySelector<HTMLButtonElement>(".play-disc:not(:disabled)");
+  const disc = a?.closest(".card, .anime-card, .still")?.querySelector<HTMLButtonElement>(".play-disc:not(:disabled)");
   const btn = disc ?? mainEl()?.querySelector<HTMLButtonElement>(".hero-actions .btn.primary:not(:disabled)");
   btn?.click();
 }
 
-function goBack() {
-  const dlg = dialogEl();
-  if (dlg) { dlg.querySelector<HTMLButtonElement>(".dialog-actions button")?.click(); return; } // Cancel
-  if (history.length > 1) history.back();
+/** Back, asked by the app before it goes back in history: true when the page used it (closed a layer, ended typing). */
+/** The island's pages (Home, Movies, ... My List, Search): Back there steps out towards Home, not through history. */
+const TAB_PAGE = /^#\/(home|movies|series|anime|youtube|watchlist|search)?(\?|$)/;
+
+/** Back, in order: typing ends; an open layer closes; on a tab page focus goes up to the island, then to Home, and
+ *  on Home the app asks before it closes ("exit"); anywhere else (a title page) the page before it (false). */
+function back(): boolean | "exit" {
+  if (typing) { native()?.endText?.(); stopTyping("cancel"); return true; }
+  const l = layerEl();
+  if (l) { closeLayer(l); schedule(); return true; }
+  if (!TAB_PAGE.test(location.hash || "#/")) return false;
+  const a = document.activeElement;
+  const tab = document.querySelector<HTMLElement>('header.top .pill a[aria-current="page"]');
+  if (tab && isCandidate(tab) && !(a instanceof HTMLElement && inNav(a))) { focusEl(tab); return true; }
+  if (!/^#\/(home)?(\?|$)/.test(location.hash || "#/")) { location.hash = "#/home"; return true; }
+  return "exit";
 }
 
 function onKey(e: KeyboardEvent) {
@@ -284,42 +461,43 @@ function onKey(e: KeyboardEvent) {
   const key = e.key;
   const dir = DIRS[key] ?? (key === "Unidentified" ? BY_CODE[e.keyCode] : undefined);
   const enter = key === "Enter" || key === "Accept" || key === "Select" || (key === "Unidentified" && (e.keyCode === 13 || e.keyCode === 23));
-  const back = BACK_KEYS.has(key) || (key === "Unidentified" && e.keyCode === 4);
+  const isBack = BACK_KEYS.has(key) || (key === "Unidentified" && e.keyCode === 4);
   const media = PLAY_KEYS.has(key);
-  if (!dir && !enter && !back && !media && key !== "PageDown" && key !== "PageUp") return;
+  if (!dir && !enter && !isBack && !media && key !== "PageDown" && key !== "PageUp") return;
+  if (!e.isTrusted) return;                          // our own Escape / Enter, sent to a component
   pending = null; // the viewer took over
 
-  if (back) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) goBack(); return; }
+  const cur = document.activeElement as HTMLElement;
+  const editingHere = typing && cur === typing && typing.dataset.tvTyping === "1";   // the browser fallback only
+
+  if (isBack) {
+    if (editingHere && key === "Escape") { e.preventDefault(); stopTyping("cancel"); return; }
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat && back() === false && history.length > 1) history.back();   // a browser: the app does this itself
+    return;
+  }
   if (media) { e.preventDefault(); if (!e.repeat) playPrimary(); return; }
-  if (key === "PageDown" || key === "PageUp") { e.preventDefault(); scrollPage(key === "PageDown" ? "down" : "up", document.activeElement as HTMLElement); return; }
+  if (key === "PageDown" || key === "PageUp") { e.preventDefault(); scrollPage(key === "PageDown" ? "down" : "up", cur); return; }
 
   if (lost()) { // focus was lost: this press puts it back (and is otherwise consumed)
     e.preventDefault();
     if (dir || enter) refocus();
     return;
   }
-  const cur = document.activeElement as HTMLElement;
-  const typing = editing(cur);
 
   if (enter) {
-    if (typing) { // Enter from the keyboard while editing submits; then close the keyboard, keep focus here
-      // The keyboard stays up on its own; the TV app exposes one native call to close it. Call it again shortly
-      // after: the keyboard handles its own Enter after the page saw it and would stay open otherwise.
-      endEditing(cur);
-      for (const ms of [250, 800]) setTimeout(hideKeyboard, ms);
-      return;
-    }
-    if (isField(cur)) { // OK on a field: make it editable and open the keyboard
-      e.preventDefault();
-      e.stopPropagation();
-      if (!e.repeat) startEditing(cur);
-      return;
-    }
     e.preventDefault();
     e.stopPropagation();
+    if (editingHere) { stopTyping("submit"); return; }
+    if (cardPlay(cur)) { // a short press plays (on key up), holding OK opens the title's page
+      if (!e.repeat) held = { el: cur, long: false };
+      else if (held?.el === cur && !held.long) { held.long = true; openDetails(cur); }
+      return;
+    }
     if (e.repeat) return;
+    if (isField(cur)) { startTyping(cur); return; }
     leaving = describe(cur);
-    activated = cur;
+    activated = describe(cur);
     if (cur instanceof HTMLSelectElement) {
       try { cur.showPicker(); } catch { cur.click(); }
     } else cur.click();
@@ -327,69 +505,98 @@ function onKey(e: KeyboardEvent) {
   }
 
   // arrows
-  if (typing && (dir === "left" || dir === "right" || dir === "up" || dir === "down") && !atEdge(cur as HTMLInputElement, dir!)) return;
+  if (editingHere && !atEdge(cur as HTMLInputElement, dir!)) return;
   e.preventDefault();
   e.stopPropagation();
-  if (typing) endEditing(cur);
+  if (editingHere) stopTyping("cancel");
   const next = pick(cur, dir!, candidates());
   if (next) { focusEl(next); return; }
-  if ((dir === "up" || dir === "down") && !dialogEl() && scrollPage(dir, cur)) return; // nothing focusable that way: read on
+  if ((dir === "up" || dir === "down") && !layerEl() && scrollPage(dir, cur)) return; // nothing focusable that way: read on
   reveal(cur); // the page may have grown since it was focused
 }
 
+// ------------------------------------------------------------------ cards: short press plays, hold opens
+
+let held: { el: HTMLElement; long: boolean } | null = null;
+const cardPlay = (el: HTMLElement) => el.matches(PRIMARY) && !!el.closest(".card, .still");
+
+/** Holding OK: a card's page (its title link), an episode's details (its words: they pick it without playing). */
+function openDetails(el: HTMLElement) {
+  const more = el.closest(".card, .still")?.querySelector<HTMLElement>(`a[href]:not(${PRIMARY}), .still-text`);
+  if (more) { leaving = describe(el); more.click(); }
+}
+
+function onKeyUp(e: KeyboardEvent) {
+  const enter = e.key === "Enter" || e.key === "Accept" || e.key === "Select" || (e.key === "Unidentified" && (e.keyCode === 13 || e.keyCode === 23));
+  if (!enter || !held) return;
+  const h = held;
+  held = null;
+  e.preventDefault();
+  if (h.long || document.activeElement !== h.el || !h.el.isConnected) return;
+  leaving = describe(h.el);
+  activated = describe(h.el);
+  h.el.click();
+}
+
 let started = false;
-// The control last pressed with OK. Play disables itself while the job opens, and the native player
-// screen then covers the WebView; when the app comes back to the page (MainActivity.onResume dispatches
-// "wt-resume" - window focus is no signal, the on-screen keyboard toggles it), focus returns to that
-// control and the library data is fetched again, since the player has just written progress
-// (found on the BRAVIA, 2026-11-08).
-let activated: HTMLElement | null = null;
+// The control last pressed with OK. Play disables itself while the job opens, and the native player screen then
+// covers the WebView; when the app comes back (MainActivity.onResume dispatches "wt-resume" - window focus is no
+// signal), focus returns to that control as soon as it is enabled again, and the library data is fetched again,
+// since the player has just written progress (found on the BRAVIA, 2026-11-08).
+let activated: Desc | null = null;
 
 function onAppResume() {
   libraryChanged();
-  const el = activated;
-  if (!el) return;
-  let tries = 0;
-  const attempt = () => {
-    if (!el.isConnected) return;
-    if (isCandidate(el)) { focusEl(el); return; }
-    if (++tries < 20) setTimeout(attempt, 150); // still disabled while the job finishes
-  };
-  attempt();
+  if (typing) stopTyping("cancel");                 // the app closed its keyboard when it left
+  if (activated) pending = { desc: activated, since: performance.now() };
+  schedule();
 }
 
 /** Install the key handling and the focus recovery. Call once, when the TV layout is on. */
 export function initSpatialNav() {
   if (started) return;
   started = true;
+  (window as unknown as { wtBack: () => boolean | "exit"; wtEntry: typeof entryApi }).wtBack = back;
+  (window as unknown as { wtEntry: typeof entryApi }).wtEntry = entryApi;
   window.addEventListener("keydown", onKey, true);
+  window.addEventListener("keyup", onKeyUp, true);
   document.addEventListener("focusin", (e) => {
     const t = e.target;
-    if (t instanceof HTMLElement && t !== document.body) lastBox = box(t);
-  });
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "open"] });
+    // Only real D-pad targets count: the WebView can focus a plain container (seen: <div id="root">), and taking
+    // its box as "where focus was" sent recovery to whatever sat nearest that container's centre.
+    if (t instanceof HTMLElement && t.matches(FOCUSABLE) && isCandidate(t)) {
+      lastBox = box(t);
+      lastFocused = t;
+      guardField(t);
+      if (!t.closest(LAYERS)) outside = t;
+    }
+  }, true);
+  // Pages re-render, lists reload, layers open and close, buttons get disabled while something starts: each can take
+  // the focused element away, so focus is checked after every such change.
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "open", "aria-expanded", "aria-busy"] });
   document.addEventListener("close", schedule, true); // <dialog> closing
   document.addEventListener("focusout", () => setTimeout(schedule, 0));
-  // A component focusing a field by itself (autofocus, a search page) must not open the keyboard either.
-  document.addEventListener("focusin", (e) => guardField(e.target as Element), true);
+  // Android's WebView can move focus to a plain container on its own when its window regains focus.
+  window.addEventListener("focus", schedule);
+  document.addEventListener("visibilitychange", schedule);
   window.addEventListener("wt-resume", onAppResume);
 
   // History entries: remember what had focus when an entry is left, restore it when it comes back.
   let cur = entryTag();
   window.addEventListener("hashchange", () => {
+    if (typing) { native()?.endText?.(); stopTyping("cancel"); }
     memory.set(cur, leaving ?? describe(document.activeElement));
     leaving = null;
+    activated = null;
     cur = entryTag();
-    pending = { desc: memory.get(cur) ?? null, since: performance.now(), provisional: false };
+    pending = { desc: memory.get(cur) ?? null, since: performance.now() };
     lastBox = null;
+    lastFocused = null;
     schedule();
   });
-  pending = { desc: null, since: performance.now(), provisional: false };
+  pending = { desc: null, since: performance.now() };
   schedule();
-  // Also a safety net: Android's WebView can move focus to a plain container on its own (after a route
-  // change, or when its window regains focus) without any event the page sees; never leave it there.
-  window.setInterval(() => { if (pending) resolvePending(); else if (lost()) refocus(); }, 200);
 }
 
-/** For tests and the page: put focus on the first control of the page body. */
-export function focusFirst() { pending = { desc: null, since: performance.now(), provisional: false }; resolvePending(); }
+/** For tests and the page: put focus on the page's main action. */
+export function focusFirst() { pending = { desc: null, since: performance.now() }; resolvePending(); }

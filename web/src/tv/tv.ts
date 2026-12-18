@@ -72,7 +72,7 @@ export function useLayout(): Layout {
 
 export interface SessionInfo {
   platform?: "desktop" | "android-tv" | "android-phone";
-  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; drive?: boolean; stop_any?: boolean; sync_connect?: boolean; app_update?: boolean; youtube?: boolean };
+  features?: { local?: boolean; downloads?: boolean; inspect?: boolean; drive?: boolean; stop_any?: boolean; sync_connect?: boolean; sync?: boolean; app_update?: boolean; youtube?: boolean };
 }
 
 let session: SessionInfo | null = null;
@@ -83,7 +83,7 @@ export function loadSession(): Promise<SessionInfo | null> {
   return asked;
 }
 
-export type Feature = "local" | "downloads" | "inspect" | "drive" | "sync_connect" | "app_update" | "youtube";
+export type Feature = "local" | "downloads" | "inspect" | "drive" | "sync_connect" | "sync" | "app_update" | "youtube";
 
 /**
  * Is a desktop-only feature available here? Always on the desktop. In the Android app the session decides;

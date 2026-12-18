@@ -2,12 +2,11 @@ import { said } from "../wording";
 import { useMemo, useState, type FormEvent } from "react";
 import { post, type Home, type Video, type Item, type UpNextItem, type Session, type WatchlistEntry } from "../api";
 import { Art } from "../components/Art";
-import { Empty, EpisodeChip, ErrorState, Loading, OriginChip, Progress, RailSection } from "../components/Bits";
+import { Empty, ErrorState, Loading, Progress, RailSection } from "../components/Bits";
 import { Icon } from "../components/Icon";
-import { askOf, ContinueCard, ItemRow, MarkCompleted, PlayButtons, PosterCard, RemoveFromHistory, UpNextCard } from "../components/Media";
-import { clock, dateTime, displayTitle, duration, episodeTag, shortTag, findHref, itemHref, relative, remaining, showHref, titleHref } from "../format";
+import { askOf, ContinueCard, ItemRow, PlayButtons, PosterCard, RemoveFromHistory, UpNextCard } from "../components/Media";
+import { clock, dateTime, displayTitle, duration, shortTag, findHref, remaining, showHref, titleHref } from "../format";
 import { useApi, usePlay, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
 import { CardSkeletons, CatalogCard, catalogHref, usesPosters } from "../components/Cards";
 import { useLook } from "../components/Look";
 import { listChanged } from "../components/MyList";
@@ -16,10 +15,6 @@ import { spotlightAct, useSpotlight } from "./Browse";
 import type { CatalogHome } from "./Discover";
 import { unique, VideoCard } from "./Video";
 
-function count(n: number) {
-  return n >= 10000 ? `${(n / 1000).toFixed(1)}K` : n.toLocaleString();
-}
-
 // ------------------------------------------------------------------ Home
 
 export function HomePage() {
@@ -27,7 +22,7 @@ export function HomePage() {
   if (error) return <ErrorState error={error} retry={reload} />;
   if (loading && !data) return <HomeSkeleton />;
   if (!data) return null;
-  return isTv() ? <TvHome data={data} reload={reload} /> : <FrontPage data={data} reload={reload} />;
+  return <FrontPage data={data} reload={reload} />;
 }
 
 /** Home on the desktop and the phone: what you were watching, then what everyone is. */
@@ -93,80 +88,10 @@ function CatalogRails({ data }: { data: Home }) {
   return <>{home.data.rows.map((r) => <RailSection key={r.id} title={r.title} posters={usesPosters()}>{r.items.map((c) => <CatalogCard key={c.id} c={c} />)}</RailSection>)}</>;
 }
 
-function TvHome({ data, reload }: { data: Home; reload: () => void }) {
-  const [lead, ...rest] = data.continue;
-  const fresh = data.totals.sessions === 0;
-  const seen = new Set([...data.continue, ...data.recent].flatMap((i) => i.show?.video ? [`${i.show.video.provider}|${i.show.video.subject}`] : []));
-  return (
-    <>
-      {lead ? <Hero item={lead} onDone={reload} /> : (
-        <section className="hero">
-          <Art title={fresh ? "Welcome" : "All caught up"} shape="backdrop" showTitle={false} />
-          <div className="hero-body">
-            <div className="hero-eyebrow">{fresh ? "Welcome" : "Nothing in progress"}</div>
-            <h1 className="hero-title">{fresh ? "Find something to watch" : "You're all caught up"}</h1>
-            <p className="muted">{fresh
-              ? "Whatever you watch is kept here, ready to continue where you left off."
-              : "Find something new to watch."}</p>
-            <div className="hero-actions">
-              <a className="btn primary" href="#/discover"><Icon name="play" size={16} />Browse movies &amp; series</a>
-              {!fresh && <a className="btn" href="#/history"><Icon name="history" size={16} />History</a>}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {rest.length > 0 && (
-        <RailSection title="Continue watching" link={<a href="#/continue">See all</a>}>
-          {rest.map((i) => <ContinueCard key={i.group} item={i} onDone={reload} />)}
-        </RailSection>
-      )}
-
-      {(data.up_next?.length ?? 0) > 0 && (
-        <RailSection title="Up next">
-          {data.up_next!.map((i) => <UpNextCard key={i.group} item={i} onDone={reload} />)}
-        </RailSection>
-      )}
-
-      <CatalogRail exclude={seen} />
-
-      {data.recent.length > 0 && (
-        <RailSection title="Recently watched" posters link={<a href="#/history">History</a>}>
-          {data.recent.map((i) => <PosterCard key={i.group} item={i} />)}
-        </RailSection>
-      )}
-
-      {data.watchlist.length === 0 ? (
-        <section className="section">
-          <div className="section-head"><h2>Watchlist</h2><a href="#/watchlist">Manage</a></div>
-          <div className="panel"><Empty icon="bookmark" title="Nothing on your watchlist">
-            Add titles from their page to watch them later.</Empty></div>
-        </section>
-      ) : (
-        <RailSection title="Watchlist" posters link={<a href="#/watchlist">Manage</a>}>
-          {data.watchlist.slice(0, 18).map((w) => <WatchlistCard key={w.id} w={w} />)}
-        </RailSection>
-      )}
-
-      <section className="section">
-        <div className="section-head"><h2>This week</h2><a href="#/stats">Statistics</a></div>
-        <div className="tiles">
-          <Tile label="Viewing time" value={duration(data.week.viewing_seconds)}
-            sub={`${duration(data.totals.viewing_seconds)} in total`} />
-          <Tile label="Sessions" value={count(data.week.sessions)} sub={`${count(data.totals.sessions)} in total`} />
-          <Tile label="Completed" value={count(data.week.completions)} sub={`${count(data.totals.completions)} in total`} />
-          <Tile label="Titles watched" value={count(data.week.distinct_titles)}
-            sub={`${count(data.totals.distinct_titles)} in total`} />
-        </div>
-      </section>
-    </>
-  );
-}
-
 function HomeSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      {isTv() ? <div className="skeleton" style={{ height: 300, borderRadius: "var(--radius-xl)" }} /> : <Stage acts={[]} />}
+      <Stage acts={[]} />
       <div className="rail"><SkeletonCards n={4} /></div>
       <div className="rail posters"><SkeletonCards n={8} poster /></div>
     </div>
@@ -242,48 +167,6 @@ function WatchlistCard({ w, onRemove }: { w: WatchlistEntry; onRemove?: () => vo
       {href ? <a className="card-link" href={href}>{body}</a> : body}
       {onRemove && <button className="round small quick" aria-label={`Remove ${w.label} from My List`} title="Remove from My List" onClick={onRemove}><Icon name="x" size={14} /></button>}
     </article>
-  );
-}
-
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="tile">
-      <span className="tile-label">{label}</span>
-      <span className="tile-value">{value}</span>
-      {sub && <span className="tile-sub">{sub}</span>}
-    </div>
-  );
-}
-
-function Hero({ item, onDone }: { item: Item; onDone: () => void }) {
-  const left = remaining(item.resume_target, item.duration);
-  const title = displayTitle(item);
-  return (
-    <section className="anime-hero home-hero">
-      <div className="hero-backdrop">
-        <Art title={title} shape="banner" showTitle={false} priority image={item.backdrop ?? item.artwork} fallback={item.frame} />
-      </div>
-      <div className="anime-hero-body">
-        <Art title={title} shape="poster" showTitle={false} image={item.artwork} fallback={item.frame} />
-        <div className="anime-meta">
-          <div className="hero-eyebrow">Continue watching</div>
-          <a href={showHref(item)} title={[title, episodeTag(item)].filter(Boolean).join(" · ")}><h1 className="hero-title">{title}</h1></a>
-          <div className="hero-facts">
-            <EpisodeChip item={item} />
-            <OriginChip origin={item.origin} provider={item.provider} />
-            <span>{clock(item.resume_target)} of {clock(item.duration)}</span>
-            {left && <span>{left}</span>}
-            <span>{relative(item.last_watched_at)}</span>
-          </div>
-          <Progress value={item.progress} thick />
-          <div className="hero-actions">
-            <PlayButtons item={item} onDone={onDone} />
-            <MarkCompleted item={item} onDone={onDone} label />
-            <a className="btn ghost" href={itemHref(item)}>Details</a>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -429,16 +312,14 @@ export function WatchlistPage() {
     <>
       <div className="page-head">
         <h1>My List</h1>
-        {all.length > 0 && !isTv() && (
+        {all.length > 0 && (
           <div className="segmented" role="group" aria-label="Type">{LISTS.map(([v, l]) => <button key={v} aria-pressed={kind === v} onClick={() => setKind(v)}>{l}</button>)}</div>
         )}
       </div>
-      {isTv() && <AddByName onAdded={changed} />}
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading shape="posters" rows={6} /> :
         !all.length ? <Empty icon="bookmark" title="Your list is empty" action={<a className="btn" href="#/movies">Browse movies</a>}>Press + on any title to keep it here.</Empty> :
-        isTv() ? <div className="panel list">{items.map((w) => <WatchlistRow key={w.id} w={w} onChange={changed} />)}</div> :
         <div className="grid-anime">{items.map((w) => <WatchlistCard key={w.id} w={w} onRemove={() => void remove(w)} />)}</div>}
-      {!isTv() && <details className="fold"><summary>Add by name</summary><AddByName onAdded={changed} /></details>}
+      <details className="fold"><summary>Add by name</summary><AddByName onAdded={changed} /></details>
     </>
   );
 }
@@ -471,47 +352,6 @@ function AddByName({ onAdded }: { onAdded: () => void }) {
       <button className="btn primary" type="submit" disabled={!title.trim()}><Icon name="plus" size={16} />Add</button>
       {err && <div className="field-error" role="alert" style={{ flexBasis: "100%" }}>{err}</div>}
     </form>
-  );
-}
-
-function WatchlistRow({ w, onChange }: { w: WatchlistEntry; onChange: () => void }) {
-  const { push } = useToasts();
-  const remove = async () => {
-    try {
-      await post(`/watchlist/${w.id}/remove`, {});
-      push({ kind: "info", title: "Removed from your watchlist", body: w.label });
-      onChange();
-    } catch (x) {
-      push({ kind: "error", title: "Could not remove", body: said(x) });
-    }
-  };
-  const actions = (
-    <>
-      {w.item && w.item.play.web && <PlayButtons item={w.item} onDone={onChange} compact />}
-      <button className="btn ghost small danger" onClick={remove} aria-label={`Remove ${w.label}`}><Icon name="trash" size={15} /></button>
-    </>
-  );
-  if (w.item) return <ItemRow item={w.item} extra={actions} />;
-  const href = wlHref(w);
-  const head = (
-    <>
-      <b className="ellipsis">{w.label}</b>
-      <div className="card-meta">
-        <span className="chip outline">Not watched yet</span>
-        {w.found_in === "anilist" && <span className="chip anime">Anime</span>}
-        {(w.kind || w.year) && <span className="faint">{[w.kind === "anime" ? null : w.kind, w.year].filter(Boolean).join(" · ")}</span>}
-        {w.note && <span className="faint ellipsis">{w.note}</span>}
-      </div>
-    </>
-  );
-  return (
-    <div className="row wl-row">
-      <Art title={w.label} shape="thumb" image={w.artwork} />
-      {href ? <a className="row-title wl-open" href={href}>{head}</a> : <div className="row-title">{head}</div>}
-      <div className="faint">Added {relative(w.added_at)}</div>
-      <span className="col-optional" /><span className="col-optional" />
-      <div className="row-actions">{actions}</div>
-    </div>
   );
 }
 

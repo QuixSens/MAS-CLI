@@ -466,6 +466,45 @@ def names_other_title(filename: str | None, title: str | None) -> str | None:
 
 PHONE_MAX_BYTES = 3_500_000_000       # about 3 Mbit/s for a 2.5 h film
 
+# The TV streams over the household's line, not a PC's wired one: a 70 GB 4K remux (56 Mbit/s) stalled after 11 s on a
+# 12 Mbit/s line (2026-12-18). The player measures what the line carries while a video loads (LineMeter.kt, "net_bps"
+# in its ticks); versions are then chosen to fit a 2.5 h film into three quarters of that. Kept in data\web\line.json
+# so the first film after a restart knows it too.
+TV_LINE_DEFAULT_BPS = 12_000_000
+_line: dict = {"bps": None, "path": None, "saved": 0.0, "saved_bps": None}
+
+
+def set_line_store(path: Path) -> None:
+    """Where the measured line speed is kept (WebApp, at start)."""
+    _line["path"] = path
+    try:
+        v = json.loads(path.read_text(encoding="utf-8")).get("bps")
+        if isinstance(v, (int, float)) and v > 0:
+            _line["bps"] = _line["saved_bps"] = float(v)
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def note_line_speed(bps: float) -> None:
+    """The player's latest measurement (bits per second); saved when it moved by a fifth, at most once a minute."""
+    if not (isinstance(bps, (int, float)) and 100_000 <= bps <= 10_000_000_000):
+        return
+    _line["bps"] = float(bps)
+    old, now, path = _line["saved_bps"], time.time(), _line["path"]
+    if path is None or now - _line["saved"] < 60 or (old and abs(bps - old) < old / 5):
+        return
+    _line["saved"], _line["saved_bps"] = now, float(bps)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"bps": int(bps)}), encoding="utf-8")
+    except OSError:
+        log.debug("line speed not saved", exc_info=True)
+
+
+def tv_max_bytes() -> int:
+    """The largest file the TV's line streams without stalling: a 2.5 h film at three quarters of the line."""
+    return int((_line["bps"] or TV_LINE_DEFAULT_BPS) * 0.75 / 8 * 9000)
+
 
 def grade_release(provider: str, filename: str | None, resolution: int | None, size_bytes: int | None,
                   title: str | None = None) -> dict:
@@ -490,7 +529,14 @@ def grade_release(provider: str, filename: str | None, resolution: int | None, s
         tier, size = min(tier, 2), 0
     res = resolution or 0
     ok = 0 if theatre or other else 1
-    if os.environ.get("WATCHWEB_PLATFORM") == "android-phone":
+    platform = os.environ.get("WATCHWEB_PLATFORM")
+    if platform == "android-tv":
+        # What the line carries first (tv_max_bytes); within it as on a computer: up to 1080p, how it was made, 4K,
+        # the bigger. Nothing fits: the smallest.
+        fits = size <= tv_max_bytes()
+        rank = [ok, 1 if fits else 0, min(res, 1080) if fits else 0, tier if fits else 0,
+                1 if fits and res > 1080 else 0, int(size // 1_000_000) * (1 if fits else -1)]
+    elif platform == "android-phone":
         # A small screen, often on mobile data: 1080p before 4K, and a file over PHONE_MAX_BYTES only when
         # nothing smaller has that resolution (then the smallest of them).
         fits = res <= 1080 and size <= PHONE_MAX_BYTES

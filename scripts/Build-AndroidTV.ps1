@@ -47,7 +47,7 @@ $env:WT_VERSION_CODE = [string][int][Math]::Floor([DateTimeOffset]::new($now).To
 $env:WT_VERSION_NAME = $now.ToString('yyyy.MM.dd.HHmm')
 $env:WT_KEYSTORE = $null; $env:WT_KEYSTORE_PASS = $null; $env:WT_KEY_ALIAS = $null
 $abi, $label = if ($Phone) { 'arm64-v8a', 'Phone' } else { 'armeabi-v7a', 'TV' }
-if (-not $Device -and $abi -eq 'armeabi-v7a') { $Device = '192.168.1.8:5555' }
+if (-not $Device -and $abi -eq 'armeabi-v7a') { $Device = if ($env:WT_TV_SERIAL) { $env:WT_TV_SERIAL } else { '192.168.1.9:5555' } }   # the TV's address can change (DHCP)
 $env:WT_ABIS = $abi
 $bridge = Join-Path $Root "android\app\src\main\jniLibs\$abi\libmoviebox_bridge.so"
 if (-not (Test-Path $bridge)) { throw "The MovieBox bridge for $abi is not built: .\scripts\Build-MovieBoxBridge-Android.ps1 -Abi $abi" }

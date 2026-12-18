@@ -9,7 +9,6 @@ import { useLook } from "../components/Look";
 import { People } from "../components/People";
 import { TitleHero, TrailerButton } from "../components/Stage";
 import { youtubeKey } from "../components/Trailer";
-import { isTv } from "../tv/tv";
 import { duration, relative, remaining, sourceLabel, titleHref } from "../format";
 import { go, libraryChanged, useApi, usePlay, useToasts } from "../hooks";
 import { SessionsTable } from "./Library";
@@ -49,7 +48,6 @@ export function FilmPage({ id }: { id: string | null }) {
   if (wp.error && !wp.data) {
     return (
       <>
-        <BackButton />
         <ErrorState error={wp.error} retry={wp.reload} />
       </>
     );
@@ -58,16 +56,10 @@ export function FilmPage({ id }: { id: string | null }) {
   return <Film wp={wp.data} md={md} />;
 }
 
-function BackButton() {
-  if (!isTv()) return null;                                    // the bar has it
-  return <button className="btn ghost small" onClick={() => history.back()} style={{ alignSelf: "flex-start" }}>
-    <Icon name="back" size={15} />Back</button>;
-}
-
 function FilmSkeleton({ hint }: { hint?: string }) {
   return (
     <div aria-busy="true" aria-label="Loading" style={{ display: "contents" }}>
-      {isTv() ? <div className="skeleton" style={{ height: 360, borderRadius: "var(--radius-xl)" }} /> : <TitleHero act={{ key: "wait", title: " " }} busy />}
+      <TitleHero act={{ key: "wait", title: " " }} busy />
       {hint && <div className="faint">{hint}</div>}
       <div className="skeleton" style={{ height: 180 }} />
     </div>
@@ -83,7 +75,6 @@ function Film({ wp, md }: { wp: WorkPage; md: ReturnType<typeof useApi<WorkMetad
 
   return (
     <>
-      <BackButton />
       <Hero wp={wp} m={m} title={title} pending={metaPending} />
 
       {m && idStatus && idStatus !== "matched" && (

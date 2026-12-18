@@ -23,7 +23,12 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -64,6 +69,9 @@ class MainActivity : AppCompatActivity() {
     private var signingIn = false
     private var reloginCount = 0
     private val listener: (App.State) -> Unit = { onState(it) }
+    /** TV: the field the app types into for the page (see startEntry). */
+    private var entry: EntryField? = null
+    private var imeShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +81,18 @@ class MainActivity : AppCompatActivity() {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         }
         buildViews()
+        if (isTv) {
+            // The keyboard covers the lower part of the screen; the page must not shrink under it (it would lay out again
+            // and move the field being typed into). The page puts the field high enough before typing starts (nav.ts).
+            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            // The keyboard closed by any other way than Enter or Back (its own hide key): typing ends there too.
+            ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+                val shown = insets.isVisible(WindowInsetsCompat.Type.ime())
+                if (imeShown && !shown) endEntry(false)
+                imeShown = shown
+                insets
+            }
+        }
         // A phone keeps its status and navigation bars: the page stays clear of them, of the notch and of the keyboard.
         if (!isTv) ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
@@ -206,16 +226,21 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = false
             allowContentAccess = false
         }
-        // Native calls for the page: close the on-screen keyboard after a search is submitted (a field turning
-        // read-only does not close it on Android TV), and scan the PC's sync code. Nothing else is exposed: the
+        // Native calls for the page: typing into a field on the TV, and scanning the PC's sync code. Nothing else is exposed: the
         // WebView only loads the local site and, in a frame, YouTube trailers, and every call here only opens something
         // the viewer sees and confirms.
         w.addJavascriptInterface(object {
+            /** TV: type into a page field (nav.ts): the app's own field over the page's, and the keyboard. */
             @JavascriptInterface
-            fun hideKeyboard() {
-                runOnUiThread {
-                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(w.windowToken, 0)
-                }
+            fun editText(json: String) {
+                val o = runCatching { JSONObject(json) }.getOrNull() ?: return
+                runOnUiThread { startEntry(o) }
+            }
+
+            /** TV: the page stopped typing by itself (Back reached it, or it changed page). */
+            @JavascriptInterface
+            fun endText() {
+                runOnUiThread { endEntry(false, tell = false) }
             }
 
             /** A download starts: its progress is shown as a notification (Android 13+ asks for that once). */
@@ -262,9 +287,12 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPageFinished(v: WebView, url: String?) {
+                // Also called for the page's own address changes (search as you type rewrites it): focus is taken only
+                // when the page first shows, or typing would lose its field and the page its focused control.
+                val first = v.visibility != View.VISIBLE
                 splash.visibility = View.GONE
                 v.visibility = View.VISIBLE
-                v.requestFocus()
+                if (first) v.requestFocus()
                 if (url != null && !url.contains("/launch")) reloginCount = 0
             }
 
@@ -347,14 +375,34 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(e)
     }
 
+    /** Back goes to the page first: Android never gives it the key, so an open menu, dialog or trailer would otherwise be
+     *  skipped and the page under it left. The page answers true when it used Back (nav.ts `wtBack`). */
     private fun onBack() {
         if (full != null) { leaveFull(); return }
+        if (entry?.visibility == View.VISIBLE) { endEntry(false); return }
+        val w = web
+        if (w == null || w.visibility != View.VISIBLE) { backInApp(); return }
+        // true: the page used it; "exit": the top of the app (Home), where the TV asks before closing; false: back a page.
+        w.evaluateJavascript("(function(){try{return window.wtBack?window.wtBack():false}catch(e){return false}})()") { r ->
+            when (r) {
+                "true" -> {}
+                "\"exit\"" -> if (isTv) askExit() else moveTaskToBack(true)
+                else -> backInApp()
+            }
+        }
+    }
+
+    private fun backInApp() {
         val w = web
         if (w != null && w.visibility == View.VISIBLE && w.canGoBack()) {
             w.goBack()
             return
         }
         if (!isTv) { moveTaskToBack(true); return }          // as every phone app: Back at the top leaves it
+        askExit()
+    }
+
+    private fun askExit() {
         AlertDialog.Builder(this)
             .setTitle("Exit Matinee?")
             .setPositiveButton("Exit") { _, _ -> finishAndRemoveTask() }
@@ -377,8 +425,96 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        endEntry(false)
         web?.onPause()
         super.onPause()
+    }
+
+    // ---------------------------------------------------------------- typing for the page (TV)
+    // The WebView opened the keyboard whenever one of its fields got focus and closed it at its own moments, and the page
+    // could only guess which (the old glitches: a keyboard popping up while passing a field, staying up after a search,
+    // OK needing two presses). On the TV the page's fields are read-only and the app types for them instead: its own
+    // field sits exactly over the page's, the keyboard belongs to it, every change goes to the page at once, and typing
+    // ends in one place (Enter, Back, or the keyboard closing), which the page is told about.
+
+    /** Back reaches the app before the keyboard, so the first Back ends typing instead of only closing the keyboard. */
+    inner class EntryField : EditText(this@MainActivity) {
+        var quiet = false
+        override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) endEntry(false)
+                return true
+            }
+            return super.onKeyPreIme(keyCode, event)
+        }
+    }
+
+    private fun js(code: String) = web?.evaluateJavascript(code, null)
+
+    private fun startEntry(o: JSONObject) {
+        val w = web ?: return
+        val f = entry ?: EntryField().also { f ->
+            f.background = null
+            f.isSingleLine = true
+            f.setTextColor(Color.parseColor("#F5F3EF"))
+            f.setHintTextColor(Color.parseColor("#6E6C68"))
+            f.highlightColor = Color.parseColor("#55F5F3EF")
+            f.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (!f.quiet && f.visibility == View.VISIBLE) js("window.wtEntry&&wtEntry.input(${JSONObject.quote(s.toString())})")
+                }
+            })
+            f.setOnEditorActionListener { _, _, _ -> endEntry(true); true }
+            f.setOnFocusChangeListener { _, has -> if (!has) endEntry(false) }
+            f.visibility = View.GONE
+            root.addView(f)
+            entry = f
+        }
+        // Page CSS px -> screen px: the WebView fills the screen, the page is `vw` CSS px wide.
+        val k = w.width / o.optDouble("vw", 960.0).coerceAtLeast(1.0)
+        val px = { v: Double -> (v * k).toInt() }
+        f.layoutParams = FrameLayout.LayoutParams(px(o.optDouble("w")).coerceAtLeast(dp(80)), px(o.optDouble("h")).coerceAtLeast(dp(24))).apply {
+            leftMargin = px(o.optDouble("x")); topMargin = px(o.optDouble("y"))
+        }
+        f.setTextSize(TypedValue.COMPLEX_UNIT_PX, (o.optDouble("font", 18.0) * k).toFloat())
+        f.typeface = Typeface.create(if (o.optInt("weight", 400) >= 600) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        f.setPadding(px(o.optDouble("pad")), 0, px(o.optDouble("pad")), 0)
+        f.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        f.hint = o.optString("hint")
+        f.inputType = when (o.optString("kind")) {
+            "number" -> InputType.TYPE_CLASS_NUMBER
+            "password" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            "email" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            else -> InputType.TYPE_CLASS_TEXT
+        }
+        f.imeOptions = (when (o.optString("action")) {
+            "search" -> EditorInfo.IME_ACTION_SEARCH
+            "go" -> EditorInfo.IME_ACTION_GO
+            "next" -> EditorInfo.IME_ACTION_NEXT
+            else -> EditorInfo.IME_ACTION_DONE
+        }) or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+        f.quiet = true
+        f.setText(o.optString("value"))
+        f.setSelection(f.text.length)
+        f.quiet = false
+        f.visibility = View.VISIBLE
+        f.bringToFront()
+        f.requestFocus()
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(f, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    /** Typing ends: the keyboard closes, the page gets its focus back and is told (unless it asked for the end itself). */
+    private fun endEntry(submit: Boolean, tell: Boolean = true) {
+        val f = entry ?: return
+        if (f.visibility != View.VISIBLE) return
+        val text = f.text.toString()
+        f.visibility = View.GONE                                 // first: the focus change below must not end it twice
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(f.windowToken, 0)
+        web?.requestFocus()
+        if (tell) js("window.wtEntry&&wtEntry.done(${JSONObject.quote(text)}, $submit)")
     }
 
     companion object { const val TAG = "WT-Main" }

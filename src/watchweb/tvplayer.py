@@ -214,6 +214,10 @@ class PlayerHandle:
             self.opened = True
         elif kind == "tick":
             self.paused, self.buffering = bool(ev.get("paused")), bool(ev.get("buffering"))
+            bps = ev.get("net_bps")
+            if isinstance(bps, (int, float)) and not isinstance(bps, bool):
+                from . import moviebox          # what the line carried: the next choice of version fits it
+                moviebox.note_line_speed(bps)
         elif kind == "ended":
             self.ended = True
             self._arm_timer(ENDED_GRACE_S, "quit")

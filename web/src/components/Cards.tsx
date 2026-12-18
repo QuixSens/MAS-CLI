@@ -1,12 +1,12 @@
 // A title on a rail or in a grid: wide, titled artwork where there is room, a poster on a phone and a TV.
 import { useRef, type ReactNode } from "react";
 import type { CatalogItem } from "../api";
-import { isPhone, isTv } from "../tv/tv";
+import { isPhone } from "../tv/tv";
 import { Art } from "./Art";
 import { catalogListed, ListButton } from "./MyList";
 import { useLook, useNear, type Ask } from "./Look";
 
-export const usesPosters = () => isPhone() || isTv();
+export const usesPosters = () => isPhone();
 
 export const askFor = (c: CatalogItem): Ask =>
   /^tmdb:/.test(c.id) ? { id: c.id } : { t: c.title, y: c.year ? Number(c.year) : null, k: c.type };
@@ -44,7 +44,6 @@ export function CatalogCard({ c }: { c: CatalogItem }) {
     return (
       <a className="anime-card" href={catalogHref(c)} title={c.title}>
         <Art title={c.title} shape="poster" image={c.poster} showTitle={!c.poster} />
-        {isTv() && <div className="card-body"><div className="card-title">{c.title}</div><div className="faint ellipsis">{facts}</div></div>}
       </a>
     );
   }

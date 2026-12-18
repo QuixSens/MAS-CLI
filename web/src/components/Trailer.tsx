@@ -13,9 +13,9 @@ const HOST = "https://www.youtube-nocookie.com";
 export const trailersWanted = () => { try { return localStorage.getItem(PREF) !== "0"; } catch { return true; } };
 export function wantTrailers(on: boolean) { try { localStorage.setItem(PREF, on ? "1" : "0"); } catch { /* private window */ } }
 
-/** Moving pictures nobody asked for: not on a TV, a metered line, or for someone who prefers stillness. */
+/** Moving pictures nobody asked for: not on a metered line, or for someone who prefers stillness. */
 function allowed(): boolean {
-  if (isTv() || !trailersWanted() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (!trailersWanted() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const c = (navigator as unknown as { connection?: { saveData?: boolean; type?: string } }).connection;
   return !c?.saveData && c?.type !== "cellular";
 }
@@ -148,7 +148,9 @@ const useTheatre = () => useSyncExternalStore((f) => { subs.add(f); return () =>
 /** Show a trailer on its own, with sound. Back (the browser's, the phone's) closes it again. */
 export function openTheatre(title: string, trailers: Trailer[], at = 0) {
   if (!trailers.length) return;
-  history.pushState({ ...(history.state ?? {}), theatre: true }, "");
+  // A browser's (or the phone's) Back closes it through history. The TV's Back closes it as a layer (tv/nav.ts): an entry
+  // of its own there could be taken by YouTube's frame, whose own navigation adds entries to the same history.
+  if (!isTv()) history.pushState({ ...(history.state ?? {}), theatre: true }, "");
   set({ title, trailers, at });
 }
 
@@ -156,7 +158,17 @@ export function Theatre() {
   const s = useTheatre();
   const ref = useRef<HTMLDialogElement>(null);
   const [at, setAt] = useState(0);
-  useEffect(() => { if (s) setAt(s.at); }, [s]);
+  const [refused, setRefused] = useState<Set<string>>(new Set());
+  useEffect(() => { if (s) { setAt(s.at); setRefused(new Set()); } }, [s]);
+  // Some trailers may not be played outside YouTube (their owner's choice): the next one plays instead.
+  const { frame, loaded } = usePlayer(() => {}, () => {}, () => {
+    const cur = show?.trailers[at];
+    if (!cur) return;
+    const gone = new Set(refused).add(cur.key);
+    setRefused(gone);
+    const next = show!.trailers.findIndex((x) => !gone.has(x.key));
+    if (next >= 0) setAt(next);
+  });
   useEffect(() => {
     const d = ref.current;
     if (s && d && !d.open) d.showModal();
@@ -169,6 +181,7 @@ export function Theatre() {
   if (!s) return null;
   const close = () => { if (history.state?.theatre) history.back(); else set(null); };
   const t = s.trailers[at] ?? s.trailers[0];
+  const none = refused.has(t.key);
   return (
     <dialog ref={ref} className="theatre" aria-label={`${s.title}: trailer`} onCancel={(e) => { e.preventDefault(); close(); }}>
       <header>
@@ -176,13 +189,14 @@ export function Theatre() {
         <button className="round" onClick={close} aria-label="Close" autoFocus><Icon name="x" size={18} /></button>
       </header>
       <div className="theatre-screen">
-        <iframe key={t.key} title={t.name} src={embed(t.key, { autoplay: 1, fs: 1, color: "white" })}
-          allow="autoplay; fullscreen; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        {none ? <p className="theatre-none">This trailer can't be played here.</p>
+          : <iframe key={t.key} ref={frame} onLoad={loaded} title={t.name} src={embed(t.key, { autoplay: 1, fs: 1, color: "white" })}
+            allow="autoplay; fullscreen; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
       </div>
       {s.trailers.length > 1 && (
         <div className="theatre-list" role="group" aria-label="Videos">
           {s.trailers.map((x, i) => (
-            <button key={x.key} aria-pressed={i === at} onClick={() => setAt(i)}>
+            <button key={x.key} aria-pressed={i === at} disabled={refused.has(x.key)} onClick={() => setAt(i)}>
               <Art title={x.name} shape="backdrop" showTitle={false} image={x.thumb} />
               <span>{x.name}</span>
             </button>

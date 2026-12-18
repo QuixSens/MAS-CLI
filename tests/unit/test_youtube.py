@@ -161,6 +161,17 @@ class Sign_in_kept(unittest.TestCase):
             svc._jar("ask")
             self.assertIn("\tnew\n", svc.cookie_file.read_text())
 
+    def test_the_phone_puts_a_refused_sign_in_aside_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self.make(tmp)
+            svc._restricted = {"abc"}
+            svc.take_handoff = lambda: None
+            svc._phone_argv = lambda video, signed_in=False: []
+            svc._extract = mock.Mock(side_effect=yt.Unavailable("Sign in to confirm your age"))
+            with self.assertRaises(yt.Unavailable):
+                svc._phone_extract("abc")
+            self.assertFalse(svc.signed_in())
+
     def test_an_ended_sign_in_is_put_aside(self):
         with tempfile.TemporaryDirectory() as tmp:
             svc = self.make(tmp)

@@ -178,7 +178,11 @@ class TvAnime(TvBase):
     def test_1_session_info_and_the_tv_refusals(self):
         s = self.get("/api/v1/session")
         self.assertEqual((s["platform"], s["features"]),
-                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "drive": False, "stop_any": True, "sync_connect": False, "youtube": False, "app_update": False}))
+                         ("android-tv", {"local": False, "downloads": False, "inspect": False, "drive": False, "stop_any": True, "sync_connect": False, "youtube": True, "sync": False, "app_update": False}))
+        # The family TV keeps its own history: it never pairs with the phone and computer, nor signs in to YouTube.
+        for path, body in (("/api/v1/sync/code", {}), ("/api/v1/sync/pair", {"code": "123456"}), ("/api/v1/sync/now", {})):
+            r = post(self.c, path, body)
+            self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "not_on_tv"), path)
         for path in ("/api/v1/local", "/api/v1/local/files", "/api/v1/video/downloads", "/api/v1/video/inspect?release=v1",
                      "/api/v1/frame/1", "/api/v1/local/thumb/abc"):
             r = self.c.get(path)
@@ -904,7 +908,7 @@ class DesktopUnchanged(unittest.TestCase):
     def test_session_info_and_features(self):
         s = self.c.get("/api/v1/session").json()
         self.assertEqual((s["ok"], s["platform"], s["features"]),
-                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "drive": True, "stop_any": False, "sync_connect": True, "youtube": True, "app_update": False}))
+                         (True, "desktop", {"local": True, "downloads": True, "inspect": True, "drive": True, "stop_any": False, "sync_connect": True, "youtube": True, "sync": True, "app_update": False}))
         self.assertIsNone(self.app.player_host)
 
     def test_desktop_endpoints_are_not_refused(self):

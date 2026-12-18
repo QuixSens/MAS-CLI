@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { post, type Item, type UpNextItem } from "../api";
 import { clock, displayTitle, duration, episodeTag, shortTag, findHref, itemHref, relative, remaining, showHref } from "../format";
 import { libraryChanged, usePlay, useToasts } from "../hooks";
-import { isPhone, isTv } from "../tv/tv";
+import { isPhone } from "../tv/tv";
 import { Art } from "./Art";
 import { EpisodeChip, OriginChip, positionText, Progress, StatusChip } from "./Bits";
 import { ConfirmDialog } from "./Confirm";
@@ -41,7 +41,7 @@ export function RemoveFromHistory({ item, onDone, compact }: { item: Item; onDon
     <>
       <button className={`btn ghost danger ${compact ? "small" : ""}`} onClick={() => { setShow(false); setOpen(true); }}
         aria-label={`Remove ${what} from history`} title="Remove from history">
-        <Icon name="trash" size={15} />{compact ? (isTv() ? "Remove" : "") : "Remove from history"}
+        <Icon name="trash" size={15} />{compact ? "" : "Remove from history"}
       </button>
       <ConfirmDialog open={open} title="Remove from history?" confirmLabel="Remove" danger busy={busy}
         onConfirm={confirm} onCancel={() => setOpen(false)}>
@@ -86,7 +86,7 @@ export function MarkCompleted({ item, onDone, label }: { item: Item; onDone?: ()
   return (
     <button className="btn ghost small" disabled={busy} onClick={run}
       aria-label={`Mark ${name} completed`} title="Mark as watched">
-      <Icon name="check" size={15} />{label ? "Mark as watched" : isTv() ? "Mark watched" : ""}
+      <Icon name="check" size={15} />{label ? "Mark as watched" : ""}
     </button>
   );
 }
@@ -109,7 +109,7 @@ export function PlayButtons({ item, onDone, compact }: { item: Item; onDone?: ()
       {resumable && (
         <button className={`btn ${compact ? "small" : ""}`} disabled={!!busy} title="Play from the beginning"
           onClick={() => play(target, item.label, { fromStart: true })}>
-          <Icon name="restart" size={15} />{compact && !isTv() ? "" : "Start over"}
+          <Icon name="restart" size={15} />{compact ? "" : "Start over"}
         </button>
       )}
     </div>
@@ -127,7 +127,6 @@ export function askOf(item: Item): Ask | null {
 }
 
 function ItemArt({ item, children }: { item: Item; children: ReactNode }) {
-  if (isTv()) return <Art title={displayTitle(item)} shape="backdrop" showTitle={false} image={item.backdrop ?? item.artwork} fallback={item.frame}>{children}</Art>;
   return <WideArt title={displayTitle(item)} ask={askOf(item)} image={item.category === "anime" || item.kind === "video" ? item.backdrop ?? item.frame : item.frame ?? item.backdrop}>{children}</WideArt>;
 }
 
@@ -150,7 +149,7 @@ export function ContinueCard({ item, onDone }: { item: Item; onDone?: () => void
         <div className="overlay-progress"><Progress value={item.progress} /></div>
       </ItemArt>
       <div className="card-body">
-        <a className="card-title ellipsis" href={isTv() ? itemHref(item) : showHref(item)} title={tip(item)}>{displayTitle(item)}</a>
+        <a className="card-title ellipsis" href={showHref(item)} title={tip(item)}>{displayTitle(item)}</a>
         <div className="card-meta continue-meta">
           <span className="ellipsis">{[shortTag(item), left].filter(Boolean).join(" · ")}</span>
           <span style={{ flex: 1 }} />
@@ -203,7 +202,6 @@ export function PosterCard({ item }: { item: Item }) {
       </Art>
       <div className="card-body">
         <div className="card-title ellipsis">{displayTitle(item)}</div>
-        {isTv() && <div className="card-meta"><StatusChip item={item} /><OriginChip origin={item.origin} provider={item.provider} /></div>}
         <div className="faint ellipsis">{[shortTag(item), relative(item.last_watched_at)].filter(Boolean).join(" · ")}</div>
       </div>
     </a>

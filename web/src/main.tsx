@@ -8,7 +8,7 @@ import { Icon } from "./components/Icon";
 import { UpdateBar } from "./components/AppUpdate";
 import { Mark } from "./components/Brand";
 import { Theatre, YouTubeScreen } from "./components/Trailer";
-import { MorePage, NowPlayingBar, PhoneNav, Search, Toasts, TopNav, TvNav, type Mode } from "./components/Shell";
+import { MorePage, NowPlayingBar, PhoneNav, Toasts, TopNav } from "./components/Shell";
 import { go, libraryChanged, ToastProvider, usePoll, useRoute } from "./hooks";
 import { ContinuePage, HistoryPage, HomePage, WatchlistPage } from "./pages/Library";
 import { LocalPage } from "./pages/Local";
@@ -22,7 +22,7 @@ import { AnimeDiscoverPage, AnimePage } from "./pages/Anime";
 import { StatsPage } from "./pages/Stats";
 import { BrowsePage } from "./pages/Browse";
 import { SearchPage } from "./pages/Search";
-import { DiscoverPage, FindPage } from "./pages/Discover";
+import { FindPage } from "./pages/Discover";
 import { VideoTitlePage } from "./pages/Video";
 import { initSpatialNav } from "./tv/nav";
 import { useFeature, useLayout, watchSession, type Layout } from "./tv/tv";
@@ -31,14 +31,6 @@ import "./stage.css";
 import "./tv/tv-type.css";
 import "./tv/tv.css";
 import "./phone.css";
-
-function loadMode(): Mode {
-  try {
-    return localStorage.getItem("wt.mode") === "anime" ? "anime" : "video";
-  } catch {
-    return "video";
-  }
-}
 
 // The title page's identity is provider + subject: the episode (e) is a pick inside it, not a new page.
 const titleKey = (q: URLSearchParams) => `${q.get("p")}|${q.get("s")}`;
@@ -57,23 +49,6 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
       </Empty>
     );
   }
-}
-
-/** TV only: the Ctrl+K library search as a page (the TV has no search box in a corner). */
-function TvSearchPage({ initial }: { initial: Mode }) {
-  const [mode, setMode] = useState<Mode>(initial);
-  return (
-    <>
-      <div className="page-head">
-        <div><h1>Search</h1><p>Your library first, then {mode === "anime" ? "AniList" : "MovieBox"}.</p></div>
-        <div className="segmented" role="group" aria-label="Search in">
-          <button aria-pressed={mode === "video"} onClick={() => setMode("video")}>Movies & Series</button>
-          <button aria-pressed={mode === "anime"} onClick={() => setMode("anime")}>Anime</button>
-        </div>
-      </div>
-      <Search mode={mode} page />
-    </>
-  );
 }
 
 function App({ layout }: { layout: Layout }) {
@@ -102,8 +77,8 @@ function App({ layout }: { layout: Layout }) {
   // What would be resumed next is made ready while the app is open. Asked often so that it happens soon after a play
   // ends; the server does it only when there is something new to do.
   usePoll(() => void post("/warm", {}).catch(() => {}), 20_000);
-  // The old Discover address: its searches and lists are the Search, Movies and Series pages now (a TV keeps it).
-  const old = !tv && route.page === "discover";
+  // The old Discover address: its searches and lists are the Search, Movies and Series pages now.
+  const old = route.page === "discover";
   const oldQuery = route.query.toString();
   useEffect(() => {
     if (!old) return;
@@ -146,12 +121,12 @@ function App({ layout }: { layout: Layout }) {
     case "local": page = local ? <LocalPage /> : <Empty icon="folder" title="Not available on this device">Your local videos are on your computer.</Empty>; break;
     case "drive": page = local ? <DrivePage /> : <Empty icon="database" title="Not available on this device">My Drive is available on your computer.</Empty>; break;
     case "youtube": page = youtube ? <YouTubePage key={route.param ?? ""} list={route.param || undefined} query={route.query} /> : <Empty icon="youtube" title="Not available on this device">YouTube is available on your computer.</Empty>; break;
-    case "search": page = tv ? <TvSearchPage initial={loadMode()} /> : <SearchPage query={route.query} />; break;
+    case "search": page = <SearchPage query={route.query} />; break;
     case "movies": page = <BrowsePage key="movies" kind="movie" query={route.query} />; break;
     case "series": page = <BrowsePage key="series" kind="series" query={route.query} />; break;
     case "media": page = <MediaPage key={route.param} id={route.param} raw={route.query.get("raw") === "1"} />; break;
     case "work": page = <FilmPage key={route.param} id={route.param} />; break;
-    case "discover": page = <DiscoverPage query={route.query} />; break;
+    case "discover": page = null; break;
     case "find": page = <FindPage key={route.query.toString()} query={route.query} />; break;
     case "title": page = <VideoTitlePage key={titleKey(route.query)} query={route.query} />; break;
     case "anime": page = route.param ? <AnimePage key={route.param} id={route.param} query={route.query} /> : <AnimeDiscoverPage query={route.query} />; break;
@@ -163,16 +138,15 @@ function App({ layout }: { layout: Layout }) {
   return (
     <div className="app">
       <button className="skip-link" onClick={() => mainRef.current?.focus()}>Skip to content</button>
-      {tv ? <div className="tv-top"><TvNav page={route.page} /><NowPlayingBar /></div>
-        : phone ? <PhoneTop page={route.page} detail={!!route.param} />
+      {phone ? <PhoneTop page={route.page} detail={!!route.param} />
           : <TopNav page={route.page} detail={!!route.param || route.page === "title" || route.page === "find"} />}
       <div className="main">
         <main className={`content page-${route.page}`} key={route.page + (route.param ?? "") + (route.page === "title" ? titleKey(route.query) : "")} ref={mainRef} tabIndex={-1}><PageBoundary>{page}</PageBoundary></main>
       </div>
-      {!tv && <NowPlayingBar />}
+      <NowPlayingBar />
       {phone && <UpdateBar />}
       {phone && <PhoneNav page={route.page} />}
-      {!tv && <Theatre />}
+      <Theatre />
       {!tv && <YouTubeScreen />}
       <Toasts />
     </div>

@@ -1,238 +1,161 @@
-/* TV layout (Android TV WebView: 960x540 CSS px at 2x, D-pad only). Everything is scoped under html.tv,
-   which tv.ts sets only for the TV (see docs\TV.md C5), so the desktop stylesheet is untouched.
-   Order: styles.css, tv-type.css (generated type scale), this file. */
+/* TV layout (Android TV WebView: 960x540 CSS px at 2x, remote only). The TV shows the same design as the computer and the
+   phone (styles.css, stage.css); this file only adapts it to a remote and a sofa: focus that is always visible, one
+   stop per card, overscan-safe margins, nothing that needs a pointer. Everything is scoped under html.tv (tv.ts).
+   Order: styles.css, stage.css, tv-type.css (generated type scale), this file. */
 
 html.tv {
-  --safe-x: 48px;              /* overscan-safe margins: 5% of 960 */
-  --safe-y: 27px;              /* 5% of 540 */
+  --gutter: 48px;              /* overscan-safe margin: 5% of 960 */
   --ring: #fff;
   scroll-behavior: auto;
+  overflow-x: hidden;          /* on <html> only: a second overflow on <body> would make <body> the scroller */
 }
-html.tv { overflow-x: hidden; }          /* on <html> only: a second overflow on <body> would make <body> the scroller */
-html.tv body { font-size: 18px; line-height: 1.45; cursor: none; }
+html.tv body { font-size: 16px; line-height: 1.45; cursor: none; }
 html.tv * { -webkit-tap-highlight-color: transparent; }
 html.tv ::-webkit-scrollbar { display: none; }
-html.tv .skip-link, html.tv .kbd, html.tv .rail-btn{ display: none !important; }
-html.tv .faint { color: #9b9995; }       /* --text-3 is too dim from a sofa */
+html.tv .skip-link, html.tv .kbd, html.tv .rail-btn, html.tv .rail-tools { display: none !important; }
+html.tv .faint { color: #a09e9a; }       /* --text-3 is too dim from a sofa */
 html.tv .muted { color: #c4c2be; }
-html.tv h1 { font-size: 36px; }
 
-/* ------------------------------------------------------------------ shell */
+/* ------------------------------------------------------------------ the bar: the island, at the top of the page */
 
-html.tv .app { display: block; min-height: 100vh; }
-html.tv .main { display: block; }
-html.tv .content { max-width: none; padding: 22px var(--safe-x) 96px; gap: 28px; }
+/* It scrolls away with the page (a TV has no room to spare); Up from the page's first row brings it back. */
+html.tv .top { position: absolute; padding: 22px var(--gutter); }
+html.tv .top::before { display: none; }
+html.tv .top .round[aria-label="Back"] { display: none; }      /* the remote has Back */
+html.tv .pill a { padding: 9px 20px; font-size: 15.5px; transition: color 0.2s, background-color 0.2s, box-shadow 0.2s; }
+html.tv .pill a:focus { outline: none; color: var(--text); box-shadow: inset 0 0 0 2.5px #fff; }
+html.tv .pill a[aria-current]:focus { color: var(--accent-ink); box-shadow: 0 0 0 3px #0b0b0c, 0 0 0 6px #fff; }
+html.tv .round { width: 44px; height: 44px; }
+html.tv .round:focus { outline: none; background: #fff; color: #0b0b0c; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); transform: scale(1.08); }
+html.tv .wordmark { font-size: 21px; }
 
-html.tv .tv-top {
-  position: sticky; top: 0; z-index: 40; padding: 0 var(--safe-x);
-  background: #0b0b0c; border-bottom: 1px solid var(--line-strong);
-}
-html.tv .tv-nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 64px; }
-html.tv .tv-nav .brand-mark { flex: none; margin-right: 6px; width: 32px; height: 32px; }
-html.tv .tv-nav a {
-  display: flex; align-items: center; height: 44px; padding: 0 11px; border-radius: 12px; white-space: nowrap;
-  font-size: 17px; font-weight: 600; color: var(--text-2); transition: transform 0.12s, background-color 0.12s;
-}
-html.tv .tv-nav a svg { display: none; }
-html.tv .tv-nav a[aria-current="page"] { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); border-radius: 12px 12px 4px 4px; }
-html.tv .tv-nav a:focus { background: #fff; color: #0b0b0c; box-shadow: 0 0 0 3px #fff, 0 8px 24px rgba(0, 0, 0, 0.6); transform: scale(1.06); outline: none; }
+html.tv .content { padding: 96px var(--gutter) 80px; gap: 34px; }
 
-html.tv .now-playing { position: static; left: auto; right: auto; bottom: auto; padding: 0 0 10px; }
-html.tv .np-item { max-width: none; backdrop-filter: none; background: var(--surface-2); box-shadow: none; }
+html.tv .now-playing { left: var(--gutter); right: var(--gutter); bottom: 22px; }
 html.tv .np-eq i { animation: none; }
-
-html.tv .toasts { top: auto; bottom: var(--safe-y); right: var(--safe-x); left: var(--safe-x); width: auto; max-width: none; pointer-events: none; }
-html.tv .toast { animation: none; }
+html.tv .toasts { top: auto; bottom: 26px; right: var(--gutter); left: auto; width: 420px; max-width: none; pointer-events: none; }
 html.tv .toast .close { display: none; }
 
-/* ------------------------------------------------------------------ focus */
+/* ------------------------------------------------------------------ focus: always visible */
 
 html.tv :is(a, button, input, select, textarea, summary, [tabindex]):focus {
   outline: 3px solid var(--ring); outline-offset: 3px; border-radius: 10px;
-  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.16), 0 10px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.55);
 }
-html.tv :is(.btn, .segmented button, .ep, .chip, .link-button, .root-tab, summary, .select):focus { transform: scale(1.06); }
-html.tv :is(.btn, .segmented button, .ep, .link-button, .root-tab, .select, .input, summary) { transition: transform 0.12s, background-color 0.12s; }
-html.tv .btn:focus { background: #fff; color: #0b0b0c; border-color: #fff; }
-html.tv .btn.primary:focus { background: #fff; color: #0b0b0c; }
+html.tv :is(.btn, .pick, .segmented button, .link-button, summary, .select) { transition: transform 0.15s var(--ease), background-color 0.15s, color 0.15s; }
+html.tv :is(.btn, .pick, .segmented button, .link-button, summary, .select):focus { transform: scale(1.06); outline: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+html.tv :is(.btn, .btn.primary, .btn.ghost, .pick, .segmented button):focus { background: #fff; color: #0b0b0c; border-color: #fff; }
 html.tv .btn.danger-solid:focus { background: var(--bad); color: #fff; }
-html.tv .btn.ghost:focus { background: #fff; color: #0b0b0c; }
-html.tv .segmented button:focus { background: #fff; color: #0b0b0c; }
-html.tv .ep:focus { background: var(--surface-3); border-color: #fff; }
+html.tv .link-button:focus, html.tv summary:focus, html.tv .section-head a:focus { background: #fff; color: #0b0b0c; border-radius: 999px; }
+html.tv summary { padding: 6px 16px; margin-left: -16px; border-radius: 999px; width: fit-content; }
+html.tv .section-head a { padding: 6px 14px; border-radius: 999px; }
 html.tv .btn.primary, html.tv .btn.danger-solid { font-weight: 700; }
+html.tv .btn { height: 46px; padding: 0 22px; border-radius: 999px; gap: 10px; }
+html.tv .btn.small { height: 40px; padding: 0 16px; }
+html.tv .btn.icon { width: 46px; padding: 0; }
+html.tv .btn svg { width: 19px; height: 19px; }
 
-/* Cards: the artwork carries the ring and the zoom, the title brightens. */
-html.tv a.card, html.tv a.anime-card { border-radius: 12px; }
-html.tv a.card:focus, html.tv a.anime-card:focus, html.tv .card .card-title:focus { box-shadow: none; }
-html.tv a.card:focus, html.tv a.anime-card:focus { outline: none; }
-html.tv a.card:focus .art, html.tv a.anime-card:focus .art, html.tv .card .art:focus-within {
+/* Cards are one stop (nav.ts): the artwork carries the ring and the lift, the words brighten. */
+html.tv a.card:focus, html.tv a.anime-card:focus, html.tv .wide > a:focus, html.tv .play-disc:focus, html.tv .still-art:focus { outline: none; box-shadow: none; }
+html.tv :is(a.card:focus .art, a.anime-card:focus .art, .card:has(.play-disc:focus) .art, .still-art:focus .art, .wide > a:focus) {
   outline: 3px solid var(--ring); outline-offset: 3px; transform: scale(1.06); position: relative; z-index: 3;
-  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.16), 0 14px 34px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.14), 0 16px 36px rgba(0, 0, 0, 0.65);
 }
-html.tv a.card:focus .card-title, html.tv a.anime-card:focus .card-title { color: #fff; }
+html.tv .art, html.tv .wide > a { transition: transform 0.18s var(--ease), box-shadow 0.18s; }
+html.tv :is(a.card:focus, a.anime-card:focus, .card:has(.play-disc:focus)) .card-title { color: #fff; }
 html.tv .card:hover .art, html.tv .anime-card:hover .art { transform: none; box-shadow: none; }
-html.tv .card .art .play-hover { opacity: 0; }                       /* hover-only on the desktop: reveal on focus */
-html.tv .card:focus-within .art .play-hover { opacity: 1; }
-html.tv .play-disc { width: 64px; height: 64px; }
-html.tv .play-disc:focus { box-shadow: 0 0 0 4px #fff, 0 10px 28px rgba(0, 0, 0, 0.6); outline: none; transform: scale(1.12); }
-html.tv .card .card-title:focus { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
-html.tv .card-title.ellipsis { padding: 2px 0; }
+/* The play button sits on the card: shown only on the focused card, and the card (not the disc) shows the ring. */
+html.tv .card .art .play-hover { opacity: 0; }
+html.tv .card:has(.play-disc:focus) .art .play-hover { opacity: 1; }
+html.tv .play-disc:focus { transform: none; }
+html.tv .wide > a:focus .wide-more { opacity: 1; transform: none; }
+html.tv .wide > a:focus .wide-name { opacity: 0; }
+html.tv .still-art:focus .play-disc { opacity: 1; transform: none; }
+html.tv .still-text { pointer-events: none; }
+/* The continue card's small extras are for a pointer (holding OK opens the title). */
+html.tv .continue-meta .btn, html.tv .quick { display: none; }
 
-/* Rows: the whole row lights up while one of its buttons has focus. */
+/* Rails: padding gives the focus ring and the lift room inside the scroller; the arrows scroll them. */
+html.tv .rail { scroll-snap-type: none; padding: 20px var(--gutter) 26px; margin: -20px calc(-1 * var(--gutter)) -12px; scroll-padding-inline: var(--gutter); }
+html.tv .rail.posters, html.tv .rail.anime { grid-auto-columns: 132px; }
+html.tv .section { gap: 14px; animation: none; }
+html.tv .section-head { justify-content: flex-start; gap: 8px 20px; }
+html.tv .section-head h2 { font-size: 22px; }
+
+/* Rows (History, Settings lists): the whole row lights up while one of its controls has focus. */
 html.tv .row:focus-within, html.tv .file-row:focus-within { background: rgba(255, 255, 255, 0.07); }
-html.tv .row:not(.release):not(.list-head) { padding: 12px 18px; }
 html.tv .row-title a:focus { box-shadow: none; }
-html.tv .row-title a { padding: 2px 0; }
+html.tv .row.list-head { display: none; }
+html.tv .table .col-optional { display: none; }
 
-/* Radio rows (releases): the invisible radio covers the row, the row shows the ring. */
-html.tv .row.release { position: relative; grid-template-columns: minmax(0, 1fr); padding: 14px 18px; border-left: 5px solid transparent; }
-html.tv .row.release.selected { border-left-color: var(--accent); }
-html.tv .row.release input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+/* Radio rows (versions of a title): the invisible radio covers the row, the row shows the ring. */
+html.tv .row.release { position: relative; }
+html.tv .row.release input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; }
 html.tv .row.release input[type="radio"]:focus { outline: none; box-shadow: none; }
 html.tv .row.release:has(input:focus) { outline: 3px solid var(--ring); outline-offset: -3px; background: rgba(255, 255, 255, 0.09); border-radius: 12px; }
 
-/* Text fields: the box carries the ring. */
-html.tv .search-box { height: 56px; padding: 0 16px; border-radius: 14px; gap: 12px; }
-html.tv .search-box input { font-size: 20px; }
-html.tv .search-box input:focus { outline: none; box-shadow: none; }
-html.tv .search-box:focus-within { outline: 3px solid var(--ring); outline-offset: 3px; box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.16); border-color: #fff; background: var(--surface-2); }
-html.tv .search-box { width: 100% !important; max-width: none !important; }
-html.tv .input { height: 52px; font-size: 18px; }
-html.tv .film-textarea { height: auto; }
-html.tv .toggle { gap: 12px; padding: 6px 12px 6px 6px; border-radius: 10px; }
-html.tv .toggle input { width: 26px; height: 26px; }
+/* Text fields: the app types into them (nav.ts); the box carries the ring, and while the app types the page's own
+   text is hidden under the app's field. */
+html.tv :is(.search-box, .search-big):focus-within { outline: 3px solid var(--ring); outline-offset: 6px; border-radius: 14px; }
+html.tv :is(.search-box, .search-big) input:focus { outline: none; box-shadow: none; }
+html.tv .search-big { padding: 8px 14px 14px; }
+html.tv .search-big input { font-size: 34px; }
+html.tv input.tv-typing, html.tv textarea.tv-typing { color: transparent !important; caret-color: transparent; }
+html.tv .input { height: 48px; font-size: 17px; }
 html.tv .toggle input:focus { outline: none; box-shadow: none; }
-html.tv .toggle:has(input:focus) { outline: 3px solid var(--ring); outline-offset: 2px; background: rgba(255, 255, 255, 0.08); }
+html.tv .toggle:has(input:focus) { outline: 3px solid var(--ring); outline-offset: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
 
-/* ------------------------------------------------------------------ controls */
+/* Filters and menus: the open menu is a layer the remote stays in until Back or a choice. */
+html.tv .pick { height: 40px; padding: 0 17px; font-size: 15px; }
+html.tv .menu-pop { max-height: min(70vh, 420px); }
+html.tv .menu-pop :is(a, button):focus { outline: none; box-shadow: none; background: #fff; color: #0b0b0c; border-radius: 10px; }
+html.tv .segmented button:focus { outline: none; }
 
-html.tv .btn { height: 48px; padding: 0 20px; border-radius: 12px; gap: 10px; }
-html.tv .btn.small { height: 44px; padding: 0 16px; border-radius: 11px; }
-html.tv .btn.icon { width: 48px; }
-html.tv .btn svg { width: 20px; height: 20px; }
-html.tv .segmented { padding: 4px; gap: 4px; border-radius: 14px; flex-wrap: wrap; }
-html.tv .segmented button, html.tv .segmented .seg-link { padding: 9px 18px; border-radius: 11px; }
-html.tv .chip { height: 28px; padding: 0 12px; }
-html.tv .select { height: 48px; padding: 0 44px 0 16px; max-width: 460px; border-radius: 12px; background-size: 7px 7px; background-position: calc(100% - 23px) 50%, calc(100% - 16px) 50%; }
-html.tv .link-button { padding: 8px 14px; border-radius: 10px; margin-left: -14px; }
-html.tv .root-tab { padding: 10px 16px; }
-html.tv .toolbar { gap: 14px; }
-html.tv .toolbar .faint { font-size: 17px; }
-html.tv summary { padding: 6px 10px; margin-left: -10px; border-radius: 10px; }
+/* ------------------------------------------------------------------ the stage */
+
+html.tv .stage { margin: -96px calc(-1 * var(--gutter)) 0; padding: 104px var(--gutter) 0; min-height: 470px; }
+html.tv .stage.page { min-height: 500px; }
+html.tv .stage-body { width: min(560px, 100%); gap: 14px; padding-bottom: 40px; }
+html.tv .stage-title { font-size: 50px; }
+html.tv .stage-title.long { font-size: 40px; }
+html.tv .stage-title.xlong { font-size: 30px; }
+html.tv .stage-title.logo img { max-width: 400px; max-height: 120px; }
+html.tv .stage-facts { font-size: 15px; }
+html.tv .stage-synopsis { font-size: 15.5px; -webkit-line-clamp: 3; }
+html.tv .stage .btn { height: 46px; padding: 0 22px; font-size: 16px; backdrop-filter: none; }
+html.tv .stage .btn.primary { padding: 0 28px; }
+html.tv .stage .btn:not(:focus):not(.primary) { background: rgba(60, 60, 64, 0.72); }
+html.tv .stage-tools { bottom: 40px; }
+html.tv .stage-dots button:focus { outline: none; box-shadow: none; }
+html.tv .stage-dots button:focus i { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35); }
+html.tv .stage-progress { font-size: 14px; }
+html.tv .stage-body > * { animation-duration: 0.45s; }
 
 /* ------------------------------------------------------------------ pages */
 
-html.tv .page-head { align-items: center; gap: 18px; }
 html.tv .page-head p { display: none; }              /* long explanations: not for 10 feet */
-html.tv .page-head .toolbar { flex: 1 1 100%; }
-html.tv .section { gap: 16px; }
-/* The heading's links ("See all", "Browse"...) sit next to it, above the first cards, so Up from a card reaches them. */
-html.tv .section-head { align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px 22px; }
-html.tv .section-head a { padding: 8px 14px; border-radius: 10px; }
-html.tv .rail-tools { margin-left: 0; }
-html.tv .rail-tools a { margin-left: 0; }
-html.tv .anime-meta > a { align-self: flex-start; }
-
-/* Rails: padding gives the focus ring room inside the scroller; no snapping, arrows scroll them. */
-html.tv .rail {
-  grid-auto-columns: 204px; gap: 18px; overflow-y: hidden; scroll-snap-type: none;
-  padding: 22px 30px 28px; margin: -22px -30px -14px; scroll-padding-inline: 30px;
-}
-html.tv .rail.posters, html.tv .rail.anime { grid-auto-columns: 130px; }
-html.tv .grid-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 18px; }
-html.tv .grid-posters, html.tv .grid-anime { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 16px; }
-html.tv .card-body { gap: 4px; padding-top: 8px; }
-html.tv .card-title { line-height: 1.25; }
-html.tv .anime-card .card-title, html.tv .rail.posters .card-title, html.tv .grid-anime .card-title { font-size: 17px; }
-html.tv .art-badge { right: 6px; top: 6px; }
-html.tv .art.thumb { width: 60px; height: 82px; }
-html.tv .episodes { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
-html.tv .ep { min-height: 84px; padding: 12px 14px; }
-
-/* Hero blocks */
-html.tv .hero { grid-template-columns: 1fr; min-height: 0; }
-html.tv .anime-hero-body, html.tv .home-hero .anime-hero-body {
-  grid-template-columns: 150px minmax(0, 1fr); gap: 26px; padding: 26px 28px; min-height: 0; align-items: end;
-}
-html.tv .hero-title, html.tv .home-hero .hero-title { font-size: 36px; }
-html.tv .hero-actions { gap: 12px; margin-top: 8px; }
-html.tv .synopsis { -webkit-line-clamp: 3; line-height: 1.5; font-size: 18px; }
-html.tv .synopsis.open { -webkit-line-clamp: unset; }
-html.tv .anime-hero .hero-backdrop::after { background: linear-gradient(90deg, rgba(11, 11, 12, 0.97) 0%, rgba(11, 11, 12, 0.9) 60%, rgba(11, 11, 12, 0.7) 100%); }
-
-/* Lists and tables */
-html.tv .row:not(.release) { grid-template-columns: 60px minmax(0, 1fr); gap: 6px 18px; }
-html.tv .row > .art.thumb { grid-row: 1 / span 3; align-self: start; }
-html.tv .row:not(.release) > .row-title, html.tv .row > .row-progress, html.tv .row > .row-actions { grid-column: 2; }
-html.tv .row-actions { justify-content: flex-start; gap: 10px; margin-top: 6px; }
-html.tv .row.list-head { display: none; }
-html.tv .row-title a { font-size: 19px; }
-html.tv .table th, html.tv .table td { padding: 12px 12px; }
-html.tv .table .col-optional { display: none; }
-html.tv .panel { border-radius: 16px; }
-html.tv .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-html.tv .tile { padding: 16px 18px; }
-html.tv .facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-html.tv .kv { grid-template-columns: 170px 1fr; }
-html.tv .bar-row { grid-template-columns: 170px minmax(0, 1fr) 120px; }
-html.tv .bar-row.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 110px; }
-html.tv .detail-head { grid-template-columns: 170px minmax(0, 1fr); }
-html.tv .state { padding: 36px 24px; }
-html.tv .notice { padding: 14px 16px; }
-
-/* Film page: one column, bigger poster block */
+html.tv .stills { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+html.tv .grid-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html.tv .grid-anime, html.tv .grid-posters { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 16px; }
+html.tv .grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
+html.tv .lb-embed { display: none; }   /* a third-party frame cannot be driven from the remote */
+html.tv .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 html.tv .film-cols { grid-template-columns: minmax(0, 1fr); }
 html.tv .film-main, html.tv .film-side { grid-column: auto; grid-row: auto; }
-html.tv .rating-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html.tv .rating-card.two, html.tv .rating-card.weighted { grid-column: 1 / -1; }
-html.tv .cast-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-html.tv .review-grid, html.tv .char-grid, html.tv .staff-grid { grid-template-columns: minmax(0, 1fr); }
-html.tv .anime-watch { grid-template-columns: minmax(0, 1fr); }
-html.tv .lb-embed, html.tv .trailer { display: none; }   /* an iframe / a second window cannot be driven from the D-pad */
+html.tv .page-settings { padding-inline: var(--gutter); }
 
-/* Search page */
-html.tv .search { max-width: none; }
-html.tv .search-page .search-results {
-  position: static; max-height: none; overflow: visible; margin-top: 14px; padding: 0; background: transparent; border: 0; box-shadow: none;
-}
-html.tv .search-results { padding: 6px; }
-html.tv .search-results a { padding: 10px 14px; border-radius: 12px; gap: 16px; font-size: 18px; }
-html.tv .search-results a:focus { background: var(--surface-3); box-shadow: none; outline: 3px solid var(--ring); outline-offset: -3px; }
-html.tv .search-results .nav-label { padding: 14px 14px 6px; }
-
-/* Dialog */
-html.tv .dialog { width: 640px; max-width: calc(100vw - 2 * var(--safe-x)); }
-html.tv .dialog::backdrop { backdrop-filter: none; background: rgba(0, 0, 0, 0.78); }
-html.tv .dialog-body { padding: 28px 32px; gap: 16px; }
-html.tv .dialog-body p { font-size: 17px; }
-html.tv .dialog-actions { gap: 20px; }
+/* Dialogs and the trailer theatre */
+html.tv .dialog { width: 640px; max-width: calc(100vw - 2 * var(--gutter)); }
+html.tv .dialog::backdrop { backdrop-filter: none; background: rgba(0, 0, 0, 0.8); }
 html.tv .dialog-actions .btn { min-width: 150px; }
+html.tv .theatre { padding: 18px var(--gutter) 20px; }
+html.tv .theatre-list button:focus { outline: none; box-shadow: none; }
+html.tv .theatre-list button:focus .art { opacity: 1; box-shadow: 0 0 0 3px #fff; }
 
 /* ------------------------------------------------------------------ cheap on a TV chip */
 
 html.tv .skeleton { animation: none; }
 html.tv .spin { animation-duration: 1.2s; }
-html.tv .art .art-fill { filter: brightness(0.5); }
-html.tv .tv-top, html.tv .np-item { backdrop-filter: none; }
-html.tv .art, html.tv .card .art, html.tv .anime-card .art { transition: transform 0.12s; }
-
-/* Continue cards are ~204 CSS px wide on the TV: episode chip + "04:16 / 2:27:57" + "· 2h 23m left" + "Mark watched" does
-   not fit one line (the button ended up outside its card, over the next one). Let the row wrap; the spacer is not needed. */
-html.tv .continue-meta { flex-wrap: wrap; row-gap: 6px; }
-html.tv .continue-meta > span[style] { display: none; }
-
-/* Detail heroes (anime, film, series): poster at the top beside the text (it used to sit at the bottom edge, cut off),
-   one short title block, a 2-line synopsis. Secondary names / studio / source stay on the desktop (and under "More"). */
-html.tv .anime-hero-body, html.tv .anime-hero-body { grid-template-columns: 170px minmax(0, 1fr); }
-html.tv .anime-meta { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-html.tv .anime-hero .hero-title { font-size: 32px; line-height: 1.15; margin: 0; }
-html.tv .anime-hero .hero-extra { display: none; }
-html.tv .anime-hero .chip { font-size: 13px; padding: 2px 10px; }
-html.tv .anime-hero .hero-facts { font-size: 15px; gap: 6px 10px; }
-html.tv .anime-hero .synopsis { -webkit-line-clamp: 2; font-size: 16px; line-height: 1.45; max-width: none; }
-html.tv .anime-hero .synopsis.open { -webkit-line-clamp: unset; }
-html.tv .anime-hero .hero-actions { margin-top: 2px; }
-html.tv .anime-hero .film-source { display: none; }
-html.tv .anime-hero .hero-actions { flex-wrap: nowrap; gap: 10px; }
-html.tv .anime-hero .hero-actions .btn { font-size: 15px; padding: 8px 14px; white-space: nowrap; }
-html.tv .stage-progress, html.tv .face, html.tv .face span.faint, html.tv .still-text small, html.tv .still-text span, html.tv .toggle.switch small { font-size: 16px; }
+html.tv .stage-picture.on img { animation: none; }       /* a slow zoom on a full-screen picture stutters on the TV's chip */
+html.tv :is(.top, .pill, .round, .np-item, .menu-pop, .stage .btn) { backdrop-filter: none; }
+html.tv .pill { background: rgba(28, 28, 31, 0.82); }

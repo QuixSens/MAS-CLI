@@ -1,8 +1,9 @@
 # Android TV app (Phase 1 of TV / mobile)
 
-Status (2026-11-08): **working on the user's Sony BRAVIA, standalone (no PC)** - browse, search, play movies,
-series and anime, resume, history. Awaiting the user's approval; the phone version and history sync
-are in [PHONE.md](PHONE.md).
+Status (2026-12-18): **the family TV app** on the user's Sony BRAVIA (`192.168.1.9:5555`), standalone (no PC).
+Since 2026-12-18 it is the same design as the phone and computer (the island, the stage with backdrop, logo and
+trailer, title pages, YouTube), driven by the remote; it keeps its **own history: no sync with the phone or
+computer and no YouTube sign-in** (the user's choice: the TV is for the family). Phone: [PHONE.md](PHONE.md).
 
 ## Using it
 
@@ -11,16 +12,25 @@ are in [PHONE.md](PHONE.md).
 ```powershell
 .\scripts\Setup-AndroidTV.ps1                                  # once (after Setup-WatchTracker.ps1 -Groups android)
 .\scripts\Build-MovieBoxBridge-Android.ps1                     # after changes to apps\MovieBox-Tui or src\moviebox-bridge
-.\scripts\Build-AndroidTV.ps1 -BuildWeb -Release -Install      # release APK -> build\android\, installed on 192.168.1.8
+.\scripts\Build-AndroidTV.ps1 -BuildWeb -Install               # debug APK (the TV's own key: keeps its history)
 ```
 
-`-Device <ip:5555>` for another TV. The release APK is signed with `data\android\wt-release.jks` (password in
+`-Device <ip:5555>` (or `$env:WT_TV_SERIAL`) for another TV; the default is 192.168.1.9:5555. The TV runs the
+**debug** build: switching to the release key would mean uninstalling, which deletes its history.
+Run the script as `powershell.exe -NoProfile -File ... > log 2>&1` (a PowerShell `*>` redirect turns Vite's
+warning into a failure). Web-only changes: `npm run build` in `web\`, then `sh tmp/tvweb.sh` pushes `web\dist`.
+The TV needs its own TMDB key for logos, backdrops and trailers: `files/wt/data/web/tmdb.json` (copied from
+the PC's `data\web\tmdb.json` over `adb run-as` on 2026-12-18). The release APK is signed with `data\android\wt-release.jks` (password in
 `data\android\keystore.properties`); keep both - Android only updates an app signed with the same key.
 The APK can also be copied to a USB stick and installed with a file manager on the TV.
 
 **On the TV:** *Matinee* appears in the apps row (Google TV: Apps > Your apps). It starts in about 3 s.
-- D-pad moves the white focus ring, OK opens/presses, Back goes back (at the top level it asks to exit).
-- Search fields: OK opens the on-screen keyboard (voice works too); its Enter key searches and closes it.
+- D-pad moves the white focus ring; a page opens on its main action (Play / Resume / Watch, or the first version
+  when it must be chosen). On a card, OK plays; holding OK opens its details.
+- Back: closes an open menu, dialog or trailer first; on a tab page it goes up to the island, then to Home; on
+  Home it asks "Exit Matinee?"; on a title page it returns to the page before, focus where it was.
+- Text fields: OK opens the TV keyboard over the field (the app's own field: `MainActivity.EntryField`); results
+  follow the typing; Enter submits, Back closes only the keyboard.
 - Player: OK = pause/play, Left/Right = -/+10 s (hold to repeat), Down = audio / subtitles / speed, Back = stop.
   Progress is saved continuously; Home shows "Resume" afterwards.
 - Anime: intro skip and the next episode play automatically, as on the PC.
@@ -46,10 +56,13 @@ unless sync is on ([PHONE.md](PHONE.md)). Uninstalling the app deletes it.
 
 ## Limitations
 
-- **TrueHD audio** is not decoded by this TV (DTS, DTS-HD, AC3, E-AC3 are). A remux whose only audio is TrueHD
-  plays without that track; pick another release or audio track (Down in the player).
-- Not on the TV (yet): Local Media (PC files), Downloads, Inspect, PC <-> TV history sync, Letterboxd/trailer
-  embeds and external links.
+- The page renders at 1920x1080 (Sony sets a system display override); video plays on its own layer at 4K.
+- Versions are chosen for the line (since 2026-12-18): the player measures what the line carries (`LineMeter.kt`,
+  kept in `files/wt/data/web/line.json`) and the TV ranks versions that fit a 2.5 h film into 3/4 of it
+  (`moviebox.tv_max_bytes`). File hosts differ (an R2 host gave 3.2 Mbit/s while the line gave ~19), so a fast host
+  is under-used after a slow one. A version the viewer picks is kept for Resume even if it is too big.
+- Some trailers refuse embedding ("This trailer can't be played here."); the stage then shows the backdrop.
+- Not on the TV: Local Media (PC files), Downloads, Inspect, sync, YouTube sign-in (age-restricted videos).
 - hdhub4u search fails right now on the PC too (site: "no post sitemaps listed"); dudefilms found nothing for
   "Inception" - site-side, not TV-specific. Files on hosts without byte ranges (Skydrop) are never offered, as on the PC.
 - `curl_cffi` (browser TLS impersonation, optional in anime-sh) has no Android build; anime-sh falls back to
@@ -238,3 +251,16 @@ See "Change log" at the end of this file (appended by each package).
   - anime had no sources at all: anime-sh finds providers through entry points -> its dist-info is staged;
   - stale `index.html` from the WebView cache after an update -> cache cleared once after new web files;
   - toasts said "mpv"; the empty Home offered "Browse local media"; Settings warned "mpv missing" -> TV wording.
+- 2026-12-18, TV overhaul (the TV takes the phone/computer design; old TV pages removed: `TvNav`, `TvHome`,
+  `TvSearchPage`, TV hero/tiles/back buttons). Found on the real TV and fixed at the root:
+  - Back never reached the page (Android gives it to the Activity) -> `MainActivity.onBack` asks `wtBack()`
+    first (layers, typing, tab pages, "exit" on Home);
+  - the WebView's keyboard opened and closed at its own moments -> the app types for the page
+    (`WTNative.editText` / `wtEntry`), page fields stay read-only;
+  - `onPageFinished` (also fired for the page's own address changes) took focus back from the keyboard field and
+    left focus on `<div id="root">` -> focus is taken only when the page first shows; nav.ts no longer takes a
+    container as "where focus was" and re-focuses the control that lost it;
+  - pages started on a filter or a fold while their list loaded -> any `aria-busy` placeholder ahead of the start
+    control waits; filters ahead of content are skipped; a disabled main button starts on the first version;
+  - the 70 GB 4K remux was chosen and stalled after 11 s -> versions by measured line speed (above);
+  - the 200 ms focus poll was replaced by a MutationObserver and focus/visibility events.

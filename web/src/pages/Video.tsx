@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ApiError, get, post, type OfficialEpisode, type OfficialTitle, type Video, type VideoCaption, type VideoCopy, type VideoRelease,
   type VideoReleases, type VideoState, type VideoTitle } from "../api";
 import { Art } from "../components/Art";
-import { Empty, ErrorState, Loading, Menu, PlayFailure, Progress } from "../components/Bits";
+import { Empty, ErrorState, Menu, PlayFailure, Progress } from "../components/Bits";
 import { DownloadRow, useDownloads, useStartDownload } from "../components/DownloadRow";
 import { CatalogCard, gridClass } from "../components/Cards";
 import { ListButton, officialListed } from "../components/MyList";
@@ -12,7 +12,7 @@ import { TitleHero, TrailerButton } from "../components/Stage";
 import { Icon } from "../components/Icon";
 import { clock, duration, officialPath, relative, remaining, titleHref } from "../format";
 import { go, useApi, usePlay, useToasts, type Loaded } from "../hooks";
-import { isApp, isPhone, isTv, useFeature } from "../tv/tv";
+import { isApp, isPhone, useFeature } from "../tv/tv";
 import { ElsewherePanels } from "./Drive";
 import { BUCKETS, bucket as bucketOf, describe as describeName, leftover, size } from "../releases";
 
@@ -321,7 +321,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   if (detail.error) return <ErrorState error={detail.error} retry={detail.reload} />;
   if (!t) {
     const o = official?.matched ? official : null;
-    if (!o) return isTv() ? <Loading rows={6} /> : <TitleHero act={{ key: "wait", title: ct ?? " " }} busy />;
+    if (!o) return <TitleHero act={{ key: "wait", title: ct ?? " " }} busy />;
     return <TitleHero busy act={{ key: "title", title: o.title ?? ct ?? "", logo: o.look?.logo, backdrop: o.look?.backdrop_full ?? o.backdrop, poster: o.poster, trailers: o.look?.trailers,
       synopsis: o.overview, facts: officialFacts(o, !!o.seasons), genres: o.genres?.slice(0, 3).join(", "), actions: <button className="btn primary" disabled><Icon name="loader" size={16} className="spin" />Loading…</button> }} />;
   }
@@ -347,15 +347,13 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
   const coming = seasonInfo?.episodes.find((e) => { const d = dayOf(e); return !!d && d > new Date(); });
   const look = o?.look;
   const name = o?.title ?? plainTitle(t.title);
-  const tvFacts = [t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : null, o?.runtime_min ? duration(o.runtime_min * 60) : t.duration ?? info.duration,
-    rating ? `IMDb ${rating}` : null, o?.director ?? t.director ?? info.director, t.series ? null : o?.cast?.slice(0, 3).join(", ")];
 
   return (
     <>
       <TitleHero act={{
         key: "title", title: name, logo: look?.logo, backdrop: look?.backdrop_full ?? o?.backdrop, poster, trailers: look?.trailers, synopsis: description,
         genres: genres.slice(0, 3).join(", "),
-        facts: isTv() ? [...tvFacts, year] : [
+        facts: [
           rating && <><Icon name="star" size={12} /> {rating}</>, year, look?.certificate,
           t.series ? `${seasons.length} season${seasons.length === 1 ? "" : "s"}` : o?.runtime_min ? duration(o.runtime_min * 60) : t.duration ?? info.duration],
         actions: <>
@@ -370,9 +368,9 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
           )}
           <TrailerButton title={name} trailers={look?.trailers} />
           <ListButton what={officialListed(null, t.series, { body: { video: { provider, subject } }, key: `moviebox:${provider}:${subject}`, title: name, year, kind: t.series ? "series" : "movie" })} />
-          {!t.series && (t.work_id != null ? <a className="btn" href={`#/work/${t.work_id}`}><Icon name="info" size={17} />{isPhone() ? "Details" : "Ratings & more"}</a>
-            : <button className="btn" disabled={opening} onClick={openFilm}><Icon name="info" size={17} />{opening ? "Opening…" : isPhone() ? "Details" : "Ratings & more"}</button>)}
-          {t.series && mediaId != null && <a className="btn" href={`#/media/${mediaId}?raw=1`} aria-label="History" title="History"><Icon name="history" size={17} />{isTv() ? "History" : null}</a>}
+          {!t.series && (t.work_id != null ? <a className="btn" href={`#/work/${t.work_id}`}><Icon name="info" size={17} />{isApp() ? "Details" : "Ratings & more"}</a>
+            : <button className="btn" disabled={opening} onClick={openFilm}><Icon name="info" size={17} />{opening ? "Opening…" : isApp() ? "Details" : "Ratings & more"}</button>)}
+          {t.series && mediaId != null && <a className="btn" href={`#/media/${mediaId}?raw=1`} aria-label="History" title="History"><Icon name="history" size={17} /></a>}
         </>,
         extra: <>
           {resumable && st!.duration ? <div className="stage-progress"><Progress value={st!.resume_target / st!.duration} /><span>{remaining(st!.resume_target, st!.duration)}</span></div> : null}
@@ -402,7 +400,7 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
               </select>
             </div>
           </div>
-          {!seasonObj?.episodes.length ? <Empty icon="tv" title="No episodes yet" /> : !isTv() && seasonInfo ? (
+          {!seasonObj?.episodes.length ? <Empty icon="tv" title="No episodes yet" /> : seasonInfo ? (
             <EpisodeCards key={seasonObj.number} season={seasonObj} more={seasonInfo.episodes} tracker={tracker} selected={sel?.season === seasonObj.number ? sel.episode : null}
               backdrop={o?.backdrop ?? poster} starting={armedHere || busy ? sel?.episode ?? null : null}
               onPick={(n, start) => { const k = epKey(seasonObj.number, n); if (start) setArmed(k); go(titlePath(subject, k), { replace: true }); }} />
@@ -494,8 +492,8 @@ export function VideoTitlePage({ query }: { query: URLSearchParams }) {
           season={t.series ? sel.season : 0} episode={t.series ? sel.episode : 0} part="ola" />}
       </section>
 
-      {!isTv() && <People of={(o?.people ?? []).map((p) => ({ name: p.name, role: p.character, photo: p.photo }))} />}
-      {!isTv() && !!o?.similar?.length && (
+      <People of={(o?.people ?? []).map((p) => ({ name: p.name, role: p.character, photo: p.photo }))} />
+      {!!o?.similar?.length && (
         <section className="section">
           <div className="section-head"><h2>More like this</h2></div>
           <div className={gridClass()}>{o.similar.slice(0, 12).map((c) => <CatalogCard key={c.id} c={c} />)}</div>

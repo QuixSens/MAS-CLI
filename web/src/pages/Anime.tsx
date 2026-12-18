@@ -10,7 +10,6 @@ import { youtubeKey } from "../components/Trailer";
 import { clock, dateTime, duration, relative, remaining } from "../format";
 import { post } from "../api";
 import { go, useApi, usePlay, useToasts } from "../hooks";
-import { isTv } from "../tv/tv";
 import { said } from "../wording";
 
 const PROVIDER_NAME: Record<string, string> = { anizone: "AniZone", hianime: "HiAnime", anikoto: "Anikoto" };
@@ -32,7 +31,6 @@ export function AnimeCard({ a, sub }: { a: Anime; sub?: string }) {
   return (
     <a className="anime-card" href={`#/anime/${a.anilist}`} title={a.title}>
       <Art title={a.title} shape="poster" image={a.cover} showTitle={false}>
-        {isTv() && a.score != null && <span className="art-badge chip">{a.score}%</span>}
       </Art>
       <div className="card-body">
         <div className="card-title">{a.title}</div>
@@ -64,16 +62,7 @@ export function AnimeDiscoverPage({ query: params }: { query: URLSearchParams })
   }
   return (
     <>
-      {isTv() ? (
-        <div className="page-head">
-          <div><h1>Discover anime</h1></div>
-          <label className="search-box">
-            <Icon name="search" size={16} />
-            <span className="sr-only">Search anime</span>
-            <input value={q} placeholder="Search anime…" onChange={(e) => setQ(e.target.value)} />
-          </label>
-        </div>
-      ) : !query && <AnimeStage items={disc.data?.trending.items} />}
+      {!query && <AnimeStage items={disc.data?.trending.items} />}
       {status.data && !status.data.available && <NoPlayback />}
       {query ? (
         <section className="section">
@@ -196,10 +185,10 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
     return () => window.clearTimeout(timer);
   }, [aniId, soon, audio, source]);
   const known = detail.data;
-  const look = useLook(known && !isTv() ? animeAsk(known.title, known.format, known.year) : null);
+  const look = useLook(known ? animeAsk(known.title, known.format, known.year) : null);
   if (!valid) return <ErrorState error={new Error("bad id")} />;
   if (detail.error) return <ErrorState error={detail.error} retry={detail.reload} />;
-  if (!detail.data) return isTv() ? <Loading rows={6} /> : <TitleHero act={{ key: "wait", title: " " }} busy />;
+  if (!detail.data) return <TitleHero act={{ key: "wait", title: " " }} busy />;
   const a = detail.data;
   const i = info.data;
   const infoPending = info.loading && !i;
@@ -231,7 +220,7 @@ export function AnimePage({ id, query }: { id: string | null; query: URLSearchPa
   return (
     <>
       <TitleHero busy={infoPending} act={{
-        key: "anime", title, logo: look?.logo, backdrop: look?.backdrop_full ?? (look === undefined && !isTv() ? null : banner), poster, trailers, synopsis,
+        key: "anime", title, logo: look?.logo, backdrop: look?.backdrop_full ?? (look === undefined ? null : banner), poster, trailers, synopsis,
         facts: [score ? <><Icon name="star" size={12} /> {score.toFixed(1)}</> : null, seasonYear, fmt, i?.age_rating?.rating.split(" ")[0],
           episodesN != null && !film ? `${episodesN} episode${episodesN === 1 ? "" : "s"}` : durMin != null ? `${durMin} min` : null,
           stat === "Finished" ? null : stat],

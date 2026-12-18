@@ -297,3 +297,4 @@ html.phone .yt-head { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .yt-dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
 .yt-chan small { color: var(--text-2); }
 .yt-more { margin: 18px auto 0; display: flex; justify-content: center; min-height: 40px; }
+.theatre-none { color: var(--text-2); font-size: 17px; }

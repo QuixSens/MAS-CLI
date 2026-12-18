@@ -2,13 +2,11 @@ import { said } from "../wording";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { APP } from "../brand";
 import { setPlaying } from "../player";
-import { Brand, Mark } from "./Brand";
-import { get, post, type Anime, type Job, type NowPlaying, type SearchHit, type Video } from "../api";
-import { titleHref, unique } from "../pages/Video";
-import { clock, ORIGIN_LABEL } from "../format";
+import { Brand } from "./Brand";
+import { get, post, type Job, type NowPlaying } from "../api";
+import { clock } from "../format";
 import { go, jobStatus, libraryChanged, usePoll, useToasts } from "../hooks";
-import { isPhone, useFeature } from "../tv/tv";
-import { Art } from "./Art";
+import { useFeature, type Feature } from "../tv/tv";
 import { Progress } from "./Bits";
 import { Icon } from "./Icon";
 
@@ -73,8 +71,12 @@ export function TopNav({ page, detail }: { page: string; detail: boolean }) {
   );
 }
 
+const LIBRARY_NEEDS: Record<string, Feature> = { downloads: "downloads", local: "local", drive: "drive" };
+
 function LibraryMenu({ page }: { page: string }) {
   const [open, setOpen] = useState(false);
+  const has = { downloads: useFeature("downloads"), local: useFeature("local"), drive: useFeature("drive") } as Record<string, boolean>;
+  const items = LIBRARY.filter((l) => !LIBRARY_NEEDS[l.page] || has[l.page]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setOpen(false), [page]);
   useEffect(() => {
@@ -88,44 +90,16 @@ function LibraryMenu({ page }: { page: string }) {
   return (
     <div className="menu" ref={box}>
       <button className="round" aria-label="Library and settings" title="Library and settings" aria-haspopup="menu" aria-expanded={open}
-        aria-current={LIBRARY.some((l) => l.page === page) ? "page" : undefined} onClick={() => setOpen((o) => !o)}><Icon name="library" size={18} /></button>
+        aria-current={items.some((l) => l.page === page) ? "page" : undefined} onClick={() => setOpen((o) => !o)}><Icon name="library" size={18} /></button>
       {open && (
         <nav className="menu-pop library-pop" aria-label="Library">
-          {LIBRARY.map((l) => (
+          {items.map((l) => (
             <a key={l.page} href={`#/${l.page}`} aria-current={page === l.page ? "page" : undefined} onClick={() => setOpen(false)}>
               <Icon name={l.icon} size={17} /><span>{l.label}</span></a>
           ))}
         </nav>
       )}
     </div>
-  );
-}
-
-const TV_NAV: { page: string; label: string; href: string; icon: string; also?: string[] }[] = [
-  { page: "home", label: "Home", href: "#/home", icon: "home" },
-  { page: "discover", label: "Movies & Series", href: "#/discover", icon: "film", also: ["title"] },
-  { page: "anime", label: "Anime", href: "#/anime", icon: "sparkle" },
-  { page: "continue", label: "Continue", href: "#/continue", icon: "play" },
-  { page: "watchlist", label: "Watchlist", href: "#/watchlist", icon: "bookmark" },
-  { page: "history", label: "History", href: "#/history", icon: "history" },
-  { page: "stats", label: "Stats", href: "#/stats", icon: "chart" },
-  { page: "search", label: "Search", href: "#/search", icon: "search" },
-  { page: "settings", label: "Settings", href: "#/settings", icon: "settings" },
-];
-
-/** The TV's top bar: every page one D-pad press away, with text labels (no icon-only controls). */
-export function TvNav({ page }: { page: string }) {
-  const local = useFeature("local");
-  const items = local ? [...TV_NAV.slice(0, 6), { page: "local", label: "Local", href: "#/local", icon: "folder" }, ...TV_NAV.slice(6)] : TV_NAV;
-  return (
-    <nav className="tv-nav" aria-label="Main">
-      <div className="brand-mark" aria-hidden="true"><Mark size={28} /></div>
-      {items.map((n) => (
-        <a key={n.page} href={n.href} aria-current={page === n.page || n.also?.includes(page) ? "page" : undefined}>
-          <Icon name={n.icon} size={18} /><span>{n.label}</span>
-        </a>
-      ))}
-    </nav>
   );
 }
 
@@ -199,129 +173,6 @@ export function MorePage() {
         ))}
       </nav>
     </>
-  );
-}
-
-/** The TV's search: the library first, then the catalogues. */
-export function Search({ mode, page }: { mode: Mode; page?: boolean }) {
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [catalog, setCatalog] = useState<Anime[] | null>(null);
-  const [videos, setVideos] = useState<Video[] | null>(null);
-  const [open, setOpen] = useState(false);
-  const [sel, setSel] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const phone = isPhone();
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement)?.closest("input, textarea");
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
-        e.preventDefault();
-        input.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  useEffect(() => {
-    if (!q.trim()) {
-      setHits(null);
-      setCatalog(null);
-      setVideos(null);
-      return;
-    }
-    const ctl = new AbortController();
-    const t = window.setTimeout(() => {
-      get<{ items: SearchHit[] }>(`/search?q=${encodeURIComponent(q.trim())}`, ctl.signal)
-        .then((r) => { setHits(r.items); setSel(0); })
-        .catch(() => {});
-      if (mode === "anime") {
-        get<{ items: Anime[] }>(`/anime/search?q=${encodeURIComponent(q.trim())}`, ctl.signal)
-          .then((r) => setCatalog(r.items.slice(0, 6)))
-          .catch(() => setCatalog([]));
-        setVideos(null);
-      } else {
-        setCatalog(null);
-        get<{ items: Video[] }>(`/video/search?provider=moviebox&q=${encodeURIComponent(q.trim())}`, ctl.signal)
-          .then((r) => setVideos(unique(r.items).slice(0, 6)))
-          .catch(() => setVideos([]));
-      }
-    }, 220);
-    return () => { window.clearTimeout(t); ctl.abort(); };
-  }, [q, mode]);
-
-  const hitPath = (h: SearchHit) => h.anime != null ? `anime/${h.anime}` : h.work_id != null ? `work/${h.work_id}` : `media/${h.id}`;
-  const choose = (h: SearchHit) => {
-    setOpen(false);
-    setQ("");
-    go(hitPath(h));
-  };
-
-  return (
-    <div className={`search ${page ? "search-page" : ""}`} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <label className="search-box">
-        <Icon name="search" size={17} />
-        <span className="sr-only">Search your library</span>
-        <input ref={input} value={q} placeholder={page || !phone ? "Search your library…" : "Search your library and titles…"} autoComplete="off" spellCheck={false}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-          onKeyDown={(e) => {
-            if (!hits?.length) return;
-            if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
-            if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
-            if (e.key === "Enter") { e.preventDefault(); choose(hits[sel]); }
-            if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
-          }} />
-        <span className="kbd">Ctrl K</span>
-      </label>
-      {(open || page) && hits && (
-        <div className="search-results" role="listbox">
-          {hits.length > 0 && (catalog || videos) && <div className="nav-label">In your library</div>}
-          {hits.length === 0 && !catalog?.length && !videos?.length && <div className="search-empty">Nothing in your library matches “{q}”.</div>}
-          {hits.map((h, i) => (
-            <a key={h.id} href={`#/${hitPath(h)}`} role="option" aria-selected={i === sel}
-              onMouseDown={(e) => { e.preventDefault(); choose(h); }}>
-              <Art title={h.label} shape="thumb" />
-              <div className="ellipsis">
-                <div className="ellipsis"><b>{h.label}</b></div>
-                <div className="faint">{ORIGIN_LABEL[h.origin]} · {h.kind}{h.watched ? " · watched" : ""}
-                  {h.sessions ? ` · ${h.sessions} session${h.sessions > 1 ? "s" : ""}` : ""}</div>
-              </div>
-            </a>
-          ))}
-          {videos && videos.length > 0 && <div className="nav-label">Movies & series</div>}
-          {videos?.map((v) => (
-            <a key={`v${v.subject}`} href={titleHref(v.provider, v.subject)}
-              onMouseDown={(e) => { e.preventDefault(); setOpen(false); setQ(""); window.location.hash = titleHref(v.provider, v.subject); }}>
-              <Art title={v.title} shape="thumb" image={v.poster} />
-              <div className="ellipsis">
-                <div className="ellipsis"><b>{v.title}</b></div>
-                <div className="faint">{[v.type === "series" ? "Series" : "Movie", v.year].filter(Boolean).join(" · ")}</div>
-              </div>
-            </a>
-          ))}
-          {catalog && catalog.length > 0 && <div className="nav-label">Anime</div>}
-          {catalog?.map((a) => (
-            <a key={`a${a.anilist}`} href={`#/anime/${a.anilist}`}
-              onMouseDown={(e) => { e.preventDefault(); setOpen(false); setQ(""); go(`anime/${a.anilist}`); }}>
-              <Art title={a.title} shape="thumb" image={a.cover} />
-              <div className="ellipsis">
-                <div className="ellipsis"><b>{a.title}</b></div>
-                <div className="faint">{[a.format, a.year, a.episodes ? `${a.episodes} ep` : null].filter(Boolean).join(" · ")}</div>
-              </div>
-            </a>
-          ))}
-          <a href={`#/${mode === "anime" ? "anime" : "discover"}?q=${encodeURIComponent(q.trim())}`}
-            onMouseDown={(e) => { e.preventDefault(); setOpen(false); setQ(""); go(`${mode === "anime" ? "anime" : "discover"}?q=${encodeURIComponent(q.trim())}`); }}>
-            <Icon name="search" size={16} />
-            <div className="ellipsis"><b>{mode === "anime" ? "Search anime" : "Search all sources"} for “{q.trim()}”</b></div>
-          </a>
-        </div>
-      )}
-      {page && !hits && <div className="search-empty">{q.trim() ? "Searching…" : "Press OK on the field to type. Results appear here as you type."}</div>}
-    </div>
   );
 }
 

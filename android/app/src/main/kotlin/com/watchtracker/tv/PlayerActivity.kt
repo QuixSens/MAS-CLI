@@ -186,6 +186,7 @@ class PlayerActivity : AppCompatActivity() {
                     put("position_s", posS(p)); put("duration_s", durS(p) ?: JSONObject.NULL)
                     put("paused", !p.playWhenReady); put("buffering", p.playbackState == Player.STATE_BUFFERING)
                     put("speed", p.playbackParameters.speed.toDouble())
+                    LineMeter.bps()?.let { b -> put("net_bps", b) }
                 }
             }
             watchdog()
@@ -611,6 +612,7 @@ class PlayerActivity : AppCompatActivity() {
         setControls(true)
 
         httpFactory = sourceFor(req.optJSONObject("headers"))
+        LineMeter.reset()                                    // each version's host measured on its own
 
         val mi = MediaItem.Builder().setUri(Uri.parse(req.getString("url")))
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
@@ -658,7 +660,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun sourceFor(wanted: JSONObject?): DataSourceFactoryHolder {
         val headers = HashMap<String, String>()
-        val http = OkHttpDataSource.Factory(Net.client)
+        val http = OkHttpDataSource.Factory(Net.client).setTransferListener(LineMeter)
         wanted?.let { h ->
             for (k in h.keys()) {
                 val v = h.optString(k)

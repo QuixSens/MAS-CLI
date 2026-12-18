@@ -792,13 +792,19 @@ class YouTube:
         """The video's formats; one refused for its age is asked for again with the sign-in, when there is one."""
         self.take_handoff()
         signed_in = video in self._restricted and self.signed_in()
+        if not signed_in:
+            try:
+                return self._extract(self._phone_argv(video), "play")
+            except Unavailable as e:
+                if not _AGE.search(str(e)) or not self.signed_in():
+                    raise
+            self._remember_restricted(video)
         try:
-            return self._extract(self._phone_argv(video, signed_in), "play")
+            return self._extract(self._phone_argv(video, True), "play")
         except Unavailable as e:
-            if signed_in or not _AGE.search(str(e)) or not self.signed_in():
-                raise
-        self._remember_restricted(video)
-        return self._extract(self._phone_argv(video, True), "play")
+            if _AGE.search(str(e)):
+                self._end_sign_in()            # YouTube ended it, as on the computer: the next start asks for a new one
+            raise
 
     def make_ready(self, video: str) -> None:
         """prefetch, and wait for it: for preparing several videos one after another."""
@@ -1118,7 +1124,7 @@ class YouTube:
 
     def _settings_now(self) -> dict:
         return {"skip_sponsors": self._load().get("skip_sponsors", True), "signed_in": self.signed_in(),
-                "can_sign_in": True,
+                "can_sign_in": os.environ.get("WATCHWEB_PLATFORM") != "android-tv",   # the family TV holds nobody's account
                 "signing_in": self._signing_in, "sign_in_error": self._sign_in_error}
 
     def set_settings(self, skip_sponsors: bool) -> dict:

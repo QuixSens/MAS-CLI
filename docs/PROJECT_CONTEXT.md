@@ -49,7 +49,7 @@ Hash routes in `main.tsx` (`#/home`, `find`, `continue`, `history`, `stats`, `wa
 | My Drive page, Drive/OlaMovies panels on title pages | `pages/Drive.tsx` (`DriveRow`, `ElsewherePanels part="drive"/"ola"`) |
 | Cards, chips, play buttons | `components/Media.tsx`; small parts (`Menu` ⋯ popover, `Progress`, `Empty`, rails): `components/Bits.tsx`; icons `components/Icon.tsx` |
 | API types + fetch, hooks (`useApi`, `usePlay`, toasts) | `api.ts`, `hooks.tsx`; formatting `format.ts`; styles one file `styles.css` |
-| TV (D-pad) | `tv/nav.ts`, `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either) |
+| TV (D-pad) | `tv/nav.ts` (geometry moves, layers, Back via `wtBack`, typing via `WTNative.editText`), `tv/tv.ts` (`isTv`, `isPhone`, `isApp` = either); the TV uses the same pages as phone and computer (docs/TV.md) |
 
 UI conventions (the owner's preference): minimal, clean, only useful things. **It speaks like a streaming service:** no names of parts, sites' failures, platforms or files in messages. Errors go through `web/src/wording.ts` (`friendly`, `said`); the server's technical text stays for logs and tests. One short line under a page title (or none); explanations go in tooltips or collapsed `<details>`; hide empty/unavailable sections instead of saying "not available"; secondary actions in the ⋯ `Menu`; release-style rows (`.rel`) for lists of files. `.hero-facts` adds its own "·" separators: never type them.
 Check a change: `cd web; npx tsc --noEmit -p .; npm run build`, restart the site, screenshot with `tmp\look.py <outdir> desk|phone|tv <route without #/>` (headless Edge, local-only helper). After a layout change also `python -m tests.web.layout_check`: no block of any page may sit on one side of a wide window.

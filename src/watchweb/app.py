@@ -53,6 +53,7 @@ from .catalog import Catalog, CatalogError, next_out
 from .metadata import Keys, MetadataError, MetadataService
 from .mydrive import DriveError, MyDrive
 from .olamovies import OlaError, OlaMovies
+from .moviebox import set_line_store as moviebox_line_store
 from .moviebox import PROVIDER_ERROR, PROVIDER_LABEL, PROVIDERS as VIDEO_PROVIDERS, VideoError, VideoService, identity_key, parse_key, valid_subject
 from .security import COOKIE, SESSION_TTL_S, Envelope, Sessions
 from .settings import SettingsError, WebSettings
@@ -162,7 +163,9 @@ class WebApp:
         on_tv = player_host is not None
         self.features = {"local": not on_tv, "downloads": self.platform != "android-tv", "inspect": not on_tv, "drive": not on_tv,
                          "stop_any": on_tv, "sync_connect": not on_tv,
-                         "youtube": not on_tv or self.platform == "android-phone"}
+                         "youtube": True,
+                         # The TV is the family's: its history stays its own, never joined to a phone or computer.
+                         "sync": self.platform != "android-tv"}
         code, _, name = os.environ.get("WATCHWEB_APP_VERSION", "").partition(" ")
         self.updater = app_update.Updater(paths, "phone", int(code), name) \
             if self.platform == "android-phone" and code.isdigit() and int(code) else None
@@ -172,6 +175,7 @@ class WebApp:
         self._warmed_at = 0.0
         self.sessions = Sessions()
         self.settings = WebSettings(paths.data / "web" / "settings.json")
+        moviebox_line_store(paths.data / "web" / "line.json")
         self.index = LocalIndex()
         self.start_daemon = start_daemon
         self._sync_check_at = 0.0
@@ -287,9 +291,9 @@ class WebApp:
             Route("/api/v1/olamovies", self.api(self.olamovies_files)),
             Route("/api/v1/sync", self.api(self.sync_status)),
             Route("/api/v1/sync/connect", self.api(self.sync_connect, body=True, feature="sync_connect"), methods=["POST"]),
-            Route("/api/v1/sync/code", self.api(self.sync_code, body=True), methods=["POST"]),
-            Route("/api/v1/sync/pair", self.api(self.sync_pair, body=True), methods=["POST"]),
-            Route("/api/v1/sync/now", self.api(self.sync_now, body=True), methods=["POST"]),
+            Route("/api/v1/sync/code", self.api(self.sync_code, body=True, feature="sync"), methods=["POST"]),
+            Route("/api/v1/sync/pair", self.api(self.sync_pair, body=True, feature="sync"), methods=["POST"]),
+            Route("/api/v1/sync/now", self.api(self.sync_now, body=True, feature="sync"), methods=["POST"]),
             Route("/api/v1/sync/disconnect", self.api(self.sync_disconnect, body=True), methods=["POST"]),
             Route("/api/v1/app/update", self.api(self.app_update_status, feature="app_update")),
             Route("/api/v1/app/update/check", self.api(self.app_update_check, body=True, feature="app_update"), methods=["POST"]),
@@ -1486,6 +1490,8 @@ class WebApp:
 
     def youtube_signin(self, request, body):
         _obj(body, set())
+        if self.platform == "android-tv":           # the family's TV holds nobody's account
+            raise BadRequest("Signing in is not available on this TV.")
         try:
             return self.youtube.start_sign_in()
         except ValueError as e:

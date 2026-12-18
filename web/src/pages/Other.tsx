@@ -9,10 +9,11 @@ import { Icon } from "../components/Icon";
 import { SyncSettings } from "../components/Sync";
 import { post } from "../api";
 import { useApi, useToasts } from "../hooks";
-import { isApp, isTv, useFeature } from "../tv/tv";
+import { isApp, useFeature } from "../tv/tv";
 import { said } from "../wording";
 
 export function SettingsPage() {
+  const sync = useFeature("sync");
   const { data, error, loading, reload } = useApi<Diagnostics>("/diagnostics");
   if (error) return <ErrorState error={error} retry={reload} />;
   if (loading && !data) return <Loading rows={4} />;
@@ -22,7 +23,7 @@ export function SettingsPage() {
       <div className="page-head"><div><h1>Settings</h1></div></div>
       <Playback />
       <YouTubeSettings />
-      <SyncSettings />
+      {sync && <SyncSettings />}
       <UpdateSettings />
       <CatalogSettings />
       {!isApp() && (
@@ -54,7 +55,6 @@ export function SettingsPage() {
 
 function Playback() {
   const [on, setOn] = useState(trailersWanted);
-  if (isTv()) return null;
   return (
     <section className="panel" style={{ padding: "16px 18px" }}>
       <label className="toggle switch">
@@ -107,7 +107,7 @@ function CatalogSettings() {
         {!s.source && <><dt>Not connected</dt><dd>Connect TMDB or Trakt for complete seasons, descriptions, trailers and recommendations</dd></>}
         {s.trakt && <><dt>Trakt</dt><dd>Connected <button className="btn ghost small" onClick={() => remove("trakt")}>Remove</button></dd></>}
         {s.tmdb && <><dt>TMDB</dt><dd>Connected{s.tmdb_removable ? <> <button className="btn ghost small" onClick={() => remove("tmdb")}>Remove</button></> : null}</dd></>}
-        {s.sources.length > 0 && !isTv() && <><dt>Lists on Home</dt><dd>
+        {s.sources.length > 0 && <><dt>Lists on Home</dt><dd>
           <div className="segmented" role="group" aria-label="Lists on Home">{([...s.sources, "moviebox"] as Source[]).map((x) => (
             <button key={x} aria-pressed={(lists || s.source) === x} onClick={() => { setLists(x); try { localStorage.setItem(SRC_KEY, x); } catch { /* private window */ } }}>{SRC_LABEL[x]}</button>
           ))}</div></dd></>}

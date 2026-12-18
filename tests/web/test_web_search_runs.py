@@ -575,6 +575,46 @@ class Grading(unittest.TestCase):
         order = sorted([remux, uhd, hd, small, bluray, web], key=lambda x: x["rank"], reverse=True)
         self.assertEqual(order, [web, small, bluray, remux, uhd, hd])
 
+    def test_a_tv_streams_what_its_line_carries(self):
+        # Dune: Part Two's versions (2026-12-18); the 69.7 GB 4K remux stalled after 11 s on a 12 Mbit/s line.
+        saved = dict(mb._line)
+        try:
+            with mock.patch.dict(os.environ, {"WATCHWEB_PLATFORM": "android-tv"}):
+                def rank_at(bps):
+                    mb._line.update(bps=bps, path=None)
+                    g = mb.grade_release
+                    vs = {"4k-remux": g("fourkhdhub", "Dune 2160p UHD BluRay REMUX DV", 2160, 69_700_000_000),
+                          "1080-remux": g("fourkhdhub", "Dune 1080p BluRay REMUX", 1080, 32_300_000_000),
+                          "4k-bluray": g("fourkhdhub", "Dune 2160p BluRay DV x265", 2160, 36_300_000_000),
+                          "1080-bluray-265": g("fourkhdhub", "Dune 1080p BluRay 10bit x265", 1080, 8_700_000_000),
+                          "4k-web": g("vegamovies", "Dune 2160p AMZN WEB-DL x265", 2160, 20_400_000_000),
+                          "1080-web": g("hdhub4u", "Dune 1080p WEB-DL", 1080, 9_300_000_000)}
+                    return sorted(vs, key=lambda k: vs[k]["rank"], reverse=True)
+                self.assertEqual(rank_at(12_000_000)[:2], ["1080-bluray-265", "1080-web"])
+                self.assertEqual(rank_at(None)[0], "1080-bluray-265")             # not measured yet: 12 Mbit/s
+                self.assertEqual(rank_at(40_000_000)[:2], ["1080-remux", "1080-bluray-265"])  # a fast line: as on a computer
+                self.assertEqual(rank_at(1_000_000)[0], "1080-bluray-265")       # nothing fits: the smallest
+        finally:
+            mb._line.clear(); mb._line.update(saved)
+
+    def test_the_line_speed_is_kept(self):
+        import tempfile
+        from pathlib import Path
+        saved = dict(mb._line)
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "web" / "line.json"
+                mb._line.update(bps=None, path=None, saved=0.0, saved_bps=None)
+                mb.set_line_store(p)
+                mb.note_line_speed(20_000_000)
+                mb._line.update(bps=None, saved_bps=None)
+                mb.set_line_store(p)
+                self.assertEqual(mb._line["bps"], 20_000_000)
+                mb.note_line_speed(50)                                          # nonsense is ignored
+                self.assertEqual(mb._line["bps"], 20_000_000)
+        finally:
+            mb._line.clear(); mb._line.update(saved)
+
 
 if __name__ == "__main__":
     unittest.main()
