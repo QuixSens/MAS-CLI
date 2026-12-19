@@ -290,7 +290,8 @@ async function handle<T>(r: Response): Promise<T> {
   } catch {
     /* not JSON */
   }
-  if (r.status === 401 && onSessionLost) onSessionLost();
+  // Only the server's own "no session" answer closes the app; any other refusal is shown where it happened.
+  if (r.status === 401 && code === "no_session" && onSessionLost) onSessionLost();
   if (r.status >= 400) console.warn(`${code}: ${message}`);
   throw new ApiError(r.status, code, friendly(message, code), detail);
 }

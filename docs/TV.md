@@ -266,5 +266,10 @@ See "Change log" at the end of this file (appended by each package).
   - the 200 ms focus poll was replaced by a MutationObserver and focus/visibility events.
 - 2026-12-18, held arrow keys: focus ran screens below the page and stayed off-screen after release (a smooth scroll
   restarted on every ~50 ms repeat, and repeats queued faster than the TV draws) -> while a key is held a move waits
-  until the previous one is drawn and the page jumps instead of gliding (`holding` / `drawing` in nav.ts);
-  `tmp/tvdo.py hold:down:4` reproduces a held key over CDP, `tmp/probe.js` + `tmp/probesum.js` count off-screen focus.
+  until the previous one is drawn (`drawing` in nav.ts); `tmp/tvdo.py hold:down:4` reproduces a held key over CDP,
+  `tmp/probe.js` + `tmp/probesum.js` count off-screen focus.
+- 2026-12-18, the same on the real remote (that first fix keyed on `KeyboardEvent.repeat`, which the remote's
+  presses did not carry): the page now glides only when no earlier scroll is still under way, else it jumps
+  (`scrollPageTo`), and every arrow waits for the last move to be drawn. A second cause: Up on the island (nothing
+  above) ran "scroll a bit further up", which replaced the island's scroll-to-top and left the page 3000 px down
+  with the highlight at the top. `hold:up:4:fresh` sends presses without the repeat flag; the old code failed it.

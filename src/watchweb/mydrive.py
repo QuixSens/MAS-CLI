@@ -118,7 +118,7 @@ class MyDrive:
             if re.search(r"invalid_grant|expired or revoked|cannot fetch token|empty token|couldn't fetch token", text, re.I):
                 # Google ended the sign-in: an OAuth client in "Testing" does so after 7 days.
                 raise DriveError("Google ended this PC's Drive sign-in (a client in Testing mode does so every 7 days). "
-                                 "Press Reconnect.", 401, "drive_expired")
+                                 "Press Reconnect.", 409, "drive_expired")
             why = text.strip().splitlines()[-1:] or ["rclone failed"]
             raise DriveError(f"rclone: {why[0][:300]}", 502, "drive_failed")
         return r.stdout

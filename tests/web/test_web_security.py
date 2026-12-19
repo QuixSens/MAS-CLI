@@ -44,6 +44,19 @@ class Envelope(unittest.TestCase):
             self.assertEqual(anon.get(path).status_code, 401, path)
         self.assertEqual(anon.get("/api/v1/home", cookies={"wt_session": "forged"}).status_code, 401)
         self.assertEqual(post(anon, "/api/v1/play", {"media": {"media_id": 1}}).status_code, 401)
+        self.assertEqual(anon.get("/api/v1/home").json()["error"]["code"], "no_session")
+
+    def test_only_a_missing_session_answers_401(self):
+        """The page closes itself on 401 no_session. An outside service refusing this PC (Google Drive's sign-in
+        ended, asked by every film page) must not look like that: it once closed the app on every film page."""
+        from watchweb.mydrive import DriveError
+        c = client(self.app)
+        expired = DriveError("Google ended this PC's Drive sign-in. Press Reconnect.", 401, "drive_expired")
+        with mock.patch.object(self.app.drive, "connected", return_value=True), \
+                mock.patch.object(self.app.drive, "find", side_effect=expired):
+            r = c.get("/api/v1/drive/find?title=Dune&year=2021")
+        self.assertNotEqual(r.status_code, 401)
+        self.assertEqual(r.json()["error"]["code"], "drive_expired")
 
     def test_launch_token_single_use_and_expiry(self):
         c = client(self.app, login=False)

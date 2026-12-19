@@ -51,6 +51,18 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
+/** Phone and TV app: the app's own server lost this page's session (Android restarted it), so the app signs in
+ *  again instead of the page showing "closed". Once a minute at most, so a server that keeps refusing still shows it. */
+function signInAgain(asked = false): boolean {
+  const native = (window as unknown as { WTNative?: { signInAgain?: () => void } }).WTNative;
+  if (!native?.signInAgain) return false;
+  const last = Number(sessionStorage.getItem("wt-signin-again") || 0);
+  if (!asked && Date.now() - last < 60_000) return false;
+  sessionStorage.setItem("wt-signin-again", String(Date.now()));
+  native.signInAgain();
+  return true;
+}
+
 function App({ layout }: { layout: Layout }) {
   const tv = layout === "tv", phone = layout === "phone";
   const route = useRoute();
@@ -65,7 +77,10 @@ function App({ layout }: { layout: Layout }) {
   }, [phone]);
   const mainRef = useRef<HTMLElement>(null);
   const [lost, setLost] = useState(false);
-  useEffect(() => setSessionLostHandler(() => setLost(true)), []);
+  useEffect(() => setSessionLostHandler(() => {
+    if (signInAgain()) return;
+    setLost(true);
+  }), []);
   const synced = useRef<number | null | undefined>(undefined);
   usePoll(() => {
     get<Diagnostics>("/diagnostics").then((d) => {
@@ -104,7 +119,7 @@ function App({ layout }: { layout: Layout }) {
     return (
       <div className="state" style={{ minHeight: "100vh", justifyContent: "center" }}>
         <Empty icon="alert" title={`${APP} was closed`}
-          action={layout === "desktop" ? undefined : <button className="btn" onClick={() => window.location.reload()}>Open again</button>}>
+          action={layout === "desktop" ? undefined : <button className="btn" onClick={() => { if (!signInAgain(true)) window.location.reload(); }}>Open again</button>}>
           {layout !== "desktop" ? "Open it again to continue." : "Please start it again from your computer to continue."}
         </Empty>
       </div>

@@ -263,6 +263,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            /** The page's session is gone (the app's server was restarted): sign in again, as at start. */
+            @JavascriptInterface
+            fun signInAgain() {
+                runOnUiThread { relogin("page: no session") }
+            }
+
             @JavascriptInterface
             fun scanCode() {
                 runOnUiThread {

@@ -481,6 +481,17 @@ class WebApp:
 
     def api(self, fn, body: bool = False, feature: str | None = None):
         async def endpoint(request: Request):
+            resp = await answer(request)
+            # 401 means one thing to the page: its session is gone ("Matinee was closed"). Only the request envelope
+            # (security.py) says that; an outside service turning this PC away (Google Drive's sign-in ending, a
+            # provider refusing) is a conflict the page shows in place, never a reason to close the whole app.
+            if resp.status_code == 401:
+                log.warning("%s %s answered 401; sent as 409 (401 is only for a missing session)",
+                            request.method, request.url.path)
+                resp.status_code = 409
+            return resp
+
+        async def answer(request: Request):
             try:
                 if feature is not None:
                     self._need(feature, {"local": "Local media", "downloads": "Downloads",
